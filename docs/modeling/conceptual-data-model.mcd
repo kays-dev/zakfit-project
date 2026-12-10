@@ -1,0 +1,29 @@
+%% ZakFit — MCD v4 (2026-12-07), MariaDB 10.4
+%% Identifiants <entité>_id pour Mocodo seulement ; dans draw.io : PK id, FK <entité>_id
+
+meal_types: meal_type_id [VARBINARY(16)], name [VARCHAR(30)], meal_order [TINYINT]
+Classify1, 11 meals, 0N meal_types
+food_units: food_unit_id [VARBINARY(16)], name [VARCHAR(30)]
+Define, 11 food_measures, 0N food_units
+food_types: food_type_id [VARBINARY(16)], name [VARCHAR(50)]
+
+meals: meal_id [VARBINARY(16)], date [DATETIME], created_at [DATETIME], updated_at [DATETIME]
+Contain, 1N meals, 0N food_measures: quantity [DECIMAL(6,1)]
+food_measures: food_measure_id [VARBINARY(16)], grams_per_unit [DECIMAL(6,1)]
+Have, 1N foods, 11 food_measures
+foods: food_id [VARBINARY(16)], name [VARCHAR(150)], kcal_100g [DECIMAL(6,1)], protein_100g [DECIMAL(5,1)], carbs_100g [DECIMAL(5,1)], fat_100g [DECIMAL(5,1)], source [VARCHAR(20)], ciqual_code [VARCHAR(10)], barcode [VARCHAR(14)], created_at [DATETIME], updated_at [DATETIME]
+Classify3, 11 foods, 0N food_types
+
+Eat, 0N users, 11 meals
+Create, 0N users, 01 foods
+
+weigh_ins: weigh_in_id [VARBINARY(16)], weight_kg [DECIMAL(5,1)], weighed_at [DATETIME], created_at [DATETIME], updated_at [DATETIME]
+Weigh, 0N users, 11 weigh_ins
+users: user_id [VARBINARY(16)], first_name [VARCHAR(50)], last_name [VARCHAR(50)], email [VARCHAR(255)], password_hash [VARCHAR(255)], birth_date [DATE], gender [VARCHAR(12)], height_cm [SMALLINT], activity_level [VARCHAR(20)], health_goal [VARCHAR(20)], dietary_restriction [VARCHAR(20)], nutrition_plan [VARCHAR(20)], created_at [DATETIME], updated_at [DATETIME]
+Set, 0N users, 11 goals
+goals: goal_id [VARBINARY(16)], start_date [DATE], calorie_mode [VARCHAR(10)], daily_calories [SMALLINT], protein_g [SMALLINT], carbs_g [SMALLINT], fat_g [SMALLINT], weekly_sessions [TINYINT], weekly_burned_calories [SMALLINT], weekly_active_minutes [SMALLINT], target_weight_kg [DECIMAL(5,1)], target_date [DATE], created_at [DATETIME], updated_at [DATETIME]
+
+Do, 0N users, 11 activities
+activities: activity_id [VARBINARY(16)], performed_at [DATETIME], duration_min [SMALLINT], burned_calories [SMALLINT], created_at [DATETIME], updated_at [DATETIME]
+Classify2, 11 activities, 0N activity_types
+activity_types: activity_type_id [VARBINARY(16)], name [VARCHAR(50)], met [DECIMAL(4,1)]

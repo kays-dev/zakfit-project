@@ -1,0 +1,71 @@
+# ZakFit
+
+App iPhone de suivi nutritionnel et sportif : repas, activités et objectifs centralisés sur un serveur, avec des graphiques et une authentification JWT.
+
+ECF du titre CDA (Advanced Apple Foundation Program, Simplon), projet individuel.
+Durée : 3 semaines · rendu le **11/12/2026**.
+
+## État du rendu
+
+<!-- Mis à jour au rendu : ce qui est livré, ce qui ne l'est pas. -->
+- Conception complète : dictionnaire des données, MCD, MLD, MPD, diagrammes de classes et de cas d'utilisation, scripts SQL.
+- Design system et maquettes Figma.
+- Développement : <tickets livrés>.
+- Non livré : <fonctionnalités restantes>.
+
+## Avant de commencer
+
+Lire dans cet ordre :
+
+1. [`docs/modeling/`](docs/modeling/) : dictionnaire des données, MCD, MLD, MPD, diagrammes UML, liste des fonctionnalités par version
+2. [`docs/design/`](docs/design/) : design system et maquettes
+3. [`database/`](database/) : script de création de la base et données de démo
+
+## Stack
+
+| Couche | Techno |
+| --- | --- |
+| App | SwiftUI, MVVM, Swift Charts (iPhone) |
+| API | Vapor 4, Fluent (doc Swagger : http://localhost:8080/docs) |
+| Base de données | MariaDB 10.4 (XAMPP) |
+| Authentification | JWT (30 jours), mots de passe en bcrypt |
+| Conception | Merise (DD, MCD, MLD, MPD), UML (classes, cas d'utilisation), Figma |
+| Tests | Swift Testing + VaporTesting (API), Swift Testing (app) |
+
+## Structure du dépôt
+
+```
+zakfit-project/
+├── README.md
+├── docs/
+│   ├── modeling/
+│   └── design/
+├── database/          # schema.sql + seed.sql
+├── api/               # API Vapor
+└── ios/               # app SwiftUI
+```
+
+## Lancer le projet
+
+Prérequis : macOS, Xcode 27, Swift 6.4, Vapor toolbox, XAMPP (MariaDB démarré).
+
+```bash
+# 1. Base de données
+/Applications/XAMPP/xamppfiles/bin/mysql -u root < database/schema.sql
+/Applications/XAMPP/xamppfiles/bin/mysql -u root < database/seed.sql
+# 2. API
+cp api/.env.example api/.env     # renseigner JWT_SECRET
+cd api && swift run api serve    # http://localhost:8080
+# 3. App
+open ios/ZakFit/ZakFit.xcodeproj       # lancer sur un simulateur iPhone sous iOS 27 (⌘R)
+```
+
+L'app iOS ne se compile que sur Mac (Xcode) ; l'API et la base peuvent aussi tourner sous Linux.
+
+## Comptes de démo
+
+| Profil | Email | Mot de passe |
+| --- | --- | --- |
+| Profil complet, perte de poids | kayla.stanford@zakfit.app | ZakFit2026! |
+| Végétarien, maintien | sam.petit@zakfit.app | ZakFit2026! |
+| Profil incomplet | lea.martin@zakfit.app | ZakFit2026! |

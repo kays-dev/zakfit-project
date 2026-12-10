@@ -1,0 +1,26 @@
+# .gitignore racine : règles communes à tout le dépôt.
+# Les règles propres à chaque stack sont dans le .gitignore de son dossier (api/, ios/, web/…).
+
+# --- Systèmes ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Éditeurs (extensions.json est gardé : il recommande les extensions du projet) ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Fichiers temporaires de draw.io ---
+*.bkp
+*.dtmp
+
+# --- Vidéos de démo (hébergées en ligne, liées depuis docs/demo.md ; teaser du README en .gif) ---
+# Pour versionner une vidéo volontairement : ajouter une ligne !chemin/vers/video.mp4
+*.mp4
+*.mov

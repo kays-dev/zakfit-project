@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZakFit — Design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Doto:wght@700;900&family=Source+Sans+3:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+/* =====================================================================
+   ÉTAGE 1 — PRIMITIVES (valeurs brutes, jamais utilisées directement)
+   ===================================================================== */
+:root {
+  --orange-50:#fff2ec; --orange-100:#ffe4da; --orange-200:#ffcab5; --orange-300:#ffaf8f; --orange-400:#ff956a; --orange-500:#ff7a45; --orange-600:#d5673e; --orange-700:#aa5536; --orange-800:#7e412e; --orange-900:#562f27;
+  --mint-50:#edfbf6; --mint-100:#dcf7ee; --mint-200:#b9efdc; --mint-300:#95e6cb; --mint-400:#72deb9; --mint-500:#4fd6a8; --mint-600:#44b38f; --mint-700:#3a8f76; --mint-800:#2f6a5b; --mint-900:#254943;
+  --lavender-50:#f6f4ff; --lavender-100:#edeaff; --lavender-200:#dbd5ff; --lavender-300:#c9c0ff; --lavender-400:#b7abff; --lavender-500:#a596ff; --lavender-600:#8b7ed6; --lavender-700:#7166ad; --lavender-800:#554d82; --lavender-900:#3d375c;
+  --sky-50:#eef8ff; --sky-100:#ddf0ff; --sky-200:#bce1ff; --sky-300:#9ad2ff; --sky-400:#79c3ff; --sky-500:#57b4ff; --sky-600:#4b97d6; --sky-700:#3f7aad; --sky-800:#325b82; --sky-900:#273f5c;
+  --amber-50:#fff9ec; --amber-100:#fff3d8; --amber-200:#ffe8b1; --amber-300:#ffdc8b; --amber-400:#ffd164; --amber-500:#ffc53d; --amber-600:#d5a537; --amber-700:#aa8531; --amber-800:#7e632b; --amber-900:#564425;
+  --rose-50:#ffeff0; --rose-100:#ffdee2; --rose-200:#ffbec4; --rose-300:#ff9da7; --rose-400:#ff7d89; --rose-500:#ff5c6c; --rose-600:#d54f5e; --rose-700:#aa414f; --rose-800:#7e3340; --rose-900:#562732;
+  --graphite-0:#ffffff; --graphite-50:#f6f5f2; --graphite-100:#ecebe7; --graphite-200:#e6e5e1; --graphite-300:#cfcdc6; --graphite-400:#9896a4; --graphite-500:#686674; --graphite-600:#5f5d6b; --graphite-650:#4a4a5a; --graphite-700:#30303d; --graphite-800:#2a2a36; --graphite-850:#20202a; --graphite-900:#16161b; --graphite-950:#101014;
+  --ink-50:#f4f1ec; --ink-200:#b3b1bd; --ink-900:#1e1d24;
+  --logo-orange:#ee7b2c; --logo-grey:#5a5a5a;
+
+  /* Typo, espaces, rayons, mouvement (identiques dans les deux modes) */
+  --fontTitle:"Instrument Serif", Georgia, serif; --titleTracking:.025em;
+  --fontText:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --fontNumber:"Doto", ui-monospace, monospace;
+  --space-3xs:4px; --space-2xs:6px; --space-xs:8px; --space-s:10px; --space-m:12px; --space-l:14px; --space-xl:16px; --space-2xl:18px; --space-3xl:20px; --space-4xl:24px; --space-5xl:32px;
+  --radius-xs:8px; --radius-s:12px; --radius-m:16px; --radius-field:18px; --radius-l:20px; --radius-card:26px; --radius-full:999px;
+  --motion-fast:150ms; --motion-base:250ms; --motion-slow:400ms;
+}
+
+/* =====================================================================
+   ÉTAGE 2 — SÉMANTIQUE (ce que les écrans utilisent), par mode
+   ===================================================================== */
+.theme-dark {
+  --background-base:var(--graphite-900); --background-surface:var(--graphite-850); --background-raised:var(--graphite-800); --field-fill:var(--graphite-700); --border-field:var(--graphite-650); --border-divider:var(--graphite-800);
+  --text-primary:var(--ink-50); --text-secondary:var(--ink-200); --text-tertiary:var(--graphite-400); --text-disabled:#6f6d7b;
+  --accent-graphic:var(--orange-500); --accent-text:var(--orange-400); --accent-on:var(--graphite-900); --accent-pressed:var(--orange-600);
+  --food-base:var(--mint-500); --food-graphic:var(--mint-500); --food-text:var(--mint-400); --food-soft-fill:var(--mint-900); --food-soft-text:var(--mint-300);
+  --activity-base:var(--lavender-500); --activity-graphic:var(--lavender-500); --activity-text:var(--lavender-400); --activity-soft-fill:var(--lavender-900); --activity-soft-text:var(--lavender-300);
+  --status-success-base:var(--sky-500); --status-success-text:var(--sky-400); --status-success-soft-fill:var(--sky-900); --status-success-soft-text:var(--sky-300);
+  --status-warning-base:var(--amber-500); --status-warning-text:var(--amber-400); --status-warning-soft-fill:var(--amber-900); --status-warning-soft-text:var(--amber-300);
+  --status-danger-base:var(--rose-500); --status-danger-text:var(--rose-400); --status-danger-soft-fill:var(--rose-900); --status-danger-soft-text:var(--rose-300);
+  --status-neutral-soft-fill:#34343f; --status-neutral-soft-text:var(--ink-50);
+  --selection-pill-on:var(--ink-50); --selection-on-pill-on:var(--graphite-900);
+  --field-track:var(--graphite-800);
+  --glassTint:.09; --glassEdge:.10; --glass-shine:rgba(255,255,255,.22); --background-scrim:rgba(8,8,10,.6);
+  --selTint:255,255,255; --selAlpha:.16; --selEdge:.35; --glassDepth:0 0 0 transparent;
+  --selection-chip-on-fill:rgba(244,241,236,.11); --selection-chip-on-stroke:rgba(244,241,236,.06); --chipOnShine:rgba(255,255,255,.22); --selection-chip-on-text:var(--ink-50);
+  --selection-seg-on-fill:rgba(0,0,0,.32); --selection-seg-on-stroke:rgba(255,255,255,.06); --segOnShine:rgba(255,255,255,.10);
+  --foodTint:79,214,168; --actTint:165,150,255; --food-dot:var(--mint-400); --activity-dot:var(--lavender-400);
+  --component-toast-icon:var(--sky-800); --navigation-tab-on-fill:#3d3d48; --navigation-tab-on-text:var(--orange-400); --logo-grey:var(--graphite-400); --logo-dots:var(--lavender-500);
+  color-scheme:dark;
+}
+.theme-light {
+  --background-base:var(--graphite-50); --background-surface:var(--graphite-0); --background-raised:var(--graphite-100); --field-fill:var(--graphite-200); --border-field:var(--graphite-300); --border-divider:var(--graphite-100);
+  --text-primary:var(--ink-900); --text-secondary:var(--graphite-600); --text-tertiary:var(--graphite-500); --text-disabled:#9b99a5;
+  --accent-graphic:var(--orange-600); --accent-text:var(--orange-700); --accent-on:var(--ink-900); --accent-pressed:var(--orange-600);
+  --food-base:var(--mint-500); --food-graphic:var(--mint-700); --food-text:var(--mint-800); --food-soft-fill:var(--mint-100); --food-soft-text:var(--mint-800);
+  --activity-base:var(--lavender-500); --activity-graphic:var(--lavender-600); --activity-text:var(--lavender-700); --activity-soft-fill:var(--lavender-100); --activity-soft-text:var(--lavender-800);
+  --status-success-base:var(--sky-800); --status-success-text:var(--sky-800); --status-success-soft-fill:var(--sky-100); --status-success-soft-text:var(--sky-800);
+  --status-warning-base:var(--amber-800); --status-warning-text:var(--amber-800); --status-warning-soft-fill:var(--amber-100); --status-warning-soft-text:var(--amber-800);
+  --status-danger-base:var(--rose-700); --status-danger-text:var(--rose-700); --status-danger-soft-fill:var(--rose-100); --status-danger-soft-text:var(--rose-800);
+  --status-neutral-soft-fill:var(--graphite-200); --status-neutral-soft-text:#3a3946;
+  --selection-pill-on:var(--ink-900); --selection-on-pill-on:var(--graphite-50);
+  --field-track:var(--graphite-100);
+  --glassTint:.30; --glassEdge:.35; --glass-shine:rgba(255,255,255,.95); --background-scrim:rgba(30,29,36,.35);
+  --selTint:30,29,36; --selAlpha:.07; --selEdge:.16; --glassDepth:0 2px 6px rgba(30,29,36,.10);
+  --selection-chip-on-fill:rgb(30,29,36); --selection-chip-on-stroke:rgba(61,61,72,.8); --chipOnShine:rgba(255,255,255,.30); --selection-chip-on-text:var(--graphite-100);
+  --selection-seg-on-fill:rgba(255,255,255,.80); --selection-seg-on-stroke:rgba(255,255,255,.95); --segOnShine:#fff;
+  --foodTint:58,143,118; --actTint:113,102,173; --food-dot:#0f8a60; --activity-dot:#5b47e0;
+  --component-toast-icon:var(--sky-400); --navigation-tab-on-fill:rgba(30,29,36,.05); --navigation-tab-on-text:var(--orange-700); --logo-grey:var(--graphite-600); --logo-dots:#6f5cf0;
+  color-scheme:light;
+}
+
+/* =====================================================================
+   Page
+   ===================================================================== */
+* { box-sizing:border-box; }
+html, body { margin:0; }
+body { background:var(--background-base); color:var(--text-primary); font:16px/1.6 var(--fontText); transition:background var(--motion-base); }
+main { max-width:1220px; margin:0 auto; padding:36px 24px 120px; }
+.topnav { position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--background-base) 88%, transparent); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid var(--border-divider); }
+.topnav .in { max-width:1220px; margin:0 auto; padding:10px 24px; display:flex; gap:8px 16px; align-items:center; flex-wrap:wrap; }
+.topnav a { color:var(--text-secondary); font-size:13.5px; text-decoration:none; }
+.topnav a:hover { color:var(--text-primary); }
+.modes { margin-left:auto; display:inline-flex; background:var(--background-surface); border-radius:999px; padding:3px; }
+.modes button { font:inherit; font-size:13px; border:0; background:transparent; color:var(--text-secondary); padding:5px 14px; border-radius:999px; cursor:pointer; }
+.modes button[aria-pressed=true] { background:var(--selection-pill-on); color:var(--selection-on-pill-on); font-weight:600; }
+:focus-visible { outline:3px solid var(--status-success-base); outline-offset:2px; }
+
+h1 { font:400 56px/1.05 var(--fontTitle); letter-spacing:var(--titleTracking); margin:24px 0 8px; }
+h1 em, h2 em { font-style:italic; }
+h2 { font:400 38px/1.15 var(--fontTitle); letter-spacing:var(--titleTracking); margin:80px 0 6px; padding-top:10px; }
+h3 { font:400 26px/1.25 var(--fontTitle); letter-spacing:var(--titleTracking); margin:40px 0 10px; }
+h4 { font:900 12px var(--fontNumber); letter-spacing:.1em; text-transform:uppercase; color:var(--text-tertiary); margin:22px 0 10px; }
+.lead { color:var(--text-secondary); max-width:860px; margin:0 0 18px; }
+.muted { color:var(--text-secondary); font-size:14px; }
+.kicker { font:900 13px var(--fontNumber); letter-spacing:.12em; text-transform:uppercase; color:var(--text-tertiary); }
+code, .mono { font:12.5px ui-monospace, Menlo, monospace; color:var(--text-secondary); }
+.board { background:var(--background-surface); border-radius:var(--radius-card); padding:24px; }
+.board + .board { margin-top:16px; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.rules { margin-top:16px; display:grid; gap:8px; }
+.rule { background:var(--background-raised); border-radius:var(--radius-m); padding:10px 14px; font-size:13.5px; }
+.rule b:first-child { font:900 11.5px var(--fontNumber); letter-spacing:.08em; text-transform:uppercase; margin-right:6px; }
+.decided { display:inline-flex; gap:6px; align-items:center; }
+table.t { width:100%; border-collapse:collapse; font-size:14px; }
+table.t th, table.t td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--border-divider); vertical-align:top; }
+table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
+.sample { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+.stage { background:var(--background-base); border-radius:var(--radius-l); padding:20px; display:flex; flex-direction:column; gap:14px; }
+.stage.center { align-items:center; }
+.note { font-size:12.5px; color:var(--text-tertiary); margin-top:4px; }
+.icon { width:20px; height:20px; stroke-width:2; flex:none; }
+[data-lucide] { width:20px; height:20px; stroke-width:2; }
+
+/* ---------- Couleurs ---------- */
+.ramp { display:grid; grid-template-columns:120px repeat(10,1fr); gap:4px; align-items:center; font-size:11px; margin:4px 0; }
+.ramp .n { font:900 12px var(--fontNumber); letter-spacing:.06em; text-transform:uppercase; color:var(--text-secondary); }
+.ramp .c { height:44px; border-radius:8px; display:flex; align-items:flex-end; padding:3px 5px; font:10px ui-monospace, Menlo, monospace; }
+.sem { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
+.semc { background:var(--background-base); border-radius:var(--radius-m); overflow:hidden; font-size:12.5px; }
+.semc .sw { height:46px; }
+.semc .tx { padding:8px 10px; }
+.semc .tx b { font:12.5px ui-monospace, Menlo, monospace; color:var(--text-primary); font-weight:600; }
+.share { display:flex; height:28px; border-radius:999px; overflow:hidden; margin:10px 0 4px; }
+.share i { display:block; }
+
+/* ---------- Typo ---------- */
+.type-row { display:grid; grid-template-columns:200px 1fr 260px; gap:16px; align-items:baseline; padding:12px 0; border-bottom:1px solid var(--border-divider); }
+.type-row:last-child { border-bottom:0; }
+.type-row .spec { font:12px ui-monospace, Menlo, monospace; color:var(--text-tertiary); }
+
+/* ---------- Espaces & rayons ---------- */
+.space-row { display:flex; align-items:center; gap:14px; margin:6px 0; font-size:13px; }
+.space-row i { display:block; height:16px; background:var(--accent-graphic); border-radius:4px; }
+.space-row span { width:130px; font:12.5px ui-monospace, Menlo, monospace; color:var(--text-secondary); }
+.radius-box { width:84px; height:64px; background:var(--background-raised); border:1.5px solid var(--text-tertiary); }
+
+/* ---------- Verre ---------- */
+.glass { --tint:255,255,255;
+  background:rgba(var(--tint), var(--glassTint));
+  border:.5px solid rgba(var(--tint), var(--glassEdge));
+  box-shadow:inset 0 1px 0 var(--glass-shine);
+  backdrop-filter:blur(18px) saturate(1.4); -webkit-backdrop-filter:blur(18px) saturate(1.4); }
+.t-neutral { --tint:255,255,255; }
+.theme-light .t-neutral { --tint:255,255,255; --glassTint:.62; --glassEdge:.95; }
+.theme-light .glass { box-shadow:inset 0 1px 0 #fff, 0 1px 2px rgba(30,29,36,.05), 0 4px 14px rgba(30,29,36,.06); }
+/* graphiques : verre clair d'origine (validé) */
+.theme-light .ring .disc.glass, .theme-light .vbars .glass { --tint:30,29,36; --glassTint:.05; --glassEdge:.14; box-shadow:inset 0 1px 0 #fff; }
+
+/* ---------- Typo utilitaire ---------- */
+.eyebrow { font:900 12px var(--fontNumber); letter-spacing:.08em; text-transform:uppercase; color:var(--text-secondary); display:inline-flex; align-items:center; gap:6px; }
+.num { font-family:var(--fontNumber); font-weight:900; letter-spacing:.02em; }
+.ttl { font:400 30px/1.1 var(--fontTitle); letter-spacing:var(--titleTracking); }
+.ttl em { font-style:italic; }
+
+/* ---------- Boutons ---------- */
+.btn { font:600 13.5px var(--fontText); letter-spacing:.01em; border:0; border-radius:var(--radius-full); padding:12px 18px; display:inline-flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; min-height:44px; transition:transform var(--motion-fast), background var(--motion-fast); }
+.btn [data-lucide], .btn svg { width:17px; height:17px; }
+.btn-primary { background:var(--accent-graphic); color:var(--accent-on); box-shadow:inset 0 1px 0 rgba(255,255,255,.45); }
+.btn-primary.is-pressed { background:var(--accent-pressed); transform:scale(.97); box-shadow:inset 0 2px 6px rgba(0,0,0,.18); }
+.btn-secondary { background:var(--background-raised); color:var(--text-primary); }
+.btn-secondary.is-pressed { background:var(--field-fill); transform:scale(.97); }
+.btn-text { background:transparent; color:var(--text-secondary); padding:10px 6px; }
+.btn-danger { background:var(--status-danger-base); color:#fff; }
+.theme-dark .btn-danger { color:var(--graphite-900); }
+.btn-dangerText { background:transparent; color:var(--status-danger-text); padding:10px 6px; }
+.btn.is-disabled { background:var(--background-raised); color:var(--text-disabled); box-shadow:none; cursor:not-allowed; }
+.btn-text.is-disabled { background:transparent; }
+.btn-s { min-height:34px; padding:8px 14px; font-size:12.5px; }
+.btn-block { width:100%; }
+.spinner { width:16px; height:16px; border-radius:50%; border:2px solid currentColor; border-right-color:transparent; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.icon-btn { width:44px; height:44px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:var(--text-primary); border:0; cursor:pointer; }
+.icon-btn.flat { background:var(--background-raised); }
+.fab { width:56px; height:56px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:var(--accent-on); background:var(--accent-graphic); box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 6px 18px rgba(255,122,69,.25); border:0; }
+.fab [data-lucide] { width:26px; height:26px; stroke-width:2.4; }
+.link { color:var(--text-secondary); text-decoration:underline; text-underline-offset:3px; font-size:14px; }
+.matrix { width:100%; border-collapse:separate; border-spacing:10px; }
+.matrix th { font:900 11px var(--fontNumber); letter-spacing:.08em; text-transform:uppercase; color:var(--text-tertiary); text-align:left; font-weight:900; }
+
+/* ---------- Champs ---------- */
+.field { display:flex; flex-direction:column; gap:6px; }
+.field label { font-size:13px; color:var(--text-secondary); font-weight:600; }
+.input { display:flex; align-items:center; gap:10px; background:var(--field-fill); border:1px solid var(--border-field); border-radius:var(--radius-field); padding:12px 14px; font-size:15px; min-height:48px; color:var(--text-primary); }
+.input .ph { color:var(--text-secondary); }
+.input.is-focus { border-color:var(--accent-graphic); }
+.input .clear { margin-left:auto; width:22px; height:22px; border-radius:50%; background:var(--border-field); color:var(--text-primary); display:inline-flex; align-items:center; justify-content:center; flex:none; }
+.input .clear [data-lucide] { width:13px; height:13px; color:var(--text-primary); stroke-width:2.6; }
+.input .unit { margin-left:auto; color:var(--text-secondary); font-size:14px; }
+.input.is-error { border-color:var(--status-danger-base); }
+.input.is-disabled { opacity:.55; }
+.input [data-lucide] { color:var(--text-secondary); width:18px; height:18px; }
+.help { font-size:12.5px; color:var(--text-secondary); display:flex; gap:6px; align-items:center; }
+.help.error { color:var(--status-danger-text); }
+.help [data-lucide] { width:14px; height:14px; }
+.search-xl { padding:14px 16px; font-size:15.5px; }
+.stepper { display:flex; align-items:center; justify-content:space-between; background:var(--background-surface); border-radius:var(--radius-l); padding:10px 12px; }
+.stepper .num { font-size:34px; }
+.theme-light .stepper .icon-btn { background:var(--ink-900) !important; color:#fff; }
+.toggle { width:51px; height:31px; border-radius:999px; background:var(--border-field); position:relative; flex:none; }
+.toggle::after { content:""; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 2px 4px rgba(0,0,0,.25); }
+.toggle.on { background:var(--accent-graphic); }
+.toggle.on::after { left:22px; }
+.row-set { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border-divider); font-size:15px; gap:12px; }
+.row-set:last-child { border-bottom:0; }
+.row-set .l { display:flex; gap:12px; align-items:center; }
+.row-set .v { color:var(--text-secondary); display:flex; gap:6px; align-items:center; font-size:14px; }
+
+/* ---------- Sélecteurs ---------- */
+.segs { display:inline-flex; gap:6px; flex-wrap:wrap; }
+.seg { font-size:13px; padding:8px 14px; border-radius:999px; background:var(--background-raised); color:var(--text-secondary); display:inline-flex; gap:6px; align-items:center; }
+.seg [data-lucide] { width:15px; height:15px; }
+.seg.on, .day.on, .cal .d.on { background:var(--selection-chip-on-fill); color:var(--selection-chip-on-text); font-weight:600; border:.5px solid var(--selection-chip-on-stroke); box-shadow:inset 0 1px 0 var(--chipOnShine); backdrop-filter:blur(16px) saturate(1.5); -webkit-backdrop-filter:blur(16px) saturate(1.5); }
+.day.on b, .cal .d.on b { color:var(--selection-chip-on-text); }
+.segctl span.on { background:var(--selection-seg-on-fill); color:var(--text-primary); font-weight:600; border:.5px solid var(--selection-seg-on-stroke); box-shadow:inset 0 1px 0 var(--segOnShine), 0 1px 3px rgba(0,0,0,.12); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+.segctl span { border:.5px solid transparent; }
+.day.on .dots i:nth-child(1) { background:var(--mint-400) !important; } .day.on .dots i:nth-child(2) { background:var(--lavender-400) !important; }
+.segctl { display:inline-flex; background:var(--background-raised); border-radius:999px; padding:3px; }
+.segctl span { font-size:13px; padding:8px 16px; border-radius:999px; color:var(--text-secondary); }
+
+.seg.chip-food.on { background:rgba(var(--foodTint), .13); border-color:rgba(var(--foodTint), .22); color:var(--food-soft-text); box-shadow:inset 0 1px 0 rgba(255,255,255,.30); }
+.seg.chip-act.on { background:rgba(var(--actTint), .13); border-color:rgba(var(--actTint), .22); color:var(--activity-soft-text); box-shadow:inset 0 1px 0 rgba(255,255,255,.30); }
+.theme-light .seg.chip-food.on { border-color:rgba(var(--foodTint), .32); }
+.theme-light .seg.chip-act.on { border-color:rgba(var(--actTint), .32); }
+.theme-light .seg.chip-food.on { box-shadow:inset 0 1px 0 rgba(255,255,255,.90); }
+.theme-light .seg.chip-act.on { box-shadow:inset 0 1px 0 rgba(255,255,255,.90); }
+.theme-light .seg.chip-food.on { background:rgba(var(--foodTint), .09); }
+.theme-light .seg.chip-act.on { background:rgba(var(--actTint), .09); }
+.theme-light .seg.on:not(.chip-food):not(.chip-act), .theme-light .day.on, .theme-light .cal .d.on { box-shadow:inset 0 1px 0 rgba(255,255,255,.30); }
+.theme-light .segctl span.on { box-shadow:inset 0 1px 0 #fff, 0 1px 2px rgba(30,29,36,.06), 0 3px 10px rgba(30,29,36,.07); }
+.days { display:flex; gap:4px; align-items:center; }
+.day { width:40px; padding:6px 0; border-radius:999px; text-align:center; font-size:12px; line-height:1.35; color:var(--text-secondary); }
+.day b { display:block; font:900 16px/1.2 var(--fontNumber); color:var(--text-primary); margin-top:2px; }
+
+.day .dots { display:flex; justify-content:center; gap:3px; height:5px; margin-top:2px; } /* zone des points toujours réservée : même hauteur pour toutes les cellules */
+.day .dots i { width:5px; height:5px; border-radius:50%; }
+.choice { display:flex; flex-direction:column; gap:8px; }
+.choice .opt { display:flex; justify-content:space-between; align-items:center; background:var(--background-surface); border-radius:var(--radius-m); padding:12px 14px; font-size:14.5px; border:1.5px solid transparent; }
+.choice .opt small { display:block; color:var(--text-secondary); font-size:12px; }
+.choice .opt.on { border-color:var(--text-primary); }
+.radio { width:20px; height:20px; border-radius:50%; border:2px solid var(--border-field); flex:none; }
+.opt.on .radio { border:6px solid var(--text-primary); }
+
+/* ---------- Badges ---------- */
+.badge { white-space:nowrap; display:inline-flex; align-items:center; gap:6px; font:900 12px var(--fontNumber); letter-spacing:.06em; text-transform:uppercase; padding:6px 12px; border-radius:999px; }
+.theme-light .badge { -webkit-text-stroke:.35px currentColor; }
+.badge [data-lucide] { width:13px; height:13px; stroke-width:2.4; }
+.b-neutral { background:var(--status-neutral-soft-fill); color:var(--status-neutral-soft-text); }
+.b-food { background:var(--food-soft-fill); color:var(--food-soft-text); }
+.b-act { background:var(--activity-soft-fill); color:var(--activity-soft-text); }
+.b-success { background:var(--status-success-soft-fill); color:var(--status-success-soft-text); }
+.b-warning { background:var(--status-warning-soft-fill); color:var(--status-warning-soft-text); }
+.b-danger { background:var(--status-danger-soft-fill); color:var(--status-danger-soft-text); }
+.count { min-width:18px; height:18px; border-radius:999px; background:var(--status-danger-base); color:#fff; font:700 11px var(--fontText); display:inline-flex; align-items:center; justify-content:center; padding:0 6px; }
+.theme-dark .count { color:var(--graphite-900); }
+.ic-chip { width:32px; height:32px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+.ic-chip [data-lucide] { width:17px; height:17px; }
+.ic-food { background:var(--food-soft-fill); color:var(--food-soft-text); }
+.ic-act { background:var(--activity-soft-fill); color:var(--activity-soft-text); }
+.ic-neutral { background:var(--background-raised); color:var(--text-primary); }
+
+/* ---------- Cartes ---------- */
+.card { background:var(--background-surface); border-radius:var(--radius-card); padding:16px 18px; }
+.on-bg .card { background:var(--background-surface); }
+.card-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:10px; }
+.card-head .l { display:flex; align-items:center; gap:10px; }
+.card-title { font:400 21px var(--fontTitle); letter-spacing:var(--titleTracking); }
+.item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; font-size:14px; gap:12px; }
+.item small { display:block; font-size:12px; color:var(--text-secondary); }
+.item .num { font-size:14px; }
+.card-foot { margin-top:6px; padding-top:6px; border-top:1px solid var(--border-divider); }
+.result { display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--background-surface); border-radius:var(--radius-l); padding:12px 14px; font-size:14px; }
+.result small { display:block; font-size:12px; color:var(--text-secondary); margin-top:1px; }
+.result.on { box-shadow:inset 0 0 0 1.5px var(--food-graphic); }
+.add-round { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--text-primary); background:var(--background-raised); flex:none; }
+.add-round [data-lucide] { width:16px; height:16px; }
+.mini .num { font-size:30px; display:block; line-height:1.1; margin-top:6px; }
+.mini small { font-size:12px; color:var(--text-secondary); }
+.empty { text-align:center; padding:26px 18px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+.empty .ic-chip { width:52px; height:52px; }
+.empty .ic-chip [data-lucide] { width:24px; height:24px; }
+.menu { background:var(--background-raised); border-radius:14px; padding:4px; box-shadow:0 10px 26px rgba(0,0,0,.22); font-size:14.5px; }
+.input.open { border-bottom-left-radius:0; border-bottom-right-radius:0; border-bottom-color:transparent; }
+.menu.attached { background:var(--field-fill); border:1px solid var(--border-field); border-top:0; border-radius:0 0 var(--radius-field) var(--radius-field); box-shadow:none; padding-top:0; }
+.menu.attached::before { content:''; display:block; height:1px; background:var(--border-field); margin:0 10px 4px; }
+.menu .mi { padding:9px 12px 9px 34px; border-radius:10px; position:relative; }
+.menu .mi.on { font-weight:600; }
+.menu .mi [data-lucide] { position:absolute; left:10px; top:10px; width:16px; height:16px; }
+.skeleton { background:linear-gradient(90deg, var(--background-raised) 0%, var(--field-fill) 50%, var(--background-raised) 100%); background-size:200% 100%; animation:sk 1.4s infinite; border-radius:8px; }
+@keyframes sk { to { background-position:-200% 0; } }
+
+/* ---------- Graphiques ---------- */
+.macro { margin:9px 0; font-size:12.5px; color:var(--text-secondary); }
+.macro-top { display:flex; justify-content:space-between; align-items:center; }
+.macro-top .l { display:flex; align-items:center; gap:6px; }
+.macro-top .val { font-size:12.5px; color:var(--text-secondary); }
+.macro-top .val b { font-weight:700; }
+.macro-top .val.over { color:var(--status-danger-text); }
+.tube { height:10px; border-radius:999px; background:var(--field-track); position:relative; overflow:hidden; margin-top:5px; }
+.tube i { position:absolute; left:0; top:0; bottom:0; border-radius:999px; background:var(--food-graphic); box-shadow:inset 0 1px 0 rgba(255,255,255,.35); }
+.tube.act i { background:var(--activity-graphic); }
+.tube.over i { background:var(--status-danger-base); }
+.summary { display:grid; grid-template-columns:72px auto 72px; justify-content:center; align-items:center; column-gap:16px; text-align:center; } /* colonnes égales et même écart de chaque côté de l'anneau */
+.summary .side .num { font-size:22px; display:block; text-indent:3px; }
+.summary .side small { font-size:11px; color:var(--text-secondary); display:flex; justify-content:center; align-items:center; gap:4px; }
+.summary .side small [data-lucide] { width:14px; height:14px; }
+.ring { position:relative; flex:none; }
+.ring svg { position:absolute; inset:0; transform:rotate(-90deg); }
+.ring .disc { position:absolute; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.ring .disc.glass { --glassTint:.08; }
+.theme-light .ring .disc.glass { --glassTint:.05; }
+.axis { font:500 11px var(--fontText); color:var(--text-tertiary); }
+.chart-legend { margin-top:14px; }
+.vbars { position:relative; display:flex; gap:10px; height:200px; padding:22px 0 0 36px; }
+.vbars .col { flex:1; display:flex; flex-direction:column; align-items:center; gap:12px; position:relative; }
+.vbars .track { flex:1; width:100%; max-width:30px; border-radius:999px; background:var(--field-track); position:relative; overflow:hidden; }
+.vbars .track i { position:absolute; left:0; right:0; bottom:0; border-radius:999px; background:var(--activity-graphic); box-shadow:inset 0 1px 0 rgba(255,255,255,.35); }
+.vbars small { font:500 11px var(--fontText); color:var(--text-tertiary); line-height:1; }
+.vbars .goal { position:absolute; left:36px; right:0; border-top:1.5px dashed var(--text-tertiary); z-index:1; }
+.vbars .goal { bottom:calc(30px + 60%) !important; }
+.vbars .goal b { position:absolute; left:-36px; top:-7px; font:500 11px var(--fontText); color:var(--text-tertiary); }
+.tip { position:absolute; top:-24px; left:50%; transform:translateX(-50%); white-space:nowrap; font:500 11px var(--fontText); padding:2px 8px; border-radius:999px; background:var(--selection-chip-on-fill); color:var(--selection-chip-on-text); border:1px solid var(--selection-chip-on-stroke); z-index:2; }
+.curve .pt { position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; background:color-mix(in srgb, var(--food-graphic) 30%, transparent); border:1px solid rgba(255,255,255,.6); }
+.curve .pt::after { content:''; position:absolute; inset:3.5px; border-radius:50%; background:var(--food-graphic); }
+.xaxis { position:relative; height:11px; margin-top:12px; }
+.xaxis span { position:absolute; transform:translateX(-50%); font:500 11px var(--fontText); color:var(--text-tertiary); line-height:1; }
+.legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--text-secondary); }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+.legend i.dash { height:0; border-top:2px dashed var(--text-tertiary); border-radius:0; width:14px; vertical-align:3px; }
+.cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; font-size:12px; }
+.cal .h { font:900 10.5px var(--fontNumber); color:var(--text-tertiary); padding:4px 0; }
+.cal .d { padding:6px 0; border-radius:999px; width:40px; justify-self:center; } /* même cellule que la bande des jours (DayItem) */
+.cal .d b { display:block; font:900 16px/1.2 var(--fontNumber); }
+.cal .d .dots { display:flex; justify-content:center; gap:3px; height:5px; margin-top:2px; }
+.cal .d .dots i { width:5px; height:5px; border-radius:50%; }
+.cal .d.out b { color:var(--text-disabled); }
+.cal .d.today { box-shadow:inset 0 0 0 1.5px var(--accent-graphic); }
+.cal .d.range b { color:var(--accent-text); }
+.day b, .cal .d b { letter-spacing:-1.5px; text-indent:2px; } /* Doto : compense l'approche droite du glyphe pour centrer le chiffre */
+.cal-pop .cal .d.on b { color:var(--accent-text); } /* plage : début et fin en verre, chiffre orange */
+.card-head.stack { flex-direction:column; align-items:stretch; }
+.segctl.full { display:flex; } .segctl.full span { flex:1; text-align:center; }
+.cal-pop { background:var(--field-fill); border:1px solid var(--border-field); border-radius:var(--radius-card); padding:12px; margin-top:8px; }
+.chart-top { margin-top:12px; } /* réserve la place de l'infobulle sous les contrôles */
+.tbl { width:100%; border-collapse:collapse; font-size:13.5px; }
+.tbl th { text-align:left; font:600 12px var(--fontText); letter-spacing:.04em; text-transform:uppercase; color:var(--text-secondary); padding:8px 10px; white-space:nowrap; }
+.tbl td .v { font-variant-numeric:tabular-nums; font-weight:600; }
+.tbl th [data-lucide] { width:12px; height:12px; vertical-align:-2px; }
+.tbl td { padding:12px 10px; border-top:1px solid var(--border-divider); }
+.tbl td.r, .tbl th.r { text-align:right; }
+.tbl tr.sel td { background:var(--background-raised); }
+
+/* ---------- Navigation ---------- */
+.phone-frame { border-radius:30px; background:var(--background-base); position:relative; overflow:hidden; }
+.tabwrap { position:absolute; left:16px; right:16px; bottom:16px; display:flex; gap:10px; align-items:center; }
+.tabbar { flex:1; height:64px; border-radius:999px; display:flex; align-items:center; justify-content:space-between; gap:0; padding:4px; }
+.tabbar.glass { --tint:255,255,255; --glassTint:.06; --glassEdge:.10; backdrop-filter:blur(22px) saturate(1.6); -webkit-backdrop-filter:blur(22px) saturate(1.6); }
+.theme-light .tabbar.glass { --tint:255,255,255; --glassTint:.14; --glassEdge:.9; box-shadow:inset 0 1px 0 #fff, 0 8px 24px rgba(30,29,36,.12); }
+.tab { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; flex:1; height:56px; padding:6px 12px; border-radius:999px; color:var(--text-secondary); font-size:9.5px; font-weight:500; letter-spacing:.01em; }
+.tab [data-lucide] { width:19px; height:19px; stroke-width:1.9; }
+.tab.on { background:var(--navigation-tab-on-fill); color:var(--navigation-tab-on-text); }
+.theme-light .tab.on { border:0; box-shadow:none; }
+.fab.glassy { width:64px; height:64px; background:color-mix(in srgb, var(--accent-graphic) 85%, transparent); border:.5px solid rgba(255,255,255,.25); box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 6px 18px rgba(255,122,69,.22); backdrop-filter:blur(18px) saturate(1.5); -webkit-backdrop-filter:blur(18px) saturate(1.5); }
+.phone-frame { width:393px; max-width:100%; height:230px; }
+.behind { position:absolute; left:14px; right:14px; top:14px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.behind > div { height:170px; border-radius:20px; background:var(--background-surface); padding:12px; }
+.navbar { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.navbar .mid { text-align:center; }
+.sheet { background:var(--background-surface); border-radius:28px 28px 0 0; padding:10px 18px 22px; }
+.grabber { width:38px; height:5px; border-radius:999px; background:var(--border-field); margin:0 auto 14px; }
+.sheet { background:var(--background-base); }
+.sheet-opt { display:flex; align-items:center; gap:12px; padding:13px 14px; font-size:15px; background:var(--background-surface); border-radius:var(--radius-l); margin-bottom:8px; }
+.sheet-opt .go { margin-left:auto; color:var(--text-tertiary); }
+.sheet-opt small { display:block; font-size:12px; color:var(--text-secondary); }
+.sheet-opt.dis { opacity:.5; }
+
+/* ---------- Retours ---------- */
+.toast { display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:999px; font-size:14px; background:var(--selection-pill-on); color:var(--selection-on-pill-on); width:max-content; box-shadow:0 8px 24px rgba(0,0,0,.2); }
+.toast [data-lucide] { width:18px; height:18px; }
+.banner { display:flex; gap:12px; align-items:center; padding:12px 14px; border-radius:var(--radius-m); font-size:13.5px; }
+.banner [data-lucide] { width:20px; height:20px; flex:none; }
+.banner b { display:block; }
+.dialog { background:var(--background-surface); border-radius:var(--radius-card); padding:20px; width:300px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.3); }
+.dialog .ic-chip { width:48px; height:48px; margin-bottom:8px; }
+.dialog .ic-chip [data-lucide] { width:22px; height:22px; }
+.dialog h5 { font:400 23px var(--fontTitle); letter-spacing:var(--titleTracking); margin:0 0 6px; }
+.dialog p { font-size:13.5px; color:var(--text-secondary); margin:0 0 16px; }
+.dialog .acts { display:flex; flex-direction:column; gap:8px; }
+.scrim { background:var(--background-scrim); border-radius:var(--radius-l); padding:24px; display:flex; justify-content:center; }
+
+/* ---------- Icônes ---------- */
+.icons { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
+.icon-cell { background:var(--background-base); border-radius:var(--radius-m); padding:12px; display:flex; flex-direction:column; gap:6px; }
+.icon-cell .top { display:flex; align-items:center; gap:8px; font-size:13px; }
+.icon-cell code { font-size:11px; color:var(--text-tertiary); word-break:break-all; }
+
+/* ---------- Logo ---------- */
+.logo-stage { border-radius:var(--radius-card); padding:30px; display:flex; align-items:center; justify-content:center; }
+.logo-stage svg { width:100%; max-width:480px; height:auto; }
+
+/* ---------- Divers ---------- */
+.state-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; text-align:center; font-size:12px; color:var(--text-secondary); }
+.motion-demo { width:60px; height:60px; border-radius:var(--radius-m); background:var(--background-raised); }
+@media (max-width:980px){ .grid2, .grid3, .grid4, .state-grid { grid-template-columns:1fr; } .type-row { grid-template-columns:1fr; } .ramp { grid-template-columns:70px repeat(10,1fr); } }
+</style>
+</head>
+<body class="theme-dark">
+<nav class="topnav"><div class="in">
+  <a href="#fondations"><b style="color:var(--text-primary)">ZakFit DS</b></a>
+  <a href="#couleurs">Couleurs</a><a href="#typo">Typo</a><a href="#espaces">Espaces</a><a href="#verre">Élévation</a><a href="#icones">Icônes</a><a href="#boutons">Boutons</a><a href="#champs">Champs</a><a href="#selecteurs">Sélecteurs</a><a href="#cartes">Cartes</a><a href="#graphiques">Graphiques</a><a href="#tableaux">Tableaux</a><a href="#navigation">Navigation</a><a href="#retours">Retours</a><a href="#logo">Logo</a><a href="#pro">Règles pro</a>
+  <span class="modes" role="group" aria-label="Mode"><button aria-pressed="true" data-m="dark">Sombre</button><button aria-pressed="false" data-m="light">Clair</button></span>
+</div></nav>
+
+<main>
+  <span class="kicker">Design system · v1 · 3 déc. 2026</span>
+  <h1>ZakFit — <em>design system</em></h1>
+  <p class="lead">Les fondations, les icônes et tous les composants de l'app, en mode sombre (par défaut) et en mode clair : le bouton en haut à droite bascule toute la page. Le plan suit celui du design system de LineUp : <b>Fondations → Composants → Règles pro</b>, avec des « Règles » sous chaque bloc. Les écrans complets viendront plus tard, dans Figma.</p>
+  <div class="board">
+    <div class="grid4">
+      <div><span class="kicker">Fixé</span><div style="margin-top:6px">Polices : Instrument Serif · Doto · SF Pro · icônes Lucide</div></div>
+      <div><span class="kicker">Fixé</span><div style="margin-top:6px">Style : flat, avec du verre dans les cartes</div></div>
+      <div><span class="kicker">Fixé</span><div style="margin-top:6px">Orange : 10 % de l'écran au maximum</div></div>
+      <div><span class="kicker">Fixé</span><div style="margin-top:6px">Vert = aliments · violet = activités</div></div>
+    </div>
+  </div>
+
+  <!-- =============================== FONDATIONS =============================== -->
+  <h2 id="fondations">1. <em>Fondations</em></h2>
+
+  <h3 id="couleurs">Couleurs : deux étages de tokens</h3>
+  <p class="lead"><b>Étage 1, les primitives</b> : des gammes de 50 à 900 par teinte, des valeurs brutes. <b>Étage 2, la sémantique</b> : des rôles rangés par famille (<code>background/surface</code>, <code>food/graphic</code>…) qui pointent vers une primitive différente selon le mode. Même nom partout : <code>food/graphic</code> dans Figma, <code>--food-graphic</code> dans cette page, dossier <code>Food/graphic</code> du catalogue de couleurs dans Xcode. Les écrans n'utilisent <b>que</b> l'étage 2. Dans Xcode, chaque token sémantique est un « Color Set » avec une variante claire et une sombre, comme les couleurs de LineUp.</p>
+  <div class="board" id="ramps"></div>
+
+  <h4>Étage 2 · sémantique (mode affiché)</h4>
+  <div class="board"><div class="sem" id="sem"></div></div>
+
+  <h4>Proportions sur un écran</h4>
+  <div class="board">
+    <div class="share"><i style="flex:60; background:var(--background-base)"></i><i style="flex:22; background:var(--background-surface)"></i><i style="flex:5; background:var(--food-graphic)"></i><i style="flex:4; background:var(--activity-graphic)"></i><i style="flex:6; background:var(--text-primary)"></i><i style="flex:3; background:var(--accent-graphic)"></i></div>
+    <div class="legend"><span><i style="background:var(--background-base)"></i>fond 60 %</span><span><i style="background:var(--background-surface)"></i>cartes 22 %</span><span><i style="background:var(--text-primary)"></i>texte 6 %</span><span><i style="background:var(--food-graphic)"></i>aliments ≈ 5 %</span><span><i style="background:var(--activity-graphic)"></i>activités ≈ 4 %</span><span><i style="background:var(--accent-graphic)"></i>orange ≤ 10 % (≈ 3 % ici)</span></div>
+    <div class="rules">
+      <div class="rule"><b>Règle 1</b><b>L'orange (<code>accent/graphic</code>) est réservé à l'essentiel :</b> l'anneau et les kcal restantes, le bouton « + » flottant, le bouton principal de l'écran. Un seul bouton orange par écran.</div>
+      <div class="rule"><b>Règle 2</b><b>Vert = aliments, violet = activités.</b> Une couleur de domaine ne sort jamais de son domaine. Le reste (puces, « + » de liste, liens, onglet actif, capsules comme « 3/4 ») est neutre.</div>
+      <div class="rule"><b>Règle 3</b><b>États : bleu = validation, jaune-orangé = avertissement, rouge = danger.</b> Leur famille ne change jamais. Dans les badges et les bandeaux, on utilise leur version douce (<code>…SoftFill</code> et <code>…SoftText</code>, en pastel).</div>
+      <div class="rule"><b>Règle 4</b><b>Contraste AA</b> : 4,5 pour le texte, 3 pour les éléments graphiques (barres, anneaux, contours). En clair, les barres utilisent <code>…/graphic</code> (orange 600, menthe 700, lavande 600), plus foncé que la couleur de base. Ce sont des couleurs de <b>remplissage</b> ; le texte de couleur utilise <code>…/text</code>.</div>
+      <div class="rule"><b>Règle 5</b><b>Une information ne passe jamais par la couleur seule</b> : elle a toujours aussi une icône, un mot ou un chiffre (VoiceOver, daltonisme).</div>
+    </div>
+  </div>
+
+  <h3 id="typo">Typographie</h3>
+  <div class="board">
+    <div class="type-row"><span class="kicker">largeTitle</span><span style="font:400 40px/1.1 var(--fontTitle); letter-spacing:var(--titleTracking)">Mon <em>carnet</em></span><span class="spec">Instrument Serif · 40 · +2,5 % · relativeTo .largeTitle</span></div>
+    <div class="type-row"><span class="kicker">title1</span><span style="font:400 30px/1.15 var(--fontTitle); letter-spacing:var(--titleTracking)">Ajouter un <em>aliment</em></span><span class="spec">Instrument Serif · 30 · +2,5 % · .title</span></div>
+    <div class="type-row"><span class="kicker">title2</span><span style="font:400 22px var(--fontTitle); letter-spacing:var(--titleTracking)">Petit-déjeuner</span><span class="spec">Instrument Serif · 22 · +2,5 % · .title2</span></div>
+    <div class="type-row"><span class="kicker">numberXL</span><span class="num" style="font-size:52px; line-height:1">1240</span><span class="spec">Doto Black · 52 · .largeTitle</span></div>
+    <div class="type-row"><span class="kicker">numberL</span><span class="num" style="font-size:30px">2200</span><span class="spec">Doto Black · 30 · .title</span></div>
+    <div class="type-row"><span class="kicker">numberM</span><span class="num" style="font-size:16px">96 g</span><span class="spec">Doto Black · 16 · .body</span></div>
+    <div class="type-row"><span class="kicker">label</span><span class="eyebrow">Activité · semaine</span><span class="spec">Doto Black · 12 · capitales +8 % · .caption</span></div>
+    <div class="type-row"><span class="kicker">headline</span><span style="font:600 17px var(--fontText)">Œuf, entier, cuit dur</span><span class="spec">SF Pro Semibold · 17 · .headline</span></div>
+    <div class="type-row"><span class="kicker">body</span><span style="font:400 17px var(--fontText)">Saisis ton repas en quelques secondes.</span><span class="spec">SF Pro · 17 · .body</span></div>
+    <div class="type-row"><span class="kicker">callout · bouton</span><span style="font:600 13.5px var(--fontText)">Ajouter au déjeuner</span><span class="spec">SF Pro Semibold · 13,5 → 15 iOS · .callout</span></div>
+    <div class="type-row"><span class="kicker">footnote</span><span style="font:400 13px var(--fontText); color:var(--text-secondary)">Ciqual · 134 kcal / 100 g</span><span class="spec">SF Pro · 13 · .footnote</span></div>
+    <div class="type-row"><span class="kicker">caption</span><span style="font:400 12px var(--fontText); color:var(--text-secondary)">Mis à jour il y a 2 min</span><span class="spec">SF Pro · 12 · .caption</span></div>
+    <div class="rules">
+      <div class="rule"><b>Règle 1</b>Instrument Serif seulement pour les titres de 20 pt et plus, jamais en gras (elle n'a qu'un poids) : la hiérarchie vient de la taille, et l'<em>italique</em> souligne un mot.</div>
+      <div class="rule"><b>Règle 2</b>Doto seulement pour les chiffres et les étiquettes en capitales de 11 pt et plus, jamais pour une phrase.</div>
+      <div class="rule"><b>Règle 3</b>Toutes les tailles suivent Dynamic Type : <code>.font(.custom("InstrumentSerif-Regular", size: 30, relativeTo: .title))</code>. On vérifie chaque écran en taille XXL.</div>
+    </div>
+  </div>
+
+  <h3 id="espaces">Espaces, rayons, grille</h3>
+  <div class="grid2">
+    <div class="board">
+      <h4 style="margin-top:0">Espacements (base 4)</h4>
+      <div id="spaces"></div>
+      <div class="rules"><div class="rule"><b>Règle</b>Marges d'écran : <code>padding/3xl</code> (20). Entre deux cartes : <code>gaps/m</code> (12). Dans une carte : <code>padding/xl</code> × <code>padding/2xl</code> (16 × 18). Entre deux sections : <code>gaps/4xl</code> (24). Une même valeur porte le même nom dans Padding et dans Gaps (échelle 3xs → 5xl).</div></div>
+    </div>
+    <div class="board">
+      <h4 style="margin-top:0">Rayons</h4>
+      <div class="sample" id="radii"></div>
+      <h4>Grille iPhone</h4>
+      <div class="muted">Marges latérales de 20 pt, gouttière de 12 pt, grille de tuiles en 2 colonnes, zone sûre respectée. Zone tactile d'au moins 44 × 44 pt.</div>
+      <div class="rules"><div class="rule"><b>Règle</b>Cartes : <code>radius-card</code> (26). Éléments posés dans une carte (résultats, tubes) : <code>radius-l</code> (20). Champs : <code>radius-field</code> (18). Capsules et boutons : <code>radius-full</code>.</div></div>
+    </div>
+  </div>
+
+  <h3 id="verre">Élévation et verre</h3>
+  <div class="board">
+    <div class="grid3">
+      <div class="stage"><span class="kicker">Niveau 0 · fond</span><div class="muted"><code>background/base</code> : flat, sans ombre.</div></div>
+      <div class="stage"><span class="kicker">Niveau 1 · carte</span><div class="card"><div class="muted"><code>background/surface</code> : flat, sans filet ni ombre. Le niveau se lit à la teinte.</div></div></div>
+      <div class="stage"><span class="kicker">Niveau 2 · flottant</span><div class="card"><div class="glass t-neutral" style="border-radius:var(--radius-l); padding:12px; font-size:13px">Verre : fond translucide, filet de 0,5 pt, reflet en haut. Il sert dans les cartes et pour ce qui flotte (barre d'onglets).</div></div></div>
+    </div>
+    <div class="rules">
+      <div class="rule"><b>Règle 1</b>Le <b>flat</b> fait la structure (fond, cartes, champs). Le <b>verre</b> n'apparaît qu'à l'intérieur d'une carte (disque de l'anneau, boutons ronds) ou sur un élément flottant (barre d'onglets, feuille). Pas de verre sur une carte entière.</div>
+      <div class="rule"><b>Règle 2</b>Une seule ombre portée dans l'app : celle du bouton « + » flottant et des fenêtres de dialogue.</div>
+      <div class="rule"><b>Règle 3</b>Avec « Réduire la transparence » (réglage d'accessibilité d'iOS), le verre devient <code>background/raised</code> opaque.</div>
+    </div>
+  </div>
+
+  <!-- =============================== ICÔNES =============================== -->
+  <h2 id="icones">2. <em>Icônes</em></h2>
+  <p class="lead"><b>Choix : Lucide</b> (lucide.dev, licence libre), les icônes affichées ici. Dans l'app, chaque icône est ajoutée en SVG au catalogue d'assets (« Preserve Vector Data », rendu en « Template » pour prendre la couleur du texte) et sa taille suit Dynamic Type avec <code>@ScaledMetric</code>. Le nom Lucide est écrit sous chaque icône ; c'est aussi le nom de l'asset.</p>
+  <div class="board">
+    <h4 style="margin-top:0">En situation : la pastille d'icône</h4>
+    <div class="sample">
+      <span class="ic-chip ic-food"><i data-lucide="sunrise"></i></span><span class="ic-chip ic-food"><i data-lucide="sun"></i></span><span class="ic-chip ic-food"><i data-lucide="moon-star"></i></span><span class="ic-chip ic-food"><i data-lucide="cookie"></i></span>
+      <span class="ic-chip ic-act"><i data-lucide="footprints"></i></span><span class="ic-chip ic-act"><i data-lucide="bike"></i></span><span class="ic-chip ic-act"><i data-lucide="dumbbell"></i></span><span class="ic-chip ic-act"><i data-lucide="flame"></i></span>
+      <span class="ic-chip ic-neutral"><i data-lucide="target"></i></span><span class="ic-chip ic-neutral"><i data-lucide="calendar-days"></i></span><span class="ic-chip ic-neutral"><i data-lucide="settings"></i></span>
+    </div>
+    <div class="note">Pastille de 32 pt : vert doux pour un repas, violet doux pour une activité, neutre sinon. Elle se place devant chaque titre de section (Nutrition, Activité, Séances) et chaque repas.</div>
+    <div id="icon-groups"></div>
+    <div class="rules">
+      <div class="rule"><b>Règle 1</b>Une icône = un sens, partout. Trait de 2 pt, 20 pt par défaut, elle suit la taille du texte voisin (<code>@ScaledMetric</code>).</div>
+      <div class="rule"><b>Règle 2</b>Une icône seule (bouton rond) a toujours un libellé VoiceOver : <code>.accessibilityLabel("Ajouter un aliment")</code>.</div>
+      <div class="rule"><b>Règle 3</b>Couleur de l'icône = couleur de son domaine (vert ou violet) dans une pastille ; neutre partout ailleurs. Jamais d'icône orange, sauf le « + » flottant.</div>
+    </div>
+  </div>
+
+  <!-- =============================== COMPOSANTS =============================== -->
+  <h2 id="composants">3. <em>Composants</em></h2>
+
+  <h3 id="boutons">Boutons · matrice d'états</h3>
+  <div class="board">
+    <table class="matrix">
+      <tr><th></th><th>Repos</th><th>Appuyé</th><th>Chargement</th><th>Désactivé</th></tr>
+      <tr><th>Principal</th><td><span class="btn btn-primary">Ajouter au déjeuner</span></td><td><span class="btn btn-primary is-pressed">Ajouter au déjeuner</span></td><td><span class="btn btn-primary"><span class="spinner"></span>Ajout…</span></td><td><span class="btn btn-primary is-disabled">Ajouter au déjeuner</span></td></tr>
+      <tr><th>Secondaire</th><td><span class="btn btn-secondary">Annuler</span></td><td><span class="btn btn-secondary is-pressed">Annuler</span></td><td><span class="btn btn-secondary"><span class="spinner"></span>Envoi…</span></td><td><span class="btn btn-secondary is-disabled">Annuler</span></td></tr>
+      <tr><th>Texte</th><td><span class="btn btn-text"><i data-lucide="plus"></i>Ajouter un aliment</span></td><td><span class="btn btn-text" style="color:var(--text-primary)"><i data-lucide="plus"></i>Ajouter un aliment</span></td><td>—</td><td><span class="btn btn-text is-disabled" style="color:var(--text-disabled)"><i data-lucide="plus"></i>Ajouter un aliment</span></td></tr>
+      <tr><th>Danger</th><td><span class="btn btn-danger"><i data-lucide="trash-2"></i>Supprimer</span></td><td><span class="btn btn-danger" style="transform:scale(.97); filter:brightness(.9)"><i data-lucide="trash-2"></i>Supprimer</span></td><td><span class="btn btn-danger"><span class="spinner"></span>Suppression…</span></td><td><span class="btn btn-danger is-disabled"><i data-lucide="trash-2"></i>Supprimer</span></td></tr>
+      <tr><th>Danger texte</th><td><span class="btn btn-dangerText">Supprimer le repas</span></td><td>—</td><td>—</td><td>—</td></tr>
+    </table>
+    <h4>Tailles, icône, flottant, lien</h4>
+    <div class="sample">
+      <span class="btn btn-primary btn-s">Petit</span><span class="btn btn-secondary btn-s"><i data-lucide="sliders-horizontal"></i>Filtres</span>
+      <span class="icon-btn glass t-neutral"><i data-lucide="chevron-left"></i></span><span class="icon-btn glass t-neutral"><i data-lucide="bell"></i></span><span class="icon-btn flat"><i data-lucide="scan-barcode"></i></span>
+      <span class="fab"><i data-lucide="plus"></i></span>
+      <a class="link">Mot de passe oublié ?</a>
+    </div>
+    <div class="rules">
+      <div class="rule"><b>Règle 1</b>Un seul bouton principal (orange) par écran, en bas, sur toute la largeur. Le « + » flottant de la barre d'onglets est le seul autre élément orange.</div>
+      <div class="rule"><b>Règle 2</b>Zone tactile d'au moins 44 pt, même pour un bouton texte. Libellé = verbe + objet (« Ajouter au déjeuner »).</div>
+      <div class="rule"><b>Règle 3</b>Action irréversible (supprimer) : bouton danger + fenêtre de confirmation (voir Retours).</div>
+    </div>
+  </div>
+
+  <h3 id="champs">Champs de saisie</h3>
+  <div class="board">
+    <div class="grid3">
+      <div class="field"><label>E-mail</label><div class="input"><i data-lucide="mail"></i><span class="ph">prenom@mail.fr</span></div><span class="help">Repos</span></div>
+      <div class="field"><label>E-mail</label><div class="input is-focus"><i data-lucide="mail"></i><span>krystal@</span><span class="clear" aria-label="Effacer"><i data-lucide="x"></i></span></div><span class="help">Focus : contour orange, croix pour effacer</span></div>
+      <div class="field"><label>E-mail</label><div class="input"><i data-lucide="mail"></i><span>krystal@mail.fr</span><i data-lucide="circle-check" style="margin-left:auto; color:var(--status-success-base)"></i></div><span class="help">Rempli et valide</span></div>
+      <div class="field"><label>Mot de passe</label><div class="input is-error"><i data-lucide="lock"></i><span>••••••</span><i data-lucide="eye" style="margin-left:auto"></i></div><span class="help error"><i data-lucide="circle-alert"></i>8 caractères minimum.</span></div>
+      <div class="field"><label>Confirmation</label><div class="input is-error"><i data-lucide="lock"></i><span>••••••••</span><i data-lucide="eye-off" style="margin-left:auto"></i></div><span class="help error"><i data-lucide="circle-alert"></i>Les mots de passe ne correspondent pas.</span></div>
+      <div class="field"><label>Taille</label><div class="input is-disabled"><span class="num">165</span><span class="ph" style="margin-left:auto">cm</span></div><span class="help">Désactivé</span></div>
+    </div>
+    <h4>Champs numériques avec unité</h4>
+    <div class="grid4">
+      <div class="field"><label>Taille</label><div class="input"><span class="num">165</span><span class="unit">cm</span></div></div>
+      <div class="field"><label>Poids</label><div class="input is-focus"><span class="num">58,5</span><span class="unit">kg</span></div></div>
+      <div class="field"><label>Durée</label><div class="input"><span class="num">45</span><span class="unit">min</span></div></div>
+      <div class="field"><label>Calories brûlées</label><div class="input"><span class="num">410</span><span class="unit">kcal</span></div></div>
+      <div class="field"><label>Objectif calorique</label><div class="input"><span class="num">2200</span><span class="unit">kcal / jour</span></div></div>
+      <div class="field"><label>Protéines</label><div class="input"><span class="num">130</span><span class="unit">g / jour</span></div></div>
+      <div class="field"><label>Séances</label><div class="input"><span class="num">4</span><span class="unit">par semaine</span></div></div>
+      <div class="field"><label>Âge</label><div class="input is-error"><span class="num">12</span><span class="unit">ans</span></div><span class="help error"><i data-lucide="circle-alert"></i>Entre 15 et 100 ans.</span></div>
+    </div>
+    <div class="note">L'unité est fixe, à droite, dans le champ ; pas de croix sur un champ numérique.</div>
+    <h4>Recherche (se détache des cartes)</h4>
+    <div class="grid2">
+      <div class="input search-xl"><i data-lucide="search"></i><span class="ph">Rechercher un aliment</span><i data-lucide="scan-barcode" style="margin-left:auto"></i></div>
+      <div class="input search-xl is-focus"><i data-lucide="search"></i><span>œuf</span><span class="clear" aria-label="Effacer"><i data-lucide="x"></i></span></div>
+      <div class="input search-xl"><i data-lucide="search"></i><span class="ph">Rechercher un aliment</span></div>
+      <div class="note" style="align-self:center">Variante sans code-barres : si le scan (V2) n'est pas développé, l'icône disparaît.</div>
+    </div>
+    <h4>Quantité, sélecteurs système, interrupteurs</h4>
+    <div class="grid3">
+      <div class="stage">
+        <div class="stepper"><span class="icon-btn flat" style="width:36px;height:36px"><i data-lucide="minus"></i></span><span class="num">2</span><span class="icon-btn flat" style="width:36px;height:36px"><i data-lucide="plus"></i></span></div>
+        <div class="note">Stepper de quantité : on tape le nombre ou on utilise − / +.</div>
+      </div>
+      <div class="stage">
+        <div class="field"><label>Date de naissance</label><div class="input"><i data-lucide="calendar"></i><span>14 mars 1998</span><i data-lucide="chevron-down" style="margin-left:auto"></i></div></div>
+        <div class="field"><label>Type d'activité</label><div class="input"><i data-lucide="footprints"></i><span>Course à pied</span><i data-lucide="chevrons-up-down" style="margin-left:auto"></i></div></div>
+      </div>
+      <div class="stage">
+        <div class="row-set"><span class="l">Calcul automatique (BMR)</span><span class="toggle on"></span></div>
+        <div class="row-set"><span class="l">Rappels</span><span class="toggle"></span></div>
+        <div class="row-set"><span class="l"><span class="ic-chip ic-neutral"><i data-lucide="target"></i></span>Objectifs</span><span class="v">2200 kcal<i data-lucide="chevron-right"></i></span></div>
+      </div>
+    </div>
+    <h4>Période (graphiques en mode « Période »)</h4>
+    <div class="grid2">
+      <div class="field"><label>Période</label><div class="input"><span>24 nov. → 2 déc.</span><i data-lucide="calendar" style="margin-left:auto"></i></div></div>
+      <div class="field"><label>Période</label><div class="input is-focus"><span>24 nov. → 2 déc.</span><i data-lucide="calendar" style="margin-left:auto"></i></div>
+        <div class="cal-pop"><div class="cal" id="cal-range"></div></div></div>
+    </div>
+    <div class="note">Même style que le sélecteur d'unité. Au toucher, le calendrier du mois s'ouvre : début et fin dans le style de sélection habituel (verre) avec le chiffre en orange, jours intermédiaires en chiffres orange. Ni points repas ou activité, ni cercle « aujourd'hui », ni légende.</div>
+    <div class="rules">
+      <div class="rule"><b>Règle 1</b>Libellé toujours visible au-dessus du champ (pas seulement le texte indicatif). Focus = contour orange, rien de plus. Champ de texte libre en focus = croix pour effacer. Vérification à la sortie du champ, puis à l'envoi.</div>
+      <div class="rule"><b>Règle 2</b>Message d'erreur sous le champ, précis et utile (« 8 caractères minimum »). Sauf pour la connexion : un message générique, « Identifiants invalides » (règle du PRD).</div>
+      <div class="rule"><b>Règle 3</b>Clavier adapté à chaque champ : e-mail, nombre décimal, mot de passe (avec l'œil pour afficher).</div>
+    </div>
+  </div>
+
+  <h3 id="selecteurs">Sélecteurs</h3>
+  <div class="board">
+    <div class="grid2">
+      <div>
+        <h4 style="margin-top:0">Filtres (puces)</h4>
+        <div class="segs"><span class="seg on">Tous</span><span class="seg">Récents</span><span class="seg">Mes aliments</span><span class="seg"><i data-lucide="sliders-horizontal"></i>Filtres</span></div>
+        <h4>Contrôle segmenté</h4>
+        <div class="segctl"><span class="on">Semaine</span><span>Mois</span><span>Période</span></div>
+        <h4>Unités (domaine aliments)</h4>
+        <div class="segs"><span class="seg">g</span><span class="seg">100 g</span><span class="seg chip-food on">œuf</span><span class="seg">portion</span></div>
+        <h4>Types d'activité (domaine activités)</h4>
+        <div class="segs"><span class="seg chip-act on"><i data-lucide="footprints"></i>Course</span><span class="seg"><i data-lucide="bike"></i>Vélo</span><span class="seg"><i data-lucide="waves"></i>Natation</span><span class="seg"><i data-lucide="dumbbell"></i>Muscu</span></div>
+      </div>
+      <div>
+        <h4 style="margin-top:0">Bande des jours (défile)</h4>
+        <div class="days"><i data-lucide="chevron-left" style="color:var(--text-tertiary)"></i>
+          <span class="day">L<b>1</b><span class="dots"><i style="background:var(--food-dot)"></i><i style="background:var(--activity-dot)"></i></span></span>
+          <span class="day on">M<b>2</b><span class="dots"><i style="background:var(--food-dot)"></i></span></span>
+          <span class="day">M<b>3</b><span class="dots"></span></span><span class="day">J<b>4</b><span class="dots"></span></span><span class="day">V<b>5</b><span class="dots"></span></span><span class="day">S<b>6</b><span class="dots"></span></span><span class="day">D<b>7</b><span class="dots"></span></span>
+          <i data-lucide="chevron-right" style="color:var(--text-tertiary)"></i></div>
+        <div class="note">On glisse à gauche ou à droite pour changer de semaine. Point vert : des repas saisis ; point violet : une activité.</div>
+        <h4>Choix unique (profil)</h4>
+        <div class="choice">
+          <div class="opt on"><div>Perdre du poids<small>Objectif calorique − 15 %</small></div><span class="radio"></span></div>
+          <div class="opt"><div>Maintenir<small>Objectif = besoins du jour</small></div><span class="radio"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="rules"><div class="rule"><b>Règle 1</b>Tout élément sélectionné (puce, contrôle segmenté, unité, type d'activité, jour) est en <b>verre</b> : neutre par défaut, teinté vert pour une unité, violet pour un type d'activité. Le choix unique reste en flat.</div><div class="rule"><b>Règle 2</b>Les points de la bande des jours utilisent <code>food/dot</code> et <code>activity/dot</code> (5 pt, au moins 3:1 sur le fond comme sur le jour sélectionné).</div></div>
+  </div>
+
+  <h3 id="badges">Badges et pastilles</h3>
+  <div class="board">
+    <div class="sample">
+      <span class="badge b-neutral">3/4</span><span class="badge b-neutral">À moi</span>
+      <span class="badge b-food"><i data-lucide="check"></i>Choisi</span><span class="badge b-food">Ciqual</span>
+      <span class="badge b-act">45 min</span>
+      <span class="badge b-success"><i data-lucide="circle-check"></i>Atteint</span>
+      <span class="badge b-warning"><i data-lucide="triangle-alert"></i>Proche</span>
+      <span class="badge b-danger"><i data-lucide="circle-x"></i>Dépassé</span>
+      <span style="position:relative; display:inline-flex"><span class="icon-btn glass t-neutral"><i data-lucide="bell"></i></span><span class="count" style="position:absolute; top:-2px; right:-4px">2</span></span>
+    </div>
+    <div class="rules"><div class="rule"><b>Règle</b>Les badges d'état ont toujours une icône et un mot. Les compteurs et les capsules d'information (« 3/4 », « À moi » pour un aliment personnalisé) sont neutres. Pas d'abréviation.</div></div>
+  </div>
+
+  <h3 id="cartes">Cartes</h3>
+  <div class="grid3">
+    <div class="stage on-bg">
+      <span class="kicker">Calories (tableau de bord)</span>
+      <div class="card">
+        <div class="card-head"><span class="eyebrow"><span class="ic-chip ic-neutral" style="width:26px;height:26px"><i data-lucide="flame" style="width:14px;height:14px"></i></span>Aujourd'hui</span></div>
+        <div style="display:flex; justify-content:space-between; align-items:center">
+          <div><span class="num" style="font-size:48px; line-height:1; display:block">1240</span><span class="muted">kcal restantes</span>
+            <div style="margin-top:12px; color:var(--activity-text); font-size:13px; display:flex; gap:6px; align-items:center"><i data-lucide="flame" style="width:15px;height:15px"></i><span class="num">320</span> kcal brûlées</div></div>
+          <div class="ring" style="width:118px;height:118px"><svg viewBox="0 0 118 118"><circle cx="59" cy="59" r="51" fill="none" stroke="var(--field-track)" stroke-width="10"/><circle cx="59" cy="59" r="51" fill="none" stroke="var(--accent-graphic)" stroke-width="10" stroke-linecap="round" stroke-dasharray="320.4" stroke-dashoffset="141"/></svg><div class="disc glass t-neutral num" style="inset:15px; font-size:22px">56%</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="stage on-bg">
+      <span class="kicker">Repas (journal)</span>
+      <div class="card">
+        <div class="card-head"><span class="l"><span class="ic-chip ic-food"><i data-lucide="sunrise"></i></span><span class="card-title">Petit-déjeuner</span></span><span style="color:var(--text-secondary); font-size:14px"><span class="num" style="font-size:14px">420</span> kcal</span></div>
+        <div class="item"><div>Flocons d'avoine<small>60 g</small></div><span><span class="num">220</span> kcal</span></div>
+        <div class="item"><div>Banane<small>1 banane · 120 g</small></div><span><span class="num">200</span> kcal</span></div>
+        <div class="card-foot"><span class="btn btn-text"><i data-lucide="plus"></i>Ajouter un aliment</span></div>
+      </div>
+    </div>
+    <div class="stage on-bg">
+      <span class="kicker">Activité</span>
+      <div class="card">
+        <div class="card-head"><span class="l"><span class="ic-chip ic-act"><i data-lucide="footprints"></i></span><span class="card-title">Course à pied</span></span><span class="badge b-act">45 min</span></div>
+        <div class="item"><div>Mardi 2 déc. · 18:30<small>Calories saisies</small></div><span style="color:var(--activity-text)"><span class="num">410</span> kcal</span></div>
+      </div>
+      <span class="kicker">Tuile chiffre</span>
+      <div class="card mini"><div class="card-head" style="margin:0"><span class="eyebrow"><span class="ic-chip ic-neutral" style="width:26px;height:26px"><i data-lucide="calendar-check" style="width:14px;height:14px"></i></span>Séances</span><span class="badge b-neutral">3/4</span></div><span class="num">3</span><small>cette semaine</small></div>
+    </div>
+    <div class="stage on-bg">
+      <span class="kicker">Résultat de recherche</span>
+      <div class="result"><div>Mes œufs brouillés<small>182 kcal / 100 g</small></div><span style="display:flex; gap:8px; align-items:center"><span class="badge b-neutral">À moi</span><span class="add-round"><i data-lucide="plus"></i></span></span></div>
+      <div class="result on"><div>Œuf, entier, cuit dur<small>134 kcal / 100 g</small></div><span class="badge b-food"><i data-lucide="check"></i>Choisi</span></div>
+      <div class="result"><div>Œuf, blanc, cuit<small>48 kcal / 100 g</small></div><span class="add-round"><i data-lucide="plus"></i></span></div>
+    </div>
+    <div class="stage on-bg">
+      <span class="kicker">Quantité + apports</span>
+      <div class="card">
+        <div class="stepper" style="background:var(--background-raised)"><span class="icon-btn" style="width:36px;height:36px;background:var(--background-surface)"><i data-lucide="minus"></i></span><span class="num">2</span><span class="icon-btn" style="width:36px;height:36px;background:var(--background-surface)"><i data-lucide="plus"></i></span></div>
+        <div class="field" style="margin:20px 0 0"><label>Unité</label><div class="input open"><span>œuf (60 g)</span><i data-lucide="chevrons-up-down" style="margin-left:auto"></i></div></div>
+        <div class="menu attached"><div class="mi">g</div><div class="mi">100 g</div><div class="mi on"><i data-lucide="check"></i>œuf (60 g)</div></div>
+        <div class="note" style="margin:6px 0 20px">Sélecteur système, toute la largeur, sans icône. Par défaut : g. Ci-dessus, le menu ouvert.</div>
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); text-align:center; gap:4px">
+          <div><b style="display:block">161 kcal</b><small class="muted">énergie</small></div><div><b style="display:block">15 g</b><small class="muted">protéines</small></div><div><b style="display:block">1 g</b><small class="muted">glucides</small></div><div><b style="display:block">11 g</b><small class="muted">lipides</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="stage on-bg">
+      <span class="kicker">Vide · chargement</span>
+      <div class="card empty"><span class="ic-chip ic-food"><i data-lucide="moon-star"></i></span><div class="card-title">Pas encore de dîner</div><div class="muted" style="margin-top:-6px">Ajoute ton premier aliment.</div><span class="btn btn-secondary btn-s"><i data-lucide="plus"></i>Ajouter un aliment</span></div>
+      <div class="card"><div class="skeleton" style="height:14px; width:60%"></div><div class="skeleton" style="height:10px; width:35%; margin-top:8px"></div><div class="skeleton" style="height:14px; width:75%; margin-top:16px"></div></div>
+    </div>
+  </div>
+  <div class="board" style="margin-top:16px"><div class="rules" style="margin:0">
+    <div class="rule"><b>Règle 1</b>Chaque carte de section commence par une pastille d'icône et un titre (en Instrument Serif pour un repas ou une activité, en étiquette Doto pour une tuile de chiffres).</div>
+    <div class="rule"><b>Règle 2</b>Les quantités affichent toujours leur unité (« 1 banane · 120 g »). Les aliments personnalisés sont en tête des résultats, avec le badge « À moi ». Sous le nom, seulement « kcal / 100 g » : la source (Ciqual…) n'est pas affichée.</div>
+    <div class="rule"><b>Règle 3</b>Chaque liste a son état vide (icône, phrase, action) et son état de chargement (squelette), jamais un écran blanc.</div>
+  </div></div>
+
+  <h3 id="graphiques">Graphiques et données</h3>
+  <div class="grid2">
+    <div class="stage on-bg">
+      <span class="kicker">Résumé du jour (façon Yazio)</span>
+      <div class="card">
+        <div class="summary">
+          <div class="side"><span class="num" style="color:var(--food-text)">1580</span><small>consommées</small></div>
+          <div class="ring" style="width:140px;height:140px"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="61" fill="none" stroke="var(--field-track)" stroke-width="10"/><circle cx="70" cy="70" r="61" fill="none" stroke="var(--accent-graphic)" stroke-width="10" stroke-linecap="round" stroke-dasharray="383.3" stroke-dashoffset="152"/></svg><div class="disc glass t-neutral" style="inset:16px"><span class="num" style="font-size:26px; line-height:1">940</span><span style="font-size:12px; color:var(--text-secondary); margin-top:3px">kcal restantes</span><span style="font-size:12px; color:var(--text-secondary)">sur 2200</span></div></div>
+          <div class="side"><span class="num" style="color:var(--activity-text)">320</span><small>brûlées</small></div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:20px">
+          <div class="macro"><div class="macro-top"><span>Protéines</span></div><div class="tube"><i style="width:74%"></i></div><span class="macro-top"><span class="val"><b>96</b> / 130 g</span></span></div>
+          <div class="macro"><div class="macro-top"><span>Glucides</span></div><div class="tube"><i style="width:65%"></i></div><span class="macro-top"><span class="val"><b>180</b> / 275 g</span></span></div>
+          <div class="macro"><div class="macro-top"><span>Lipides</span></div><div class="tube"><i style="width:72%"></i></div><span class="macro-top"><span class="val"><b>52</b> / 73 g</span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="stage on-bg">
+      <span class="kicker">Macros pleine largeur · dépassement</span>
+      <div class="card">
+        <div class="card-head"><span class="l"><span class="ic-chip ic-food"><i data-lucide="salad"></i></span><span class="eyebrow">Nutrition</span></span><span class="badge b-warning"><i data-lucide="triangle-alert"></i>Proche</span></div>
+        <div class="macro"><div class="macro-top"><span>Protéines</span><span class="val"><b>96</b> / 130 g</span></div><div class="tube"><i style="width:74%"></i></div></div>
+        <div class="macro"><div class="macro-top"><span>Glucides</span><span class="val"><b>180</b> / 275 g</span></div><div class="tube"><i style="width:65%"></i></div></div>
+        <div class="macro"><div class="macro-top"><span class="l">Lipides<i data-lucide="circle-x" style="width:13px;height:13px;color:var(--status-danger-text)"></i></span><span class="val over"><b>81</b> / 73 g</span></div><div class="tube over"><i style="width:100%"></i></div></div>
+      </div>
+      <span class="kicker">Anneaux secondaires</span>
+      <div class="grid2">
+        <div class="card"><span class="eyebrow"><span class="ic-chip ic-neutral" style="width:26px;height:26px"><i data-lucide="calendar-check" style="width:14px;height:14px"></i></span>Séances</span>
+          <div style="display:flex; gap:14px; align-items:center; margin-top:12px">
+            <div class="ring" style="width:74px;height:74px"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="31" fill="none" stroke="var(--field-track)" stroke-width="8"/><circle cx="37" cy="37" r="31" fill="none" stroke="var(--activity-graphic)" stroke-width="8" stroke-linecap="round" stroke-dasharray="194.8" stroke-dashoffset="48.7"/></svg><div class="disc glass t-neutral num" style="inset:12px; font-size:16px">3/4</div></div>
+            <span class="muted">cette semaine</span></div></div>
+        <div class="card"><span class="eyebrow"><span class="ic-chip ic-neutral" style="width:26px;height:26px"><i data-lucide="salad" style="width:14px;height:14px"></i></span>Protéines</span>
+          <div style="display:flex; gap:14px; align-items:center; margin-top:12px">
+            <div class="ring" style="width:74px;height:74px"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="31" fill="none" stroke="var(--field-track)" stroke-width="8"/><circle cx="37" cy="37" r="31" fill="none" stroke="var(--food-graphic)" stroke-width="8" stroke-linecap="round" stroke-dasharray="194.8" stroke-dashoffset="46.8"/></svg><div class="disc glass t-neutral num" style="inset:12px; font-size:16px">76%</div></div>
+            <span class="muted">de l'objectif</span></div></div>
+      </div>
+    </div>
+    <div class="stage on-bg">
+      <span class="kicker">Barres · activité de la semaine</span>
+      <div class="card">
+        <div class="card-head stack"><span class="l"><span class="ic-chip ic-act"><i data-lucide="activity"></i></span><span class="eyebrow">Activité</span></span><span class="segctl full"><span class="on">Semaine</span><span>Mois</span><span>Période</span></span></div>
+        <div class="vbars chart-top" role="img" aria-label="Minutes d'activité par jour, objectif 30 minutes"><span class="goal" style="bottom:calc(24px + 60%)"><b>30</b></span><div class="col"><div class="track"><i style="height:70%"></i></div><small>L</small></div><div class="col"><span class="tip">52 min</span><div class="track"><i style="height:95%"></i></div><small>M</small></div><div class="col"><div class="track"><i style="height:0%"></i></div><small>M</small></div><div class="col"><div class="track"><i style="height:55%"></i></div><small>J</small></div><div class="col"><div class="track"><i style="height:0%"></i></div><small>V</small></div><div class="col"><div class="track"><i style="height:0%"></i></div><small>S</small></div><div class="col"><div class="track"><i style="height:0%"></i></div><small>D</small></div></div>
+        <div class="legend chart-legend"><span><i style="background:var(--activity-graphic)"></i>minutes</span><span><i class="dash"></i>objectif (30 min)</span></div>
+      </div>
+    </div>
+    <div class="stage on-bg">
+      <span class="kicker">Courbe · calories du mois</span>
+      <div class="card">
+        <div class="card-head stack"><span class="l"><span class="ic-chip ic-food"><i data-lucide="utensils"></i></span><span class="eyebrow">Calories consommées</span></span><span class="segctl full"><span>Semaine</span><span class="on">Mois</span><span>Période</span></span></div>
+        <div class="curve chart-top" style="position:relative; padding:14px 0 0 36px">
+          <span class="tip" style="left:calc(36px + (100% - 36px) * .75); top:0">2050 kcal</span>
+          <span class="axis" style="position:absolute; left:0; top:calc(14px + 58px - 7px)">2200</span>
+          <svg viewBox="0 0 320 140" preserveAspectRatio="none" width="100%" height="140" style="display:block" role="img" aria-label="Calories consommées sur le mois comparées à l'objectif">
+            <defs><linearGradient id="gFood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--food-graphic)" stop-opacity=".45"/><stop offset=".7" stop-color="var(--food-graphic)" stop-opacity=".12"/><stop offset="1" stop-color="var(--food-graphic)" stop-opacity=".04"/></linearGradient></defs>
+            <line x1="0" y1="58" x2="320" y2="58" stroke="var(--text-tertiary)" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+            <line x1="0" y1="139" x2="320" y2="139" stroke="var(--border-divider)" vector-effect="non-scaling-stroke"/>
+            <path d="M4 80 L36 66 L68 74 L100 52 L132 70 L164 60 L196 88 L240 64 L276 56 L316 72 L316 139 L4 139 Z" fill="url(#gFood)"/>
+            <path d="M4 80 L36 66 L68 74 L100 52 L132 70 L164 60 L196 88 L240 64 L276 56 L316 72" fill="none" stroke="var(--food-graphic)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+            <path d="M4 78.5 L36 64.5 L68 72.5 L100 50.5 L132 68.5 L164 58.5 L196 86.5 L240 62.5 L276 54.5 L316 70.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".8" vector-effect="non-scaling-stroke"/>
+            <line x1="240" y1="14" x2="240" y2="139" stroke="var(--text-tertiary)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <span class="pt" style="left:calc(36px + (100% - 36px) * .75); top:calc(14px + 64px)"></span>
+          <div class="xaxis"><span style="left:1.25%">1</span><span style="left:31.25%">10</span><span style="left:62.5%">20</span><span style="left:98.75%">30</span></div>
+        </div>
+        <div class="legend chart-legend"><span><i style="background:var(--food-graphic)"></i>consommées</span><span><i class="dash"></i>objectif (2200 kcal)</span></div>
+      </div>
+    </div>
+    <div class="stage on-bg">
+      <span class="kicker">Barres · période choisie (24 nov. → 2 déc.)</span>
+      <div class="card">
+        <div class="card-head stack"><span class="l"><span class="ic-chip ic-act"><i data-lucide="activity"></i></span><span class="eyebrow">Activité</span></span><span class="segctl full"><span>Semaine</span><span>Mois</span><span class="on">Période</span></span>
+          <div class="input"><span>24 nov. → 2 déc.</span><i data-lucide="calendar" style="margin-left:auto"></i></div></div>
+        <div class="vbars chart-top" role="img" aria-label="Minutes d'activité du 24 novembre au 2 décembre, objectif 30 minutes"><span class="goal" style="bottom:calc(24px + 60%)"><b>30</b></span><div class="col"><div class="track"><i style="height:60%"></i></div><small>24 nov.</small></div><div class="col"><div class="track"><i style="height:85%"></i></div><small>&nbsp;</small></div><div class="col"><div class="track"><i style="height:0%"></i></div><small>&nbsp;</small></div><div class="col"><div class="track"><i style="height:50%"></i></div><small>&nbsp;</small></div><div class="col"><div class="track"><i style="height:70%"></i></div><small>28 nov.</small></div><div class="col"><div class="track"><i style="height:0%"></i></div><small>&nbsp;</small></div><div class="col"><span class="tip">57 min</span><div class="track"><i style="height:95%"></i></div><small>&nbsp;</small></div><div class="col"><div class="track"><i style="height:40%"></i></div><small>&nbsp;</small></div><div class="col"><div class="track"><i style="height:55%"></i></div><small>2 déc.</small></div></div>
+        <div class="legend chart-legend"><span><i style="background:var(--activity-graphic)"></i>minutes</span><span><i class="dash"></i>objectif (30 min)</span></div>
+      </div>
+      <div class="note">« Période » ouvre le champ de dates (voir Champs) ; le graphique suit la plage choisie. Même principe pour la courbe des calories.</div>
+    </div>
+    <div class="stage on-bg">
+      <span class="kicker">Anneau · répartition des macros</span>
+      <div class="card" style="display:flex; gap:20px; align-items:center">
+        <svg viewBox="0 0 120 120" width="120" height="120" opacity=".92" role="img" aria-label="Répartition : protéines 25 %, glucides 50 %, lipides 25 %" style="transform:rotate(-90deg)">
+          <circle cx="60" cy="60" r="46" fill="none" stroke="var(--mint-300)" stroke-width="16" stroke-dasharray="70.3 218.7" stroke-dashoffset="0"/>
+          <circle cx="60" cy="60" r="46" fill="none" stroke="var(--food-graphic)" stroke-width="16" stroke-dasharray="142.5 146.5" stroke-dashoffset="-72.3"/>
+          <circle cx="60" cy="60" r="46" fill="none" stroke="var(--mint-800)" stroke-width="16" stroke-dasharray="70.3 218.7" stroke-dashoffset="-216.8"/>
+          <circle cx="60" cy="60" r="53.5" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1"/><circle cx="60" cy="60" r="38.5" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="1"/>
+        </svg>
+        <div class="legend" style="flex-direction:column; gap:8px"><span><i style="background:var(--mint-300)"></i>Protéines · <b class="num">25%</b></span><span><i style="background:var(--food-graphic)"></i>Glucides · <b class="num">50%</b></span><span><i style="background:var(--mint-800)"></i>Lipides · <b class="num">25%</b></span></div>
+      </div>
+      <div class="note">Les trois parts restent dans le vert (même domaine), en trois nuances séparées par un espace, et le pourcentage est écrit à côté.</div>
+    </div>
+    <div class="stage on-bg">
+      <span class="kicker">Calendrier · historique du mois</span>
+      <div class="card">
+        <div class="card-head"><span class="l"><span class="ic-chip ic-neutral"><i data-lucide="calendar-days"></i></span><span class="card-title">Décembre</span></span><span><span class="icon-btn flat" style="width:34px;height:34px"><i data-lucide="chevron-left"></i></span> <span class="icon-btn flat" style="width:34px;height:34px"><i data-lucide="chevron-right"></i></span></span></div>
+        <div class="cal" id="cal"></div>
+        <div class="legend" style="margin-top:8px"><span><i style="background:var(--food-dot); border-radius:50%"></i>repas saisis</span><span><i style="background:var(--activity-dot); border-radius:50%"></i>activité</span><span><i style="background:transparent; box-shadow:inset 0 0 0 1.5px var(--accent-graphic)"></i>aujourd'hui</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="board" style="margin-top:16px"><div class="rules" style="margin:0">
+    <div class="rule"><b>Règle 1</b>Graphiques avec <b>Swift Charts</b>. Une couleur de domaine par graphique (vert ou violet) ; l'objectif est toujours une ligne pointillée neutre.</div>
+    <div class="rule"><b>Règle 2</b>Une valeur touchée s'affiche dans une capsule neutre au-dessus du point ou de la barre. Chaque graphique a un résumé VoiceOver (« 52 min mardi, objectif 30 »).</div>
+    <div class="rule"><b>Règle 3</b>Dépassement : la barre passe en <code>status/danger/base</code>, avec l'icône et le chiffre en rouge. Jamais la couleur seule.</div>
+  </div></div>
+
+  <h3 id="tableaux">Tableaux</h3>
+  <div class="board">
+    <table class="tbl">
+      <thead><tr><th>Date <i data-lucide="arrow-down"></i></th><th class="r">Consommées</th><th class="r">Brûlées</th><th class="r">Objectif</th><th>État</th></tr></thead>
+      <tbody>
+        <tr><td>Mar. 2 déc.</td><td class="r"><span class="v">1580 kcal</span></td><td class="r"><span class="v">320 kcal</span></td><td class="r"><span class="v">2200 kcal</span></td><td><span class="badge b-warning"><i data-lucide="triangle-alert"></i>Proche</span></td></tr>
+        <tr class="sel"><td>Lun. 1 déc.</td><td class="r"><span class="v">2050 kcal</span></td><td class="r"><span class="v">410 kcal</span></td><td class="r"><span class="v">2200 kcal</span></td><td><span class="badge b-success"><i data-lucide="circle-check"></i>Atteint</span></td></tr>
+        <tr><td>Dim. 30 nov.</td><td class="r"><span class="v">2480 kcal</span></td><td class="r"><span class="v">0 kcal</span></td><td class="r"><span class="v">2200 kcal</span></td><td><span class="badge b-danger"><i data-lucide="circle-x"></i>Dépassé</span></td></tr>
+        <tr><td>Sam. 29 nov.</td><td class="r"><span class="v">1890 kcal</span></td><td class="r"><span class="v">250 kcal</span></td><td class="r"><span class="v">2200 kcal</span></td><td><span class="badge b-success"><i data-lucide="circle-check"></i>Atteint</span></td></tr>
+      </tbody>
+    </table>
+    <div class="rules">
+      <div class="rule"><b>Règle 1</b>Tableau sobre (il sert surtout à l'export PDF) : police de base, chiffres alignés à droite avec leur unité, aucune couleur sauf les badges d'état. La colonne triée porte une flèche.</div>
+      <div class="rule"><b>Règle 2</b>Sur iPhone, un tableau de plus de 4 colonnes devient une liste de cartes (une carte par jour). Le tableau sert à l'export (V2) et à l'historique sur grand écran.</div>
+    </div>
+  </div>
+
+  <h3 id="navigation">Navigation</h3>
+  <div class="grid2">
+    <div class="stage">
+      <span class="kicker">Barre d'onglets façon MyFitnessPal : capsule + « + » séparé</span>
+      <div class="phone-frame">
+        <div class="behind"><div><span class="eyebrow">Nutrition</span><div class="tube" style="margin-top:14px"><i style="width:70%"></i></div><div class="tube"><i style="width:45%"></i></div></div><div><span class="eyebrow">Activité</span><div style="display:flex; gap:6px; align-items:flex-end; height:120px; margin-top:8px"><i style="flex:1; height:70%; background:var(--activity-graphic); border-radius:6px"></i><i style="flex:1; height:95%; background:var(--activity-graphic); border-radius:6px"></i><i style="flex:1; height:40%; background:var(--activity-graphic); border-radius:6px"></i><i style="flex:1; height:80%; background:var(--accent-graphic); border-radius:6px"></i></div></div></div>
+        <div class="tabwrap">
+        <nav class="tabbar glass t-neutral"><span class="tab on"><i data-lucide="layout-dashboard"></i>Résumé</span><span class="tab"><i data-lucide="utensils"></i>Repas</span><span class="tab"><i data-lucide="activity"></i>Activités</span><span class="tab"><i data-lucide="chart-column"></i>Historique</span></nav>
+        <span class="fab glassy"><i data-lucide="plus"></i></span>
+      </div></div>
+      <div class="note">Capsule et « + » en verre : on devine le contenu qui passe dessous. Onglet actif = fond gris (gris très léger en clair), avec icône et nom en orange (seule touche d'accent de la barre avec le « + »). Profil et objectifs : par l'avatar en haut à gauche. Largeur : celle de l'iPhone moins 16 pt de marge de chaque côté.</div>
+    </div>
+    <div class="stage">
+      <span class="kicker">En-têtes</span>
+      <div class="navbar"><span class="icon-btn glass t-neutral"><i data-lucide="user-round"></i></span><span class="mid" style="font:400 21px var(--fontTitle); letter-spacing:var(--titleTracking)">Bonjour Krystal</span><span style="position:relative"><span class="icon-btn glass t-neutral"><i data-lucide="bell"></i></span><span class="count" style="position:absolute; top:-2px; right:-4px">2</span></span></div>
+      <div class="navbar"><span class="icon-btn glass t-neutral"><i data-lucide="chevron-left"></i></span><span class="mid"><span class="eyebrow">Déjeuner</span></span><span class="icon-btn glass t-neutral"><i data-lucide="ellipsis"></i></span></div>
+      <div class="ttl">Ajouter un <em>aliment</em></div>
+    </div>
+    <div class="stage">
+      <span class="kicker">Feuille « Ajouter » (ouverte par le « + »)</span>
+      <div class="sheet">
+        <div class="grabber"></div>
+        <div class="sheet-opt"><span class="ic-chip ic-food"><i data-lucide="utensils"></i></span><div>Ajouter un aliment<small>Au déjeuner (choisi selon l'heure)</small></div><i data-lucide="chevron-right" class="go"></i></div>
+        <div class="sheet-opt"><span class="ic-chip ic-act"><i data-lucide="footprints"></i></span><div>Ajouter une activité<small>Type, durée, calories</small></div><i data-lucide="chevron-right" class="go"></i></div>
+        <div class="sheet-opt dis"><span class="ic-chip ic-neutral"><i data-lucide="scale"></i></span><div>Ajouter une pesée<small>Bientôt (V2)</small></div><i data-lucide="chevron-right" class="go"></i></div>
+      </div>
+    </div>
+    <div class="stage">
+      <span class="kicker">Moyens de recherche (au-dessus de la barre)</span>
+      <div class="segs"><span class="seg on"><i data-lucide="search"></i>Rechercher</span><span class="seg"><i data-lucide="scan-barcode"></i>Code-barres</span><span class="seg"><i data-lucide="history"></i>Récents</span><span class="seg"><i data-lucide="star"></i>Mes aliments</span></div>
+      <div class="note">La barre de recherche reste toujours affichée, sauf en mode Code-barres (V2, Open Food Facts) où elle laisse la place à la caméra.</div>
+    </div>
+  </div>
+  <div class="board" style="margin-top:16px"><div class="rules" style="margin:0">
+    <div class="rule"><b>Règle 1</b>4 onglets au maximum dans la capsule. Le « + » est toujours séparé, à droite, et c'est la seule action globale. Pas d'icône « maison » (vocabulaire web) : le premier onglet est le tableau de bord.</div>
+    <div class="rule"><b>Règle 2</b>Le bouton retour est toujours en haut à gauche, en verre rond ; le titre de l'écran est en Instrument Serif juste dessous.</div>
+  </div></div>
+
+  <h3 id="retours">Retours, alertes, dialogues</h3>
+  <div class="grid2">
+    <div class="stage">
+      <span class="kicker">Toast (confirmation brève)</span>
+      <div class="toast"><i data-lucide="circle-check" style="color:var(--component-toast-icon)"></i>Repas enregistré<span style="margin-left:8px; text-decoration:underline; opacity:.8">Annuler</span></div>
+      <span class="kicker">Bandeaux</span>
+      <div class="banner" style="background:var(--status-success-soft-fill); color:var(--status-success-soft-text)"><i data-lucide="circle-check"></i><div><b>Objectif atteint</b>Tu as fait tes 4 séances cette semaine.</div></div>
+      <div class="banner" style="background:var(--status-warning-soft-fill); color:var(--status-warning-soft-text)"><i data-lucide="triangle-alert"></i><div><b>Presque à ton objectif</b>Il te reste 140 kcal pour aujourd'hui.</div></div>
+      <div class="banner" style="background:var(--status-danger-soft-fill); color:var(--status-danger-soft-text)"><i data-lucide="wifi-off"></i><div><b>Connexion impossible</b>Tes données seront envoyées dès le retour du réseau.</div></div>
+      <div class="banner" style="background:var(--status-neutral-soft-fill); color:var(--status-neutral-soft-text)"><i data-lucide="info"></i><div><b>Le saviez-vous ?</b>Le calcul automatique utilise ton âge, ta taille et ton poids.</div></div>
+    </div>
+    <div class="stage">
+      <span class="kicker">Confirmation d'une action irréversible</span>
+      <div class="scrim"><div class="dialog">
+        <span class="ic-chip" style="background:var(--status-danger-soft-fill); color:var(--status-danger-soft-text)"><i data-lucide="trash-2"></i></span>
+        <h5>Supprimer ce repas ?</h5>
+        <p>Les 2 aliments du déjeuner seront supprimés. Cette action est définitive.</p>
+        <div class="acts"><span class="btn btn-danger btn-block">Supprimer</span><span class="btn btn-secondary btn-block">Annuler</span></div>
+      </div></div>
+      <span class="kicker">Chargement</span>
+      <div class="sample"><span class="spinner" style="width:22px;height:22px; color:var(--text-secondary)"></span><span class="muted">Spinner pour une action ; squelette pour une liste (voir Cartes).</span></div>
+    </div>
+  </div>
+  <div class="board" style="margin-top:16px"><div class="rules" style="margin:0">
+    <div class="rule"><b>Règle 1</b>Un toast se ferme seul après 4 s et propose « Annuler » quand c'est possible. Un bandeau reste jusqu'à ce que sa cause disparaisse.</div>
+    <div class="rule"><b>Règle 2</b>Une fenêtre de confirmation seulement pour l'irréversible. Le bouton danger est en premier, avec l'objet nommé dans le titre (« Supprimer ce repas ? »).</div>
+    <div class="rule"><b>Règle 3</b>Erreur réseau ou serveur : un message générique pour l'utilisateur ; le détail technique part dans les logs, jamais à l'écran.</div>
+  </div></div>
+
+  <h3 id="logo">Logo</h3>
+  <p class="lead">Le logo est redessiné en <b>vectoriel</b> d'après l'original du formateur (lettres, « A » à encoche, personnage, étoile, slogan), <b>aux couleurs de l'app</b> : orange <code>accent</code> et gris <code>graphite</code> (400 sur fond sombre, 600 sur fond clair, pour rester lisible). Le twist B est un écho en trame de points lavande, décalé derrière les lettres.</p>
+  <div class="grid2">
+    <div><div class="logo-stage theme-dark" style="background:var(--background-base)" id="logo-dark"></div><div class="note">Sur fond sombre (écran de lancement en mode sombre)</div></div>
+    <div><div class="logo-stage theme-light" style="background:var(--background-base)" id="logo-light"></div><div class="note">Sur fond clair</div></div>
+    <div><div class="logo-stage" style="background:#ffffff"><img src="logo.png" alt="Logo original" style="width:100%; max-width:480px"></div><div class="note">Original (PNG du formateur), pour comparer</div></div>
+    <div class="board"><div class="rules" style="margin:0">
+      <div class="rule"><b>Règle 1</b>Le logo n'apparaît que sur l'écran de lancement (et la page de connexion). L'icône de l'app est un autre dessin.</div>
+      <div class="rule"><b>Règle 2</b>Couleurs du logo = tokens de l'app : <code>orange-500</code> et <code>logo/grey</code> (graphite 400 en sombre, 600 en clair).</div>
+      <div class="rule"><b>Règle 3</b>Zone de protection autour du logo = la hauteur du « Z ». Largeur minimale : 160 pt.</div>
+    </div></div>
+  </div>
+
+  <!-- =============================== PRO =============================== -->
+  <h2 id="pro">4. <em>Règles pro</em></h2>
+  <div class="grid2">
+    <div class="board">
+      <h4 style="margin-top:0">Mouvement</h4>
+      <table class="t"><tr><th>Token</th><th>Durée</th><th>Usage</th></tr>
+        <tr><td><code>motion-fast</code></td><td>150 ms</td><td>appui sur un bouton, bascule</td></tr>
+        <tr><td><code>motion-base</code></td><td>250 ms</td><td>apparition d'une carte, d'une feuille</td></tr>
+        <tr><td><code>motion-slow</code></td><td>400 ms</td><td>remplissage de l'anneau et des barres</td></tr></table>
+      <div class="note">En SwiftUI : <code>.spring(response: 0.35, dampingFraction: 0.8)</code>. Avec « Réduire les animations », on passe à un simple fondu.</div>
+    </div>
+    <div class="board">
+      <h4 style="margin-top:0">Voix et ton</h4>
+      <div class="muted">On tutoie, phrases courtes, on encourage sans culpabiliser. « Il te reste 140 kcal » plutôt que « Attention, limite presque atteinte ». Les chiffres d'abord, l'explication ensuite. Pas de jargon ; « kcal » et « g » toujours écrits.</div>
+    </div>
+    <div class="board">
+      <h4 style="margin-top:0">Accessibilité</h4>
+      <div class="muted">Contraste AA vérifié pour chaque token (voir Couleurs). Dynamic Type jusqu'à XXL, VoiceOver sur chaque élément interactif et chaque graphique, zones tactiles de 44 pt, « Réduire la transparence » et « Réduire les animations » respectés, jamais la couleur seule.</div>
+    </div>
+    <div class="board">
+      <h4 style="margin-top:0">Gouvernance</h4>
+      <div class="muted">Mêmes noms dans Figma (variables), dans Xcode (Color Sets, styles de texte) et ici. Un nouveau besoin = un nouveau token sémantique, jamais une valeur en dur. Toute modification se reporte dans Figma.</div>
+    </div>
+  </div>
+</main>
+
+<script>
+/* --------- Couleurs : primitives --------- */
+const SCALES = ["orange","mint","lavender","sky","amber","rose"];
+const STEPS = [50,100,200,300,400,500,600,700,800,900];
+const css = getComputedStyle(document.documentElement);
+const v = n => css.getPropertyValue(n).trim();
+function lum(h){const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(x=>x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2];}
+function cr(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+let rampsHTML = `<div class="ramp"><span></span>${STEPS.map(s=>`<span class="kicker" style="font-size:10px; text-align:center">${s}</span>`).join("")}</div>`;
+for (const s of SCALES) rampsHTML += `<div class="ramp"><span class="n">${s}</span>${STEPS.map(k=>{const h=v(`--${s}-${k}`);return `<span class="c" style="background:${h}; color:${lum(h)>.35?'#1e1d24':'#fff'}">${h.slice(1)}</span>`}).join("")}</div>`;
+const G = [0,50,100,200,300,400,500,600,700,800,850,900,950];
+rampsHTML += `<div class="ramp" style="grid-template-columns:120px repeat(13,1fr)"><span class="n">graphite</span>${G.map(k=>{const h=v(`--graphite-${k}`);return `<span class="c" style="background:${h}; color:${lum(h)>.35?'#1e1d24':'#fff'}" title="graphite-${k}">${k}</span>`}).join("")}</div>`;
+document.getElementById("ramps").innerHTML = rampsHTML;
+
+/* --------- Couleurs : sémantique (lit le mode courant) --------- */
+const SEM = [
+  ["background/base","fond"],["background/surface","cartes"],["background/raised","éléments posés, bouton secondaire"],["field/fill","champs"],
+  ["text/primary","texte"],["text/secondary","texte secondaire, liens"],["text/tertiary","indications"],
+  ["accent/graphic","l'essentiel (≤ 10 %) : anneau, bouton principal"],["accent/text","texte orange (rare)"],
+  ["food/graphic","barres, anneaux aliments"],["food/text","chiffres aliments"],["food/softFill","fond doux aliments"],
+  ["activity/graphic","barres activités"],["activity/text","chiffres activités"],["activity/softFill","fond doux activités"],
+  ["status/success/base","validation"],["status/warning/base","avertissement"],["status/danger/base","danger"],
+  ["status/success/softFill","fond badge validation"],["status/warning/softFill","fond badge avertissement"],["status/danger/softFill","fond badge danger"]
+];
+const cssVar = n => "--" + n.replace(/\//g,"-").replace(/([A-Z])/g, m => "-" + m.toLowerCase());
+function resolve(name){ const el=document.createElement("span"); el.style.color=`var(${cssVar(name)})`; document.body.appendChild(el); const c=getComputedStyle(el).color; el.remove(); const m=c.match(/\d+/g).map(Number); return "#"+m.slice(0,3).map(x=>x.toString(16).padStart(2,"0")).join(""); }
+function renderSem(){
+  const bg = resolve("background/base"), surf = resolve("background/surface");
+  document.getElementById("sem").innerHTML = SEM.map(([n,r])=>{
+    const h = resolve(n);
+    const isText = /text/i.test(n) || /status\/\w+\/base/.test(n);
+    const isGraphic = /graphic/.test(n);
+    let info = "";
+    if (!/^(background\/(base|surface|raised)|field\/fill)$/.test(n) && !/softFill/.test(n)) {
+      const r1 = cr(h,bg), r2 = cr(h,surf), min = Math.min(r1,r2), need = isText ? 4.5 : 3;
+      info = `<br><span style="color:${min>=need?'var(--status-success-text)':'var(--status-danger-text)'}">${min>=need?'✓':'✗'} ${r1.toFixed(1).replace('.',',')} sur background/base · ${r2.toFixed(1).replace('.',',')} sur background/surface (min ${need})</span>`;
+    }
+    if (/softFill/.test(n)) { const t = resolve(n.replace("softFill","softText")); info = `<br><span style="color:var(--status-success-text)">texte doux : ${cr(t,h).toFixed(1).replace('.',',')}</span>`; }
+    return `<div class="semc"><div class="sw" style="background:var(${cssVar(n)})"></div><div class="tx"><b>${n}</b> · ${h}<br><span class="muted" style="font-size:12px">${r}</span>${info}</div></div>`;
+  }).join("");
+}
+
+/* --------- Espaces, rayons --------- */
+const PADDING = [["3xs",4],["2xs",6],["xs",8],["m",12],["l",14],["xl",16],["2xl",18],["3xl",20]], GAPS = [["3xs",4],["2xs",6],["xs",8],["s",10],["m",12],["xl",16],["4xl",24],["5xl",32]];
+document.getElementById("spaces").innerHTML = `<div class="kicker" style="margin:4px 0 6px">Padding</div>` + PADDING.map(([k,p])=>`<div class="space-row"><span>padding/${k} · ${p}</span><i style="width:${p*3}px"></i></div>`).join("") + `<div class="kicker" style="margin:14px 0 6px">Gaps</div>` + GAPS.map(([k,p])=>`<div class="space-row"><span>gaps/${k} · ${p}</span><i style="width:${p*3}px"></i></div>`).join("");
+document.getElementById("radii").innerHTML = [["xs",8],["s",12],["m",16],["field",18],["l",20],["card",26],["full",999]].map(([k,p])=>`<div style="text-align:center"><div class="radius-box" style="border-radius:${Math.min(p,32)}px"></div><code>radius-${k}</code><div class="note">${p===999?'capsule':p+' pt'}</div></div>`).join("");
+
+/* --------- Icônes --------- */
+const ICONS = [
+  ["Navigation", [["layout-dashboard","Résumé","layout-dashboard"],["utensils","Repas","fork.knife"],["activity","Activités","figure.run"],["chart-column","Historique","chart.bar.xaxis"],["user-round","Profil","person.crop.circle"],["plus","Ajouter","plus"]]],
+  ["Actions", [["search","Rechercher","magnifyingglass"],["scan-barcode","Code-barres (V2)","barcode.viewfinder"],["sliders-horizontal","Filtres","line.3.horizontal.decrease"],["arrow-up-down","Trier","arrow.up.arrow.down"],["pencil","Modifier","pencil"],["trash-2","Supprimer","trash"],["x","Fermer, effacer","xmark"],["chevron-left","Retour","chevron.left"],["chevron-right","Aller à","chevron.right"],["ellipsis","Plus d'options","ellipsis"],["share","Exporter (V2)","square.and.arrow.up"],["bell","Notifications","bell"]]],
+  ["Repas (domaine aliments)", [["sunrise","Petit-déjeuner","sunrise"],["sun","Déjeuner","sun.max"],["moon-star","Dîner","moon.stars"],["cookie","Collation","carrot"],["salad","Nutrition","leaf"],["star","Mes aliments","star"],["history","Récents","clock.arrow.circlepath"],["utensils","Aliments","fork.knife"]]],
+  ["Activités (domaine activités)", [["footprints","Course, marche","figure.run"],["bike","Vélo","figure.outdoor.cycle"],["waves","Natation","figure.pool.swim"],["dumbbell","Musculation","dumbbell"],["person-standing","Yoga, étirements","figure.yoga"],["timer","Durée","timer"],["flame","Calories brûlées","flame"],["calendar-check","Séances","calendar.badge.checkmark"]]],
+  ["Objectifs et profil", [["target","Objectifs","target"],["scale","Poids (V2)","scalemass"],["trending-up","Progrès","chart.line.uptrend.xyaxis"],["calendar-days","Calendrier","calendar"],["settings","Réglages","gearshape"],["log-out","Déconnexion","rectangle.portrait.and.arrow.right"],["lock","Mot de passe","lock"],["mail","E-mail","envelope"],["eye","Afficher","eye"],["eye-off","Masquer","eye.slash"]]],
+  ["États", [["circle-check","Validation","checkmark.circle"],["triangle-alert","Avertissement","exclamationmark.triangle"],["circle-x","Danger, dépassé","xmark.circle"],["info","Information","info.circle"],["wifi-off","Hors ligne","wifi.slash"]]]
+];
+document.getElementById("icon-groups").innerHTML = ICONS.map(([g,list])=>`<h4>${g}</h4><div class="icons">${list.map(([l,label,sf])=>`<div class="icon-cell"><div class="top"><i data-lucide="${l}"></i>${label}</div><code>${l}</code></div>`).join("")}</div>`).join("");
+
+/* --------- Calendrier (jour sélectionné ou plage) --------- */
+const act = new Set([3,5,7,10,12,14,17,19,21,24,26,28,1]);
+function buildCal(range){
+  let c = ["L","M","M","J","V","S","D"].map(d=>`<span class="h">${d}</span>`).join("");
+  for (let d=24; d<=30; d++) { const cls = range ? (d===24?'on':'range') : 'out'; c += `<span class="d ${cls}"><b>${d}</b><span class="dots"></span></span>`; }
+  for (let d=1; d<=28; d++) {
+    const past = d<=2 && !range; // en plage : pas de points, seulement « aujourd'hui »
+    const cls = range ? (d===2?'on':(d===1?'range':'')) : `${d===1?'on':''} ${d===2?'today':''}`;
+    const onDot = !range && d===1;
+    c += `<span class="d ${cls}"><b>${d}</b><span class="dots">${past?`<i style="background:${onDot?'var(--mint-400)':'var(--food-dot)'}"></i>`:''}${past&&act.has(d)?`<i style="background:${onDot?'var(--lavender-400)':'var(--activity-dot)'}"></i>`:''}</span></span>`;
+  }
+  return c;
+}
+document.getElementById("cal").innerHTML = buildCal(false);
+document.getElementById("cal-range").innerHTML = buildCal(true);
+
+/* --------- Logo vectoriel --------- */
+function logoSVG(id){ return `
+<svg viewBox="0 0 1000 420" role="img" aria-label="ZakFit — La forme, c'est pas sorcier, c'est Zak !">
+  <defs>
+    <pattern id="dots-${id}" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2.7" fill="var(--logo-dots)"/></pattern>
+    <g id="zak-${id}">
+      <path d="M40 70 H195 V116 L101 236 H195 V282 H40 V236 L134 116 H40 Z"/>
+      <!-- A : trapèze avec encoche rectangulaire en bas -->
+      <path d="M252 70 H342 L382 282 H304 V238 H280 V282 H210 Z"/>
+      <path d="M398 70 H448 V152 L508 70 H566 L494 168 L570 282 H510 L448 186 V282 H398 Z"/>
+    </g>
+    <g id="fit-${id}">
+      <path d="M598 70 H706 V114 H648 V152 H698 V194 H648 V282 H598 Z"/>
+      <path d="M718 70 H768 V282 H718 Z"/>
+      <path d="M778 70 H900 V114 H864 V282 H814 V114 H778 Z"/>
+    </g>
+  </defs>
+  <g transform="rotate(-6 470 200)">
+    <use href="#zak-${id}" fill="url(#dots-${id})" transform="translate(14 12)"/>
+    <use href="#fit-${id}" fill="url(#dots-${id})" transform="translate(14 12)"/>
+    <use href="#zak-${id}" fill="var(--orange-500)"/>
+    <use href="#fit-${id}" fill="var(--logo-grey)"/>
+    <!-- étoile : centrée sur le haut du A (x = 297) -->
+    <g fill="var(--orange-500)">
+      <path d="M294 70 L297 14 L300 70 Z"/>
+      <path d="M293 68 L262 34 L298 66 Z"/>
+      <path d="M296 66 L332 34 L301 68 Z"/>
+      <path d="M297 66 L232 71 L297 74 Z"/>
+      <path d="M297 66 L364 63 L297 74 Z"/>
+      <circle cx="297" cy="70" r="7"/>
+    </g>
+    <!-- personnage découpé dans le A : même couleur que le fond (var(--background-base)) -->
+    <g fill="var(--background-base)">
+      <path d="M293.5 77 C294 74.5 299.5 74.5 300 77
+        L302.5 124
+        C303.5 128.5 304.5 130.5 306 131.5
+        L313 131
+        C318.5 132 322 136 322 141.5
+        C321.5 149 318.5 158 316 166
+        L317.5 198
+        L351.5 268 C349 273.5 342 275.5 336 274
+        L306 218 L301 213
+        L267 272 C262 276 255 277 249.5 276 C250 272 252 269 254.5 266
+        L281.5 200 L287.5 167
+        L289 140 C290 133 291 129 292.5 125
+        Z"/>
+      <ellipse cx="310.5" cy="118" rx="9.2" ry="10.8" transform="rotate(-30 310.5 118)"/>
+    </g>
+    <text x="40" y="350" font-family="'Source Sans 3', 'Myriad Pro', sans-serif" font-weight="800" font-size="52" letter-spacing="-.5">
+      <tspan fill="var(--orange-500)">La forme, c'est pas sorcier, </tspan><tspan fill="var(--logo-grey)">c'est Zak !</tspan>
+    </text>
+  </g>
+</svg>`; }
+document.getElementById("logo-dark").innerHTML = logoSVG("d");
+document.getElementById("logo-light").innerHTML = logoSVG("l");
+
+/* --------- Mode --------- */
+function setMode(m){
+  document.body.className = "theme-"+m;
+  document.querySelectorAll(".modes button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.m===m));
+  renderSem();
+}
+document.querySelectorAll(".modes button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.m)));
+setMode(new URLSearchParams(location.search).get("mode")==="light" ? "light" : "dark");
+if (window.lucide) lucide.createIcons();
+</script>
+</body>
+</html>

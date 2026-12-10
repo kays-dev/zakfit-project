@@ -1,10 +1,13 @@
+// Table activities (pdm.sql) : séances d'activité.
+
 import Fluent
 import FluentSQL
 
-/// Table activities (pdm.sql) : séances d'activité.
 struct CreateActivity: AsyncMigration {
+
     func prepare(on database: any Database) async throws {
-        try await database.schema("activities")
+
+        try await database.schema(Activity.schema)
             .id()
             .field("user_id", .uuid, .required)
             .field("activity_type_id", .uuid, .required)
@@ -18,9 +21,13 @@ struct CreateActivity: AsyncMigration {
             .constraint(.sql(raw: "CONSTRAINT chk_activities_duration_min CHECK (duration_min BETWEEN 1 AND 1440)"))
             .constraint(.sql(raw: "CONSTRAINT chk_activities_burned_calories CHECK (burned_calories BETWEEN 0 AND 5000)"))
             .create()
+
     }
 
     func revert(on database: any Database) async throws {
-        try await database.schema("activities").delete()
+
+        try await database.schema(Activity.schema).delete()
+
     }
+
 }

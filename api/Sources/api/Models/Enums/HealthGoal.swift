@@ -1,4 +1,9 @@
-/// Objectif de santé.
-enum HealthGoal: String, Codable, CaseIterable, Sendable {
-    case lose, maintain, gain
+// Objectif de santé.
+
+import Foundation
+
+enum HealthGoal : String, Codable, CaseIterable, Sendable {
+    case lose = "lose"
+    case maintain = "maintain"
+    case gain = "gain"
 }

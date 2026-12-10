@@ -1,24 +1,52 @@
+// Route de santé : l'API répond et la base est joignable.
+
 import Fluent
 import SQLKit
 import Vapor
 
-/// Route de santé : l'API répond et la base est joignable.
 struct HealthController: RouteCollection {
+    
     func boot(routes: any RoutesBuilder) throws {
+        
+        // ROUTE TECHNIQUE (RACINE)
+        
         //GET /health
         routes.get("health", use: show)
+        
     }
-
-    func show(_ req: Request) async throws -> HealthResponseDTO {
-        guard let sql = req.db as? any SQLDatabase else {
-            throw Abort(.serviceUnavailable, reason: "Base de données indisponible.")
-        }
-        do {
-            try await sql.raw("SELECT 1").run()
-        } catch {
-            req.logger.report(error: error)
-            throw Abort(.serviceUnavailable, reason: "Base de données indisponible.")
-        }
+    
+    func show(req: Request) async throws -> HealthResponseDTO {
+        
+        try await checkDatabase(on: req)
+        
         return HealthResponseDTO(status: "ok")
+        
     }
+    
+}
+
+extension HealthController {
+    
+    //Vérifier que la base répond à une requête simple
+    private func checkDatabase(on req: Request) async throws {
+        
+        guard let sql = req.db as? any SQLDatabase else {
+            
+            throw HealthError.databaseUnavailable
+            
+        }
+        
+        do {
+            
+            try await sql.raw("SELECT 1").run()
+            
+        } catch {
+            
+            req.logger.report(error: error)
+            throw HealthError.databaseUnavailable
+            
+        }
+        
+    }
+    
 }

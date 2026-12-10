@@ -1,10 +1,13 @@
+// Table foods (pdm.sql) : aliments (Ciqual, Open Food Facts, aliments personnalisés).
+
 import Fluent
 import FluentSQL
 
-/// Table foods (pdm.sql) : aliments (Ciqual, Open Food Facts, aliments personnalisés).
 struct CreateFood: AsyncMigration {
+
     func prepare(on database: any Database) async throws {
-        try await database.schema("foods")
+
+        try await database.schema(Food.schema)
             .id()
             .field("food_type_id", .uuid, .required)
             .field("user_id", .uuid)
@@ -32,9 +35,13 @@ struct CreateFood: AsyncMigration {
             .constraint(.sql(raw: "CONSTRAINT chk_foods_barcode_format CHECK (barcode REGEXP '^[0-9]{8,14}$')"))
             .constraint(.sql(raw: "CONSTRAINT chk_foods_user_id CHECK ((source = 'custom') = (user_id IS NOT NULL))"))
             .create()
+
     }
 
     func revert(on database: any Database) async throws {
-        try await database.schema("foods").delete()
+
+        try await database.schema(Food.schema).delete()
+
     }
+
 }

@@ -1,10 +1,13 @@
+// Table food_measures (pdm.sql) : unités prévues pour chaque aliment, avec leur poids.
+
 import Fluent
 import FluentSQL
 
-/// Table food_measures (pdm.sql) : unités prévues pour chaque aliment, avec leur poids.
 struct CreateFoodMeasure: AsyncMigration {
+
     func prepare(on database: any Database) async throws {
-        try await database.schema("food_measures")
+
+        try await database.schema(FoodMeasure.schema)
             .id()
             .field("food_id", .uuid, .required)
             .field("food_unit_id", .uuid, .required)
@@ -14,9 +17,13 @@ struct CreateFoodMeasure: AsyncMigration {
             .constraint(.sql(raw: "CONSTRAINT uq_food_measures_food_id_food_unit_id UNIQUE (food_id, food_unit_id)"))
             .constraint(.sql(raw: "CONSTRAINT chk_food_measures_grams_per_unit CHECK (grams_per_unit > 0)"))
             .create()
+
     }
 
     func revert(on database: any Database) async throws {
-        try await database.schema("food_measures").delete()
+
+        try await database.schema(FoodMeasure.schema).delete()
+
     }
+
 }

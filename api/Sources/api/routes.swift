@@ -1,15 +1,24 @@
+// Enregistrement des routes : routes techniques à la racine, routes de l'app sous main/ et iosapp/ (ADR-0013).
+
 import Vapor
 
 func routes(_ app: Application) throws {
-    // Routes techniques, à la racine : santé et documentation (Swagger UI : /docs).
+    
+    // ROUTES TECHNIQUES (RACINE) : santé et documentation (Swagger UI : /docs)
     try app.register(collection: HealthController())
+    
     try app.register(collection: DocsController())
-
-    // Routes communes à tous les clients. Le jeton JWT y sera exigé à partir de F02.
+    
+    
+    // ROUTES COMMUNES À TOUS LES CLIENTS : le jeton JWT y sera exigé à partir de F02
     let main = app.grouped("main")
-
-    // Routes propres à l'app iPhone (réponses taillées pour un écran).
+    
+    
+    // ROUTES PROPRES À L'APP IPHONE : réponses taillées pour un écran
     let iosApp = app.grouped("iosapp")
-
+    
+    
+    // Groupes encore vides : les contrôleurs de F02 et des tickets suivants s'y enregistrent
     _ = (main, iosApp)
+    
 }

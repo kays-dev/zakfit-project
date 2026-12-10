@@ -1,10 +1,13 @@
+// Table goals (pdm.sql) : objectifs, une ligne par période.
+
 import Fluent
 import FluentSQL
 
-/// Table goals (pdm.sql) : objectifs, une ligne par période.
 struct CreateGoal: AsyncMigration {
+
     func prepare(on database: any Database) async throws {
-        try await database.schema("goals")
+
+        try await database.schema(Goal.schema)
             .id()
             .field("user_id", .uuid, .required)
             .field("start_date", .date, .required)
@@ -33,9 +36,13 @@ struct CreateGoal: AsyncMigration {
             .constraint(.sql(raw: "CONSTRAINT chk_goals_target_weight_kg CHECK (target_weight_kg BETWEEN 30.0 AND 300.0)"))
             .constraint(.sql(raw: "CONSTRAINT chk_goals_target_date CHECK (target_date > start_date)"))
             .create()
+
     }
 
     func revert(on database: any Database) async throws {
-        try await database.schema("goals").delete()
+
+        try await database.schema(Goal.schema).delete()
+
     }
+
 }

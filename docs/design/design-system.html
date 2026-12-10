@@ -27,8 +27,8 @@
   --fontTitle:"Instrument Serif", Georgia, serif; --titleTracking:.025em;
   --fontText:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
   --fontNumber:"Doto", ui-monospace, monospace;
-  --space-3xs:4px; --space-2xs:6px; --space-xs:8px; --space-s:10px; --space-m:12px; --space-l:14px; --space-xl:16px; --space-2xl:18px; --space-3xl:20px; --space-4xl:24px; --space-5xl:32px;
-  --radius-xs:8px; --radius-s:12px; --radius-m:16px; --radius-field:18px; --radius-l:20px; --radius-card:26px; --radius-full:999px;
+  --space-3xs:4px; --space-2xs:8px; --space-xs:8px; --space-s:12px; --space-m:12px; --space-l:16px; --space-xl:16px; --space-2xl:20px; --space-3xl:20px; --space-4xl:24px; --space-5xl:32px;
+  --radius-xs:8px; --radius-s:12px; --radius-m:16px; --radius-field:16px; --radius-l:20px; --radius-card:24px; --radius-full:999px;
   --motion-fast:150ms; --motion-base:250ms; --motion-slow:400ms;
 }
 
@@ -52,6 +52,7 @@
   --selection-chip-on-fill:rgba(244,241,236,.11); --selection-chip-on-stroke:rgba(244,241,236,.06); --chipOnShine:rgba(255,255,255,.22); --selection-chip-on-text:var(--ink-50);
   --selection-seg-on-fill:rgba(0,0,0,.32); --selection-seg-on-stroke:rgba(255,255,255,.06); --segOnShine:rgba(255,255,255,.10);
   --foodTint:79,214,168; --actTint:165,150,255; --food-dot:var(--mint-400); --activity-dot:var(--lavender-400);
+  --component-menu-button:var(--ink-50); --component-on-menu-button:var(--graphite-900); --component-toggle-knob:var(--graphite-0);
   --component-toast-icon:var(--sky-800); --navigation-tab-on-fill:#3d3d48; --navigation-tab-on-text:var(--orange-400); --logo-grey:var(--graphite-400); --logo-dots:var(--lavender-500);
   color-scheme:dark;
 }
@@ -72,6 +73,7 @@
   --selection-chip-on-fill:rgb(30,29,36); --selection-chip-on-stroke:rgba(61,61,72,.8); --chipOnShine:rgba(255,255,255,.30); --selection-chip-on-text:var(--graphite-100);
   --selection-seg-on-fill:rgba(255,255,255,.80); --selection-seg-on-stroke:rgba(255,255,255,.95); --segOnShine:#fff;
   --foodTint:58,143,118; --actTint:113,102,173; --food-dot:#0f8a60; --activity-dot:#5b47e0;
+  --component-menu-button:var(--graphite-0); --component-on-menu-button:var(--graphite-900); --component-toggle-knob:var(--graphite-0);
   --component-toast-icon:var(--sky-400); --navigation-tab-on-fill:rgba(30,29,36,.05); --navigation-tab-on-text:var(--orange-700); --logo-grey:var(--graphite-600); --logo-dots:#6f5cf0;
   color-scheme:light;
 }
@@ -191,7 +193,7 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
 .field label { font-size:13px; color:var(--text-secondary); font-weight:600; }
 .input { display:flex; align-items:center; gap:10px; background:var(--field-fill); border:1px solid var(--border-field); border-radius:var(--radius-field); padding:12px 14px; font-size:15px; min-height:48px; color:var(--text-primary); }
 .input .ph { color:var(--text-secondary); }
-.input.is-focus { border-color:var(--accent-graphic); }
+.input.is-focus { border-color:var(--border-field); } /* pas de contour coloré au focus : le curseur et la croix suffisent */
 .input .clear { margin-left:auto; width:22px; height:22px; border-radius:50%; background:var(--border-field); color:var(--text-primary); display:inline-flex; align-items:center; justify-content:center; flex:none; }
 .input .clear [data-lucide] { width:13px; height:13px; color:var(--text-primary); stroke-width:2.6; }
 .input .unit { margin-left:auto; color:var(--text-secondary); font-size:14px; }
@@ -420,9 +422,9 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
 </div></nav>
 
 <main>
-  <span class="kicker">Design system · v1 · 3 déc. 2026</span>
+  <span class="kicker">Design system · v1.1 · 10 déc. 2026</span>
   <h1>ZakFit — <em>design system</em></h1>
-  <p class="lead">Les fondations, les icônes et tous les composants de l'app, en mode sombre (par défaut) et en mode clair : le bouton en haut à droite bascule toute la page. Le plan suit celui du design system de LineUp : <b>Fondations → Composants → Règles pro</b>, avec des « Règles » sous chaque bloc. Les écrans complets viendront plus tard, dans Figma.</p>
+  <p class="lead">Les fondations, les icônes et tous les composants de l'app, en mode sombre (par défaut) et en mode clair : le bouton en haut à droite bascule toute la page. Le plan suit celui du design system de LineUp : <b>Fondations → Composants → Règles pro</b>, avec des « Règles » sous chaque bloc. Les écrans complets sont dans <code>docs/design/screens/</code> (export des maquettes V1, voir <code>docs/design/README.md</code>).</p>
   <div class="board">
     <div class="grid4">
       <div><span class="kicker">Fixé</span><div style="margin-top:6px">Polices : Instrument Serif · Doto · SF Pro · icônes Lucide</div></div>
@@ -467,6 +469,16 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
     <div class="type-row"><span class="kicker">headline</span><span style="font:600 17px var(--fontText)">Œuf, entier, cuit dur</span><span class="spec">SF Pro Semibold · 17 · .headline</span></div>
     <div class="type-row"><span class="kicker">body</span><span style="font:400 17px var(--fontText)">Saisis ton repas en quelques secondes.</span><span class="spec">SF Pro · 17 · .body</span></div>
     <div class="type-row"><span class="kicker">callout · bouton</span><span style="font:600 13.5px var(--fontText)">Ajouter au déjeuner</span><span class="spec">SF Pro Semibold · 13,5 → 15 iOS · .callout</span></div>
+    <div class="type-row"><span class="kicker">subhead</span><span style="font:600 13px/1.35 var(--fontText); color:var(--text-secondary)">Activité par jour (min)</span><span class="spec">SF Pro Semibold · 13 · .subheadline · sous-titre dans une carte</span></div>
+    <div class="type-row"><span class="kicker">value</span><span style="font:500 13.5px/1.35 var(--fontText)">420 kcal</span><span class="spec">SF Pro Medium · 13,5 · .footnote · valeurs dans les cartes et tableaux</span></div>
+    <div class="type-row"><span class="kicker">small</span><span style="font:400 14px/1.35 var(--fontText); color:var(--text-secondary)">Mot de passe oublié ?</span><span class="spec">SF Pro · 14 · .subheadline · liens, toasts</span></div>
+    <div class="type-row"><span class="kicker">buttonSmall</span><span style="font:600 12.5px/1.2 var(--fontText); letter-spacing:.01em">Filtres</span><span class="spec">SF Pro Semibold · 12,5 · .footnote · petits boutons</span></div>
+    <div class="type-row"><span class="kicker">tableHeader</span><span style="font:600 12px/1.2 var(--fontText); letter-spacing:.04em; text-transform:uppercase; color:var(--text-secondary)">Consommées</span><span class="spec">SF Pro Semibold · 12 · capitales +4 % · .caption</span></div>
+    <div class="type-row"><span class="kicker">axis</span><span style="font:500 11px/1.2 var(--fontText); color:var(--text-secondary)">L M M J V S D</span><span class="spec">SF Pro Medium · 11 · .caption2 · axes, jours</span></div>
+    <div class="type-row"><span class="kicker">caption2</span><span style="font:400 11px/1.35 var(--fontText); color:var(--text-secondary)">consommées</span><span class="spec">SF Pro · 11 · .caption2</span></div>
+    <div class="type-row"><span class="kicker">badge</span><span style="font:600 11px/1.2 var(--fontText)">2</span><span class="spec">SF Pro Semibold · 11 · pastille de compteur</span></div>
+    <div class="type-row"><span class="kicker">ringL · ringM</span><span class="num" style="font-size:26px">56%</span><span class="spec">Doto Black · 26 / 22 · chiffre au centre d'un anneau</span></div>
+    <div class="type-row"><span class="kicker">emoji · emojiL</span><span style="font-size:22px">🥚</span><span class="spec">22 dans une tuile de 40 · 32 dans une tuile de 56 (fiche) · emoji de la famille de l'aliment</span></div>
     <div class="type-row"><span class="kicker">footnote</span><span style="font:400 13px var(--fontText); color:var(--text-secondary)">Ciqual · 134 kcal / 100 g</span><span class="spec">SF Pro · 13 · .footnote</span></div>
     <div class="type-row"><span class="kicker">caption</span><span style="font:400 12px var(--fontText); color:var(--text-secondary)">Mis à jour il y a 2 min</span><span class="spec">SF Pro · 12 · .caption</span></div>
     <div class="rules">
@@ -481,14 +493,14 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
     <div class="board">
       <h4 style="margin-top:0">Espacements (base 4)</h4>
       <div id="spaces"></div>
-      <div class="rules"><div class="rule"><b>Règle</b>Marges d'écran : <code>padding/3xl</code> (20). Entre deux cartes : <code>gaps/m</code> (12). Dans une carte : <code>padding/xl</code> × <code>padding/2xl</code> (16 × 18). Entre deux sections : <code>gaps/4xl</code> (24). Une même valeur porte le même nom dans Padding et dans Gaps (échelle 3xs → 5xl).</div></div>
+      <div class="rules"><div class="rule"><b>Règle 1</b>Tout espacement, marge et arrondi est un multiple de 4 et passe par un token : jamais de valeur en dur.</div><div class="rule"><b>Règle 2</b>Marges d'écran : <code>padding/3xl</code> (20). Dans une carte : <code>padding/xl</code> × <code>padding/2xl</code> (16 × 20). Entre deux sections : <code>gaps/5xl</code> (32). Du titre de l'écran au contenu : <code>gaps/4xl</code> (24). D'un titre de section à son contenu : <code>gaps/s</code> (12). Entre deux cartes ou deux champs : <code>gaps/xl</code> (16). Entre erreur, bouton et lien : <code>gaps/s</code> (12).</div></div>
     </div>
     <div class="board">
       <h4 style="margin-top:0">Rayons</h4>
       <div class="sample" id="radii"></div>
       <h4>Grille iPhone</h4>
       <div class="muted">Marges latérales de 20 pt, gouttière de 12 pt, grille de tuiles en 2 colonnes, zone sûre respectée. Zone tactile d'au moins 44 × 44 pt.</div>
-      <div class="rules"><div class="rule"><b>Règle</b>Cartes : <code>radius-card</code> (26). Éléments posés dans une carte (résultats, tubes) : <code>radius-l</code> (20). Champs : <code>radius-field</code> (18). Capsules et boutons : <code>radius-full</code>.</div></div>
+      <div class="rules"><div class="rule"><b>Règle</b>Cartes et feuilles : <code>radius-card</code> (24). Éléments posés dans une carte (résultats, tubes) : <code>radius-l</code> (20). Champs : <code>radius-field</code> (16). Capsules et boutons : <code>radius-full</code>.</div></div>
     </div>
   </div>
 
@@ -556,7 +568,7 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
   <div class="board">
     <div class="grid3">
       <div class="field"><label>E-mail</label><div class="input"><i data-lucide="mail"></i><span class="ph">prenom@mail.fr</span></div><span class="help">Repos</span></div>
-      <div class="field"><label>E-mail</label><div class="input is-focus"><i data-lucide="mail"></i><span>krystal@</span><span class="clear" aria-label="Effacer"><i data-lucide="x"></i></span></div><span class="help">Focus : contour orange, croix pour effacer</span></div>
+      <div class="field"><label>E-mail</label><div class="input is-focus"><i data-lucide="mail"></i><span>krystal@</span><span class="clear" aria-label="Effacer"><i data-lucide="x"></i></span></div><span class="help">Focus : même aspect qu'au repos, croix pour effacer</span></div>
       <div class="field"><label>E-mail</label><div class="input"><i data-lucide="mail"></i><span>krystal@mail.fr</span><i data-lucide="circle-check" style="margin-left:auto; color:var(--status-success-base)"></i></div><span class="help">Rempli et valide</span></div>
       <div class="field"><label>Mot de passe</label><div class="input is-error"><i data-lucide="lock"></i><span>••••••</span><i data-lucide="eye" style="margin-left:auto"></i></div><span class="help error"><i data-lucide="circle-alert"></i>8 caractères minimum.</span></div>
       <div class="field"><label>Confirmation</label><div class="input is-error"><i data-lucide="lock"></i><span>••••••••</span><i data-lucide="eye-off" style="margin-left:auto"></i></div><span class="help error"><i data-lucide="circle-alert"></i>Les mots de passe ne correspondent pas.</span></div>
@@ -605,7 +617,7 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
     </div>
     <div class="note">Même style que le sélecteur d'unité. Au toucher, le calendrier du mois s'ouvre : début et fin dans le style de sélection habituel (verre) avec le chiffre en orange, jours intermédiaires en chiffres orange. Ni points repas ou activité, ni cercle « aujourd'hui », ni légende.</div>
     <div class="rules">
-      <div class="rule"><b>Règle 1</b>Libellé toujours visible au-dessus du champ (pas seulement le texte indicatif). Focus = contour orange, rien de plus. Champ de texte libre en focus = croix pour effacer. Vérification à la sortie du champ, puis à l'envoi.</div>
+      <div class="rule"><b>Règle 1</b>Libellé toujours visible au-dessus du champ (pas seulement le texte indicatif). Focus : pas de contour coloré (style flat) ; le curseur et la croix suffisent. Hors d'un formulaire, pas de coche de validation ; un champ non modifiable (prénom, nom, e-mail) est désactivé. Champ de texte libre en focus = croix pour effacer. Vérification à la sortie du champ, puis à l'envoi.</div>
       <div class="rule"><b>Règle 2</b>Message d'erreur sous le champ, précis et utile (« 8 caractères minimum »). Sauf pour la connexion : un message générique, « Identifiants invalides » (règle du PRD).</div>
       <div class="rule"><b>Règle 3</b>Clavier adapté à chaque champ : e-mail, nombre décimal, mot de passe (avec l'œil pour afficher).</div>
     </div>
@@ -618,7 +630,7 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
         <h4 style="margin-top:0">Filtres (puces)</h4>
         <div class="segs"><span class="seg on">Tous</span><span class="seg">Récents</span><span class="seg">Mes aliments</span><span class="seg"><i data-lucide="sliders-horizontal"></i>Filtres</span></div>
         <h4>Contrôle segmenté</h4>
-        <div class="segctl"><span class="on">Semaine</span><span>Mois</span><span>Période</span></div>
+        <div class="segctl"><span class="on">Semaine</span><span>Mois</span></div> <div class="segctl" style="margin-top:8px"><span>Semaine</span><span>Mois</span></div><div class="note">Sans sélection quand un jour est touché dans l'Historique : le bouton calendrier passe alors à l'état actif.</div>
         <h4>Unités (domaine aliments)</h4>
         <div class="segs"><span class="seg">g</span><span class="seg">100 g</span><span class="seg chip-food on">œuf</span><span class="seg">portion</span></div>
         <h4>Types d'activité (domaine activités)</h4>
@@ -842,14 +854,14 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
   <h3 id="navigation">Navigation</h3>
   <div class="grid2">
     <div class="stage">
-      <span class="kicker">Barre d'onglets façon MyFitnessPal : capsule + « + » séparé</span>
+      <span class="kicker">Barre d'onglets native d'iOS 26 (TabView) : capsule + « + » séparé</span>
       <div class="phone-frame">
         <div class="behind"><div><span class="eyebrow">Nutrition</span><div class="tube" style="margin-top:14px"><i style="width:70%"></i></div><div class="tube"><i style="width:45%"></i></div></div><div><span class="eyebrow">Activité</span><div style="display:flex; gap:6px; align-items:flex-end; height:120px; margin-top:8px"><i style="flex:1; height:70%; background:var(--activity-graphic); border-radius:6px"></i><i style="flex:1; height:95%; background:var(--activity-graphic); border-radius:6px"></i><i style="flex:1; height:40%; background:var(--activity-graphic); border-radius:6px"></i><i style="flex:1; height:80%; background:var(--accent-graphic); border-radius:6px"></i></div></div></div>
         <div class="tabwrap">
         <nav class="tabbar glass t-neutral"><span class="tab on"><i data-lucide="layout-dashboard"></i>Résumé</span><span class="tab"><i data-lucide="utensils"></i>Repas</span><span class="tab"><i data-lucide="activity"></i>Activités</span><span class="tab"><i data-lucide="chart-column"></i>Historique</span></nav>
-        <span class="fab glassy"><i data-lucide="plus"></i></span>
+        <span class="fab glass t-neutral" style="width:64px; height:64px; background:none; box-shadow:none; color:var(--accent-graphic)"><i data-lucide="plus"></i></span>
       </div></div>
-      <div class="note">Capsule et « + » en verre : on devine le contenu qui passe dessous. Onglet actif = fond gris (gris très léger en clair), avec icône et nom en orange (seule touche d'accent de la barre avec le « + »). Profil et objectifs : par l'avatar en haut à gauche. Largeur : celle de l'iPhone moins 16 pt de marge de chaque côté.</div>
+      <div class="note">Barre native d'iOS 26 (<code>TabView</code>, verre), teinte orange. Le « + » est un onglet au rôle <code>.search</code>, affiché en rond séparé : son toucher ouvre le menu « + » sans quitter l'onglet courant, et devient « × ». Onglet actif : icône et nom en orange. Profil et objectifs : par l'avatar en haut à gauche. Largeur : celle de l'iPhone moins 16 pt de marge de chaque côté.</div>
     </div>
     <div class="stage">
       <span class="kicker">En-têtes</span>
@@ -858,12 +870,42 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
       <div class="ttl">Ajouter un <em>aliment</em></div>
     </div>
     <div class="stage">
-      <span class="kicker">Feuille « Ajouter » (ouverte par le « + »)</span>
+      <span class="kicker">Menu « + » (carte de verre au-dessus de la barre)</span>
+      <div class="glass t-neutral" style="border-radius:var(--radius-card); padding:20px 12px; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center">
+        <div><span style="display:inline-flex; width:56px; height:56px; border-radius:50%; align-items:center; justify-content:center; background:var(--component-menu-button); color:var(--component-on-menu-button)"><i data-lucide="search"></i></span><div style="font-size:13px; margin-top:8px">Rechercher un aliment</div></div>
+        <div><span style="display:inline-flex; width:56px; height:56px; border-radius:50%; align-items:center; justify-content:center; background:var(--component-menu-button); color:var(--component-on-menu-button)"><i data-lucide="pencil"></i></span><div style="font-size:13px; margin-top:8px">Créer un aliment</div></div>
+        <div><span style="display:inline-flex; width:56px; height:56px; border-radius:50%; align-items:center; justify-content:center; background:var(--component-menu-button); color:var(--component-on-menu-button)"><i data-lucide="dumbbell"></i></span><div style="font-size:13px; margin-top:8px">Ajouter une activité</div></div>
+      </div>
+      <div class="note">Sans titre. Boutons de 56 pt sur <code>component/menuButton</code>, icône <code>component/onMenuButton</code> (contraste AA). Rangée V2 masquée : code-barres, pesée, copier un repas.</div>
+    </div>
+    <div class="stage">
+      <span class="kicker">Feuille « Ajouter un aliment » (SheetHeader, SelectionTray, ListSectionTitle)</span>
       <div class="sheet">
         <div class="grabber"></div>
-        <div class="sheet-opt"><span class="ic-chip ic-food"><i data-lucide="utensils"></i></span><div>Ajouter un aliment<small>Au déjeuner (choisi selon l'heure)</small></div><i data-lucide="chevron-right" class="go"></i></div>
-        <div class="sheet-opt"><span class="ic-chip ic-act"><i data-lucide="footprints"></i></span><div>Ajouter une activité<small>Type, durée, calories</small></div><i data-lucide="chevron-right" class="go"></i></div>
-        <div class="sheet-opt dis"><span class="ic-chip ic-neutral"><i data-lucide="scale"></i></span><div>Ajouter une pesée<small>Bientôt (V2)</small></div><i data-lucide="chevron-right" class="go"></i></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px"><span style="font:400 22px var(--fontTitle); letter-spacing:var(--titleTracking)">Ajouter un aliment</span><span class="icon-btn glass t-neutral"><i data-lucide="x"></i></span></div>
+        <div style="display:flex; gap:12px; align-items:center"><div class="input" style="flex:1"><i data-lucide="search"></i>œuf<i data-lucide="circle-x" style="margin-left:auto"></i></div><span style="color:var(--accent-text); font-size:15px">Annuler</span></div>
+        <div style="border:1px dashed var(--border-field); border-radius:var(--radius-field); padding:16px; text-align:center; color:var(--text-tertiary); font-size:15px; margin:16px 0">Aucun aliment sélectionné</div>
+        <div style="font-size:13px; color:var(--text-secondary); padding-bottom:8px; border-bottom:1px solid var(--border-divider)">Aliments</div>
+        <div class="item"><span style="display:flex; gap:12px; align-items:center"><span style="width:40px; height:40px; border-radius:var(--radius-m); background:var(--background-raised); display:inline-flex; align-items:center; justify-content:center">🥚</span><span>Œuf, entier, cuit dur<br><small class="muted">80 kcal · 1 œuf (60 g)</small></span></span><span class="icon-btn" style="width:32px; height:32px; background:var(--background-raised)"><i data-lucide="plus" style="width:16px"></i></span></div>
+      </div>
+      <div class="note">La barre de recherche n'a pas de contour coloré quand on tape ; « Annuler » apparaît à droite. L'emoji vient de la famille de l'aliment.</div>
+    </div>
+    <div class="stage">
+      <span class="kicker">Informations nutritionnelles (NutritionFacts)</span>
+      <div class="card" style="display:flex; gap:16px; align-items:center">
+        <div style="flex:1; display:grid; gap:12px; font-size:12px; color:var(--text-secondary)">
+          <div style="display:flex; justify-content:space-between; align-items:center"><span><i data-lucide="drumstick" style="width:14px; color:var(--food-text)"></i> Protéines</span><b style="font-size:17px; color:var(--text-primary)">15 g</b></div>
+          <div style="display:flex; justify-content:space-between; align-items:center"><span><i data-lucide="wheat" style="width:14px; color:var(--food-text)"></i> Glucides</span><b style="font-size:17px; color:var(--text-primary)">1 g</b></div>
+          <div style="display:flex; justify-content:space-between; align-items:center"><span><i data-lucide="droplet" style="width:14px; color:var(--food-text)"></i> Lipides</span><b style="font-size:17px; color:var(--text-primary)">11 g</b></div>
+        </div>
+        <div style="text-align:center"><span class="num" style="display:inline-flex; width:74px; height:74px; border-radius:50%; border:6px solid var(--food-graphic); align-items:center; justify-content:center; font-size:16px">161</span><div class="note">kcal</div></div>
+      </div>
+      <span class="kicker">Carte de la semaine, page Activités (ActivityWeekCard)</span>
+      <div class="card">
+        <div style="font:600 13px/1.35 var(--fontText); color:var(--text-secondary); margin-bottom:8px">Activité par jour (min)</div>
+        <div style="display:flex; gap:8px; align-items:flex-end; height:80px"><i style="flex:1; height:40%; background:var(--activity-graphic); opacity:.6; border-radius:8px"></i><i style="flex:1; height:80%; background:var(--activity-graphic); opacity:.6; border-radius:8px"></i><i style="flex:1; height:5%; background:var(--field-track); border-radius:8px"></i><i style="flex:1; height:60%; background:var(--activity-graphic); border-radius:8px"></i><i style="flex:1; height:5%; background:var(--field-track); border-radius:8px"></i><i style="flex:1; height:5%; background:var(--field-track); border-radius:8px"></i><i style="flex:1; height:5%; background:var(--field-track); border-radius:8px"></i></div>
+        <div style="font:600 13px/1.35 var(--fontText); color:var(--text-secondary); margin:24px 0 8px">Activité de la semaine</div>
+        <div class="grid2" style="gap:16px"><div><span class="num" style="font-size:52px; line-height:1">3</span><div class="muted">séances sur 4</div></div><div><span class="num" style="font-size:52px; line-height:1">135</span><div class="muted">min effectuées sur 180</div></div></div>
       </div>
     </div>
     <div class="stage">
@@ -873,8 +915,10 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
     </div>
   </div>
   <div class="board" style="margin-top:16px"><div class="rules" style="margin:0">
-    <div class="rule"><b>Règle 1</b>4 onglets au maximum dans la capsule. Le « + » est toujours séparé, à droite, et c'est la seule action globale. Pas d'icône « maison » (vocabulaire web) : le premier onglet est le tableau de bord.</div>
-    <div class="rule"><b>Règle 2</b>Le bouton retour est toujours en haut à gauche, en verre rond ; le titre de l'écran est en Instrument Serif juste dessous.</div>
+    <div class="rule"><b>Règle 1</b>4 onglets au maximum dans la capsule (barre native d'iOS 26). Le « + » est toujours séparé, à droite, et c'est la seule action globale. Pas d'icône « maison » (vocabulaire web) : le premier onglet est le tableau de bord.</div>
+    <div class="rule"><b>Règle 2</b>Le bouton retour est toujours en haut à gauche, en verre rond ; le titre de l'écran est en Instrument Serif juste dessous. Une vue secondaire (Compte, Objectifs) met son nom en Doto à la place du titre.</div>
+    <div class="rule"><b>Règle 3</b>Présentation : une <b>modale</b> monte du bas avec une poignée et laisse voir l'écran d'en dessous (SwiftUI <code>.sheet</code>) : Ajouter un aliment, Fiche d'un aliment, Aliment personnalisé, Créer un aliment, Ajouter une activité. Une <b>sheet</b> prend tout l'écran, sans poignée (SwiftUI <code>.fullScreenCover</code>) : Profil, Compte, Objectifs. Titre à gauche, croix à droite ; une modale qui perdrait des données demande confirmation avant de se fermer.</div>
+    <div class="rule"><b>Règle 4</b>Deux actions d'en-tête vont dans une seule capsule en verre (IconButtonGroup), comme le calendrier et le « + » d'Activités ; chaque icône garde 44 pt de zone tactile. Sur un fond orange, icônes et textes sont en <code>accent/on</code>.</div>
   </div></div>
 
   <h3 id="retours">Retours, alertes, dialogues</h3>
@@ -967,7 +1011,8 @@ const SEM = [
   ["food/graphic","barres, anneaux aliments"],["food/text","chiffres aliments"],["food/softFill","fond doux aliments"],
   ["activity/graphic","barres activités"],["activity/text","chiffres activités"],["activity/softFill","fond doux activités"],
   ["status/success/base","validation"],["status/warning/base","avertissement"],["status/danger/base","danger"],
-  ["status/success/softFill","fond badge validation"],["status/warning/softFill","fond badge avertissement"],["status/danger/softFill","fond badge danger"]
+  ["status/success/softFill","fond badge validation"],["status/warning/softFill","fond badge avertissement"],["status/danger/softFill","fond badge danger"],
+  ["component/menuButton","boutons ronds du menu « + »"],["component/onMenuButton","icône sur component/menuButton"],["component/toggleKnob","pastille d'un interrupteur"]
 ];
 const cssVar = n => "--" + n.replace(/\//g,"-").replace(/([A-Z])/g, m => "-" + m.toLowerCase());
 function resolve(name){ const el=document.createElement("span"); el.style.color=`var(${cssVar(name)})`; document.body.appendChild(el); const c=getComputedStyle(el).color; el.remove(); const m=c.match(/\d+/g).map(Number); return "#"+m.slice(0,3).map(x=>x.toString(16).padStart(2,"0")).join(""); }
@@ -988,9 +1033,9 @@ function renderSem(){
 }
 
 /* --------- Espaces, rayons --------- */
-const PADDING = [["3xs",4],["2xs",6],["xs",8],["m",12],["l",14],["xl",16],["2xl",18],["3xl",20]], GAPS = [["3xs",4],["2xs",6],["xs",8],["s",10],["m",12],["xl",16],["4xl",24],["5xl",32]];
+const PADDING = [["3xs",4],["2xs",8],["xs",8],["m",12],["l",16],["xl",16],["2xl",20],["3xl",20]], GAPS = [["3xs",4],["2xs",8],["xs",8],["s",12],["m",12],["xl",16],["3xl",20],["4xl",24],["5xl",32]];
 document.getElementById("spaces").innerHTML = `<div class="kicker" style="margin:4px 0 6px">Padding</div>` + PADDING.map(([k,p])=>`<div class="space-row"><span>padding/${k} · ${p}</span><i style="width:${p*3}px"></i></div>`).join("") + `<div class="kicker" style="margin:14px 0 6px">Gaps</div>` + GAPS.map(([k,p])=>`<div class="space-row"><span>gaps/${k} · ${p}</span><i style="width:${p*3}px"></i></div>`).join("");
-document.getElementById("radii").innerHTML = [["xs",8],["s",12],["m",16],["field",18],["l",20],["card",26],["full",999]].map(([k,p])=>`<div style="text-align:center"><div class="radius-box" style="border-radius:${Math.min(p,32)}px"></div><code>radius-${k}</code><div class="note">${p===999?'capsule':p+' pt'}</div></div>`).join("");
+document.getElementById("radii").innerHTML = [["xs",8],["s",12],["m",16],["field",16],["l",20],["card",24],["full",999]].map(([k,p])=>`<div style="text-align:center"><div class="radius-box" style="border-radius:${Math.min(p,32)}px"></div><code>radius-${k}</code><div class="note">${p===999?'capsule':p+' pt'}</div></div>`).join("");
 
 /* --------- Icônes --------- */
 const ICONS = [

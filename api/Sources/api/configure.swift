@@ -22,6 +22,7 @@ func configure(_ app: Application) async throws {
 
     // CORS en premier, puis les erreurs sans détail interne, puis Swagger UI (Public/).
     app.middleware = Middlewares()
+    app.middleware.use(RouteLoggingMiddleware(logLevel: .info))
     app.middleware.use(CORSMiddleware(configuration: .init(
         allowedOrigin: .any(settings.allowedOrigins),
         allowedMethods: [.GET, .POST, .PUT, .PATCH, .DELETE, .OPTIONS],

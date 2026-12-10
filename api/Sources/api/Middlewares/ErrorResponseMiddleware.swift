@@ -24,7 +24,12 @@ extension ErrorResponseMiddleware {
         case .unauthorized: "Connexion requise."
         case .methodNotAllowed: "Méthode non autorisée."
         case .unsupportedMediaType: "Format de requête non pris en charge."
-        default: malformedBodyReason
+        case .forbidden: "Accès refusé."
+        case .conflict: "Cette donnée existe déjà."
+        case .payloadTooLarge: "La requête est trop volumineuse."
+        case .badRequest: malformedBodyReason
+        default: "Requête refusée."
+
         }
     }
 
@@ -36,7 +41,8 @@ extension ErrorResponseMiddleware {
         case is DecodingError:
             status = .badRequest
             reason = Self.malformedBodyReason
-        case let abort as any AbortError where abort.status.code < 500:
+        // 4xx, et 503 volontaire (base indisponible) : le statut et le message sont gardés.
+        case let abort as any AbortError where abort.status.code < 500 || abort.status == .serviceUnavailable:
             status = abort.status
             // Une erreur sans message à nous garde la phrase anglaise du statut : on la traduit.
             reason = abort.reason == abort.status.reasonPhrase ? Self.defaultReason(for: abort.status) : abort.reason
@@ -50,10 +56,4 @@ extension ErrorResponseMiddleware {
         try response.content.encode(ErrorResponseDTO(error: true, reason: reason))
         return response
     }
-}
-
-/// Corps d'une réponse d'erreur.
-struct ErrorResponseDTO: Content {
-    let error: Bool
-    let reason: String
 }

@@ -22,7 +22,3 @@ struct HealthController: RouteCollection {
         return HealthResponseDTO(status: "ok")
     }
 }
-
-struct HealthResponseDTO: Content {
-    let status: String
-}

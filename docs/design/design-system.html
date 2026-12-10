@@ -52,7 +52,7 @@
   --selection-chip-on-fill:rgba(244,241,236,.11); --selection-chip-on-stroke:rgba(244,241,236,.06); --chipOnShine:rgba(255,255,255,.22); --selection-chip-on-text:var(--ink-50);
   --selection-seg-on-fill:rgba(0,0,0,.32); --selection-seg-on-stroke:rgba(255,255,255,.06); --segOnShine:rgba(255,255,255,.10);
   --foodTint:79,214,168; --actTint:165,150,255; --food-dot:var(--mint-400); --activity-dot:var(--lavender-400);
-  --component-menu-button:var(--ink-50); --component-on-menu-button:var(--graphite-900);
+  --component-menu-button:var(--ink-50); --component-on-menu-button:var(--graphite-900); --component-toggle-knob:var(--graphite-0);
   --component-toast-icon:var(--sky-800); --navigation-tab-on-fill:#3d3d48; --navigation-tab-on-text:var(--orange-400); --logo-grey:var(--graphite-400); --logo-dots:var(--lavender-500);
   color-scheme:dark;
 }
@@ -73,7 +73,7 @@
   --selection-chip-on-fill:rgb(30,29,36); --selection-chip-on-stroke:rgba(61,61,72,.8); --chipOnShine:rgba(255,255,255,.30); --selection-chip-on-text:var(--graphite-100);
   --selection-seg-on-fill:rgba(255,255,255,.80); --selection-seg-on-stroke:rgba(255,255,255,.95); --segOnShine:#fff;
   --foodTint:58,143,118; --actTint:113,102,173; --food-dot:#0f8a60; --activity-dot:#5b47e0;
-  --component-menu-button:var(--graphite-0); --component-on-menu-button:var(--graphite-900);
+  --component-menu-button:var(--graphite-0); --component-on-menu-button:var(--graphite-900); --component-toggle-knob:var(--graphite-0);
   --component-toast-icon:var(--sky-400); --navigation-tab-on-fill:rgba(30,29,36,.05); --navigation-tab-on-text:var(--orange-700); --logo-grey:var(--graphite-600); --logo-dots:#6f5cf0;
   color-scheme:light;
 }
@@ -470,6 +470,15 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
     <div class="type-row"><span class="kicker">body</span><span style="font:400 17px var(--fontText)">Saisis ton repas en quelques secondes.</span><span class="spec">SF Pro · 17 · .body</span></div>
     <div class="type-row"><span class="kicker">callout · bouton</span><span style="font:600 13.5px var(--fontText)">Ajouter au déjeuner</span><span class="spec">SF Pro Semibold · 13,5 → 15 iOS · .callout</span></div>
     <div class="type-row"><span class="kicker">subhead</span><span style="font:600 13px/1.35 var(--fontText); color:var(--text-secondary)">Activité par jour (min)</span><span class="spec">SF Pro Semibold · 13 · .subheadline · sous-titre dans une carte</span></div>
+    <div class="type-row"><span class="kicker">value</span><span style="font:500 13.5px/1.35 var(--fontText)">420 kcal</span><span class="spec">SF Pro Medium · 13,5 · .footnote · valeurs dans les cartes et tableaux</span></div>
+    <div class="type-row"><span class="kicker">small</span><span style="font:400 14px/1.35 var(--fontText); color:var(--text-secondary)">Mot de passe oublié ?</span><span class="spec">SF Pro · 14 · .subheadline · liens, toasts</span></div>
+    <div class="type-row"><span class="kicker">buttonSmall</span><span style="font:600 12.5px/1.2 var(--fontText); letter-spacing:.01em">Filtres</span><span class="spec">SF Pro Semibold · 12,5 · .footnote · petits boutons</span></div>
+    <div class="type-row"><span class="kicker">tableHeader</span><span style="font:600 12px/1.2 var(--fontText); letter-spacing:.04em; text-transform:uppercase; color:var(--text-secondary)">Consommées</span><span class="spec">SF Pro Semibold · 12 · capitales +4 % · .caption</span></div>
+    <div class="type-row"><span class="kicker">axis</span><span style="font:500 11px/1.2 var(--fontText); color:var(--text-secondary)">L M M J V S D</span><span class="spec">SF Pro Medium · 11 · .caption2 · axes, jours</span></div>
+    <div class="type-row"><span class="kicker">caption2</span><span style="font:400 11px/1.35 var(--fontText); color:var(--text-secondary)">consommées</span><span class="spec">SF Pro · 11 · .caption2</span></div>
+    <div class="type-row"><span class="kicker">badge</span><span style="font:600 11px/1.2 var(--fontText)">2</span><span class="spec">SF Pro Semibold · 11 · pastille de compteur</span></div>
+    <div class="type-row"><span class="kicker">ringL · ringM</span><span class="num" style="font-size:26px">56%</span><span class="spec">Doto Black · 26 / 22 · chiffre au centre d'un anneau</span></div>
+    <div class="type-row"><span class="kicker">emoji · emojiL</span><span style="font-size:22px">🥚</span><span class="spec">22 dans une tuile de 40 · 32 dans une tuile de 56 (fiche) · emoji de la famille de l'aliment</span></div>
     <div class="type-row"><span class="kicker">footnote</span><span style="font:400 13px var(--fontText); color:var(--text-secondary)">Ciqual · 134 kcal / 100 g</span><span class="spec">SF Pro · 13 · .footnote</span></div>
     <div class="type-row"><span class="kicker">caption</span><span style="font:400 12px var(--fontText); color:var(--text-secondary)">Mis à jour il y a 2 min</span><span class="spec">SF Pro · 12 · .caption</span></div>
     <div class="rules">
@@ -621,7 +630,7 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
         <h4 style="margin-top:0">Filtres (puces)</h4>
         <div class="segs"><span class="seg on">Tous</span><span class="seg">Récents</span><span class="seg">Mes aliments</span><span class="seg"><i data-lucide="sliders-horizontal"></i>Filtres</span></div>
         <h4>Contrôle segmenté</h4>
-        <div class="segctl"><span class="on">Semaine</span><span>Mois</span><span>Période</span></div>
+        <div class="segctl"><span class="on">Semaine</span><span>Mois</span></div> <div class="segctl" style="margin-top:8px"><span>Semaine</span><span>Mois</span></div><div class="note">Sans sélection quand un jour est touché dans l'Historique : le bouton calendrier passe alors à l'état actif.</div>
         <h4>Unités (domaine aliments)</h4>
         <div class="segs"><span class="seg">g</span><span class="seg">100 g</span><span class="seg chip-food on">œuf</span><span class="seg">portion</span></div>
         <h4>Types d'activité (domaine activités)</h4>
@@ -908,7 +917,8 @@ table.t th { color:var(--text-secondary); font-weight:600; font-size:13px; }
   <div class="board" style="margin-top:16px"><div class="rules" style="margin:0">
     <div class="rule"><b>Règle 1</b>4 onglets au maximum dans la capsule (barre native d'iOS 26). Le « + » est toujours séparé, à droite, et c'est la seule action globale. Pas d'icône « maison » (vocabulaire web) : le premier onglet est le tableau de bord.</div>
     <div class="rule"><b>Règle 2</b>Le bouton retour est toujours en haut à gauche, en verre rond ; le titre de l'écran est en Instrument Serif juste dessous. Une vue secondaire (Compte, Objectifs) met son nom en Doto à la place du titre.</div>
-    <div class="rule"><b>Règle 3</b>Une feuille (Profil, Ajouter un aliment) a son titre à gauche et une croix à droite ; une feuille qui perdrait des données demande confirmation avant de se fermer.</div>
+    <div class="rule"><b>Règle 3</b>Présentation : une <b>modale</b> monte du bas avec une poignée et laisse voir l'écran d'en dessous (SwiftUI <code>.sheet</code>) : Ajouter un aliment, Fiche d'un aliment, Aliment personnalisé, Créer un aliment, Ajouter une activité. Une <b>sheet</b> prend tout l'écran, sans poignée (SwiftUI <code>.fullScreenCover</code>) : Profil, Compte, Objectifs. Titre à gauche, croix à droite ; une modale qui perdrait des données demande confirmation avant de se fermer.</div>
+    <div class="rule"><b>Règle 4</b>Deux actions d'en-tête vont dans une seule capsule en verre (IconButtonGroup), comme le calendrier et le « + » d'Activités ; chaque icône garde 44 pt de zone tactile. Sur un fond orange, icônes et textes sont en <code>accent/on</code>.</div>
   </div></div>
 
   <h3 id="retours">Retours, alertes, dialogues</h3>
@@ -1002,7 +1012,7 @@ const SEM = [
   ["activity/graphic","barres activités"],["activity/text","chiffres activités"],["activity/softFill","fond doux activités"],
   ["status/success/base","validation"],["status/warning/base","avertissement"],["status/danger/base","danger"],
   ["status/success/softFill","fond badge validation"],["status/warning/softFill","fond badge avertissement"],["status/danger/softFill","fond badge danger"],
-  ["component/menuButton","boutons ronds du menu « + »"],["component/onMenuButton","icône sur component/menuButton"]
+  ["component/menuButton","boutons ronds du menu « + »"],["component/onMenuButton","icône sur component/menuButton"],["component/toggleKnob","pastille d'un interrupteur"]
 ];
 const cssVar = n => "--" + n.replace(/\//g,"-").replace(/([A-Z])/g, m => "-" + m.toLowerCase());
 function resolve(name){ const el=document.createElement("span"); el.style.color=`var(${cssVar(name)})`; document.body.appendChild(el); const c=getComputedStyle(el).color; el.remove(); const m=c.match(/\d+/g).map(Number); return "#"+m.slice(0,3).map(x=>x.toString(16).padStart(2,"0")).join(""); }

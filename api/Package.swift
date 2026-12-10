@@ -33,6 +33,7 @@ let package = Package(
             dependencies: [
                 .target(name: "api"),
                 .product(name: "VaporTesting", package: "vapor"),
+                .product(name: "FluentMySQLDriver", package: "fluent-mysql-driver"),
             ],
             swiftSettings: swiftSettings
         )

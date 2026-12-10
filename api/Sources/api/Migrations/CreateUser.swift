@@ -1,10 +1,13 @@
+// Table users (pdm.sql) : utilisateurs de l'app.
+
 import Fluent
 import FluentSQL
 
-/// Table users (pdm.sql) : utilisateurs de l'app.
 struct CreateUser: AsyncMigration {
+
     func prepare(on database: any Database) async throws {
-        try await database.schema("users")
+
+        try await database.schema(User.schema)
             .id()
             .field("first_name", .sql(raw: "VARCHAR(50)"), .required)
             .field("last_name", .sql(raw: "VARCHAR(50)"), .required)
@@ -26,9 +29,13 @@ struct CreateUser: AsyncMigration {
             .constraint(.sql(raw: "CONSTRAINT chk_users_dietary_restriction CHECK (dietary_restriction IN ('no_restriction', 'vegetarian', 'vegan', 'pescatarian', 'gluten_free', 'lactose_free'))"))
             .constraint(.sql(raw: "CONSTRAINT chk_users_nutrition_plan CHECK (nutrition_plan IN ('high_protein', 'low_carb', 'keto', 'low_fat', 'mediterranean', 'paleo'))"))
             .create()
+
     }
 
     func revert(on database: any Database) async throws {
-        try await database.schema("users").delete()
+
+        try await database.schema(User.schema).delete()
+
     }
+
 }

@@ -1,3 +1,5 @@
+// Tests de la story api-database-migrations (F01) : tables, contraintes, annulation, données de démo, dates.
+
 @testable import api
 import Fluent
 import FluentMySQLDriver
@@ -13,14 +15,17 @@ extension DatabaseTests {
         @Test("Les migrations créent les 12 tables du script de création, avec toutes ses contraintes")
         func migrationsCreateTwelveTables() async throws {
             try await withTestApp { app in
-                // Act : lister les tables de la base de test
+                // Act : agir
+                // Lister les tables de la base de test
                 let names = try await tableNames(app)
 
-                // Assert : les 12 tables de pdm.sql, ni plus ni moins
+                // Assert : vérifier
+                // Les 12 tables de pdm.sql, ni plus ni moins
                 #expect(names == ["activities", "activity_types", "food_measures", "food_types", "food_units", "foods",
                                   "goals", "meal_items", "meal_types", "meals", "users", "weigh_ins"])
 
-                // Assert : autant de contraintes de chaque sorte que dans pdm.sql
+                // Assert : vérifier
+                // Autant de contraintes de chaque sorte que dans pdm.sql
                 #expect(try await constraintCounts(app) == ["CHECK": 33, "FOREIGN KEY": 12, "PRIMARY KEY": 12, "UNIQUE": 11])
             }
         }
@@ -33,14 +38,17 @@ extension DatabaseTests {
                 valid.heightCm = 100
                 try await valid.save(on: app.db)
 
-                // Arrange : un utilisateur avec une taille sous la borne de 100 cm
+                // Arrange : préparer
+                // Un utilisateur avec une taille sous la borne de 100 cm
                 let user = User(firstName: "Zak", lastName: "Fit", email: "zak@zakfit.app", passwordHash: "hash")
                 user.heightCm = 99
 
-                // Act : la base refuse l'enregistrement
+                // Act : agir
+                // La base refuse l'enregistrement
                 let error = await #expect(throws: (any Error).self) { try await user.save(on: app.db) }
 
-                // Assert : c'est bien la règle de la taille qui refuse
+                // Assert : vérifier
+                // C'est bien la règle de la taille qui refuse
                 #expect(String(describing: error).contains("chk_users_height_cm"))
             }
         }
@@ -48,10 +56,12 @@ extension DatabaseTests {
         @Test("Annuler les migrations retire toutes les tables, dans l'ordre inverse, sans erreur")
         func revertDropsAllTables() async throws {
             try await withTestApp { app in
-                // Act : annuler les migrations
+                // Act : agir
+                // Annuler les migrations
                 try await app.autoRevert()
 
-                // Assert : plus aucune table
+                // Assert : vérifier
+                // Plus aucune table
                 #expect(try await tableNames(app).isEmpty)
 
                 // Remettre les tables pour la fin du test
@@ -62,10 +72,12 @@ extension DatabaseTests {
         @Test("Les données de démo se lisent par les modèles : comptes, objectifs, pesées, aliments, repas, activités")
         func demoDataIsReadable() async throws {
             try await withTestApp { app in
-                // Arrange : charger database/seed.sql dans la base de test
+                // Arrange : préparer
+                // Charger database/seed.sql dans la base de test
                 try await loadSeed(app)
 
-                // Act : lire chaque famille de données avec ses relations
+                // Act : agir
+                // Lire chaque famille de données avec ses relations
                 let users = try await User.query(on: app.db).all()
                 let foods = try await Food.query(on: app.db).with(\.$measures).all()
                 let meals = try await Meal.query(on: app.db).with(\.$items).with(\.$mealType).all()
@@ -73,7 +85,8 @@ extension DatabaseTests {
                 let goals = try await Goal.query(on: app.db).all()
                 let weighIns = try await WeighIn.query(on: app.db).all()
 
-                // Assert : chaque famille a des données
+                // Assert : vérifier
+                // Chaque famille a des données
                 #expect(!users.isEmpty)
                 #expect(!foods.isEmpty)
                 #expect(meals.contains { !$0.items.isEmpty })
@@ -86,7 +99,8 @@ extension DatabaseTests {
         @Test("Une date renvoyée par l'API est en UTC au format ISO 8601")
         func datesAreIso8601Utc() async throws {
             try await withTestApp { app in
-                // Arrange : une pesée enregistrée le 11/12/2026 à 07:30 UTC
+                // Arrange : préparer
+                // Une pesée enregistrée le 11/12/2026 à 07:30 UTC
                 let user = User(firstName: "Kayla", lastName: "Stanford", email: "kayla@zakfit.app", passwordHash: "hash")
                 try await user.save(on: app.db)
                 let weighIn = WeighIn()
@@ -95,7 +109,8 @@ extension DatabaseTests {
                 weighIn.weighedAt = Date(timeIntervalSince1970: 1_796_974_200)
                 try await weighIn.save(on: app.db)
 
-                // Act : relire la pesée et l'encoder comme une réponse JSON de l'API
+                // Act : agir
+                // Relire la pesée et l'encoder comme une réponse JSON de l'API
                 struct Probe: Content { let weighedAt: Date }
                 let saved = try #require(try await WeighIn.find(weighIn.id, on: app.db))
                 let json = try ContentConfiguration.global.requireEncoder(for: .json)
@@ -103,10 +118,12 @@ extension DatabaseTests {
                 var headers = HTTPHeaders()
                 try json.encode(Probe(weighedAt: saved.weighedAt), to: &body, headers: &headers)
 
-                // Assert : ISO 8601 avec le « Z » de l'UTC
+                // Assert : vérifier
+                // ISO 8601 avec le « Z » de l'UTC
                 #expect(body.getString(at: 0, length: body.readableBytes) == #"{"weighedAt":"2026-12-11T07:30:00Z"}"#)
 
-                // Assert : en entrée, une date avec fraction de seconde est acceptée
+                // Assert : vérifier
+                // En entrée, une date avec fraction de seconde est acceptée
                 let decoder = try ContentConfiguration.global.requireDecoder(for: .json)
                 let input = ByteBuffer(string: #"{"weighedAt":"2026-12-11T07:30:00.250Z"}"#)
                 let decoded = try decoder.decode(Probe.self, from: input, headers: [:])

@@ -1,6 +1,9 @@
+// Réponse de GET /health.
+
 import Vapor
 
-/// Réponse de GET /health.
 struct HealthResponseDTO: Content {
-    let status: String
+    
+    var status: String
+    
 }

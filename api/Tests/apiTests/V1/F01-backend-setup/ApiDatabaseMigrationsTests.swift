@@ -102,6 +102,12 @@ extension DatabaseTests {
 
                 // Assert : ISO 8601 avec le « Z » de l'UTC
                 #expect(body.getString(at: 0, length: body.readableBytes) == #"{"weighedAt":"2026-12-11T07:30:00Z"}"#)
+
+                // Assert : en entrée, une date avec fraction de seconde est acceptée
+                let decoder = try ContentConfiguration.global.requireDecoder(for: .json)
+                let input = ByteBuffer(string: #"{"weighedAt":"2026-12-11T07:30:00.250Z"}"#)
+                let decoded = try decoder.decode(Probe.self, from: input, headers: [:])
+                #expect(decoded.weighedAt.timeIntervalSince1970 == 1_796_974_200.25)
             }
         }
     }

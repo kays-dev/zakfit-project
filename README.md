@@ -62,6 +62,20 @@ open ios/ZakFit/ZakFit.xcodeproj       # lancer sur un simulateur iPhone sous iO
 
 L'app iOS ne se compile que sur Mac (Xcode) ; l'API et la base peuvent aussi tourner sous Linux.
 
+### API
+
+- Lancer l'API depuis le dossier `api/` : la documentation et `Public/` y sont lus.
+- Documentation interactive (Swagger UI) : http://localhost:8080/docs, avec le bouton « Try it out » pour appeler chaque route. Le fichier lu par Swagger UI : http://localhost:8080/openapi.yaml. Sans lancer l'API, coller `api/openapi.yaml` dans https://editor.swagger.io.
+- Santé de l'API et de la base : `GET /health`.
+- Routes : celles de l'app sont sous `/main/` (communes à tous les clients) et `/iosapp/` (propres à l'app iPhone) ; `/health`, `/docs` et `/openapi.yaml` restent à la racine.
+- Les dates sont en UTC au format ISO 8601 ; les fractions de seconde sont acceptées en entrée.
+- Tests : créer une fois la base de test, puis lancer la suite depuis `api/` :
+
+```bash
+/Applications/XAMPP/xamppfiles/bin/mysql -u root -e "CREATE DATABASE IF NOT EXISTS zakfit_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+cd api && swift test
+```
+
 ## Comptes de démo
 
 | Profil | Email | Mot de passe |

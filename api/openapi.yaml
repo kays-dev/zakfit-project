@@ -1,10 +1,17 @@
+# Documentation interactive (Swagger UI), API lancée en local : http://localhost:8080/docs
+# Sans lancer l'API : coller ce fichier dans https://editor.swagger.io
 openapi: 3.0.3
 info:
   title: ZakFit API
   version: 1.0.0
   description: |
     API de l'app iOS ZakFit : compte, objectifs, repas, activités et suivi.
-    Les dates sont en UTC au format ISO 8601. Toute erreur renvoie `{ "error": true, "reason": "…" }`.
+    Documentation interactive : http://localhost:8080/docs (API lancée depuis `api/`).
+
+    Routes de l'app : `/main/…` (communes à tous les clients) et `/iosapp/…` (propres à l'app iPhone) ;
+    les routes techniques (`/health`, `/openapi.yaml`, `/docs`) restent à la racine.
+    Les dates sont en UTC au format ISO 8601 (fractions de seconde acceptées en entrée).
+    Toute erreur renvoie `{ "error": true, "reason": "…" }`.
 servers:
   - url: http://localhost:8080
     description: API locale

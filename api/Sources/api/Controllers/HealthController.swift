@@ -15,6 +15,7 @@ struct HealthController: RouteCollection {
         
     }
     
+    @Sendable
     func show(req: Request) async throws -> HealthResponseDTO {
         
         try await checkDatabase(on: req)
@@ -26,6 +27,8 @@ struct HealthController: RouteCollection {
 }
 
 extension HealthController {
+    
+    //MARK: F01(socle de l'API) helpers
     
     //Vérifier que la base répond à une requête simple
     private func checkDatabase(on req: Request) async throws {

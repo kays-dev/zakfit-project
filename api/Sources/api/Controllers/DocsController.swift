@@ -13,6 +13,7 @@ struct DocsController: RouteCollection {
         
     }
     
+    @Sendable
     func show(req: Request) async throws -> Response {
         
         let path = req.application.directory.workingDirectory + "openapi.yaml"

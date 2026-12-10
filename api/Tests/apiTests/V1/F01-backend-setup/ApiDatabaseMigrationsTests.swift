@@ -13,8 +13,9 @@ extension DatabaseTests {
     struct ApiDatabaseMigrationsTests {
 
         @Test("Les migrations créent les 12 tables du script de création, avec toutes ses contraintes")
-        func migrationsCreateTwelveTables() async throws {
+        func testMigrationsCreateTwelveTablesWithAllConstraints() async throws {
             try await withTestApp { app in
+
                 // Act : agir
                 // Lister les tables de la base de test
                 let names = try await tableNames(app)
@@ -31,8 +32,9 @@ extension DatabaseTests {
         }
 
         @Test("Une règle de contrôle refuse une valeur hors bornes (taille de 99 cm)")
-        func checkConstraintRejectsOutOfRange() async throws {
+        func testCheckConstraintRejectsOutOfRangeHeight() async throws {
             try await withTestApp { app in
+
                 // Témoin : 100 cm, la borne basse, est accepté
                 let valid = User(firstName: "Kayla", lastName: "Stanford", email: "kayla@zakfit.app", passwordHash: "hash")
                 valid.heightCm = 100
@@ -54,8 +56,9 @@ extension DatabaseTests {
         }
 
         @Test("Annuler les migrations retire toutes les tables, dans l'ordre inverse, sans erreur")
-        func revertDropsAllTables() async throws {
+        func testRevertDropsAllTables() async throws {
             try await withTestApp { app in
+
                 // Act : agir
                 // Annuler les migrations
                 try await app.autoRevert()
@@ -70,8 +73,9 @@ extension DatabaseTests {
         }
 
         @Test("Les données de démo se lisent par les modèles : comptes, objectifs, pesées, aliments, repas, activités")
-        func demoDataIsReadable() async throws {
+        func testDemoDataIsReadable() async throws {
             try await withTestApp { app in
+
                 // Arrange : préparer
                 // Charger database/seed.sql dans la base de test
                 try await loadSeed(app)
@@ -97,8 +101,9 @@ extension DatabaseTests {
         }
 
         @Test("Une date renvoyée par l'API est en UTC au format ISO 8601")
-        func datesAreIso8601Utc() async throws {
+        func testDatesAreIso8601Utc() async throws {
             try await withTestApp { app in
+
                 // Arrange : préparer
                 // Une pesée enregistrée le 11/12/2026 à 07:30 UTC
                 let user = User(firstName: "Kayla", lastName: "Stanford", email: "kayla@zakfit.app", passwordHash: "hash")
@@ -133,7 +138,7 @@ extension DatabaseTests {
     }
 }
 
-// MARK: - Aides
+//MARK: F01(socle de l'API) helpers
 
 /// Tables de la base courante, hors table de suivi des migrations, triées par nom.
 private func tableNames(_ app: Application) async throws -> [String] {
@@ -155,6 +160,7 @@ private func constraintCounts(_ app: Application) async throws -> [String: Int] 
         """).all()
     return try Dictionary(uniqueKeysWithValues: rows.map {
         (try $0.decode(column: "kind", as: String.self), try $0.decode(column: "total", as: Int.self))
+
     })
 }
 

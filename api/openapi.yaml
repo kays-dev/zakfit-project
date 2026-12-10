@@ -1,0 +1,51 @@
+openapi: 3.0.3
+info:
+  title: ZakFit API
+  version: 1.0.0
+  description: |
+    API de l'app iOS ZakFit : compte, objectifs, repas, activités et suivi.
+    Les dates sont en UTC au format ISO 8601. Toute erreur renvoie `{ "error": true, "reason": "…" }`.
+servers:
+  - url: http://localhost:8080
+    description: API locale
+tags:
+  - name: Socle
+    description: Santé de l'API et documentation
+paths:
+  /health:
+    get:
+      tags: [Socle]
+      summary: Vérifier que l'API répond et que la base est joignable
+      operationId: getHealth
+      responses:
+        '200':
+          description: L'API et la base répondent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Base de données indisponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: ok
+    ErrorResponse:
+      type: object
+      required: [error, reason]
+      properties:
+        error:
+          type: boolean
+          example: true
+        reason:
+          type: string
+          example: La requête est mal formée.

@@ -10,15 +10,21 @@ func routes(_ app: Application) throws {
     try app.register(collection: DocsController())
     
     
-    // ROUTES COMMUNES À TOUS LES CLIENTS : le jeton JWT y sera exigé à partir de F02
+    // ROUTES COMMUNES À TOUS LES CLIENTS
     let main = app.grouped("main")
+    
+    // Routes protégées : jeton JWT exigé (401 sans jeton, jeton invalide ou expiré)
+    let protectedMain = main.grouped(JWTMiddleware())
     
     
     // ROUTES PROPRES À L'APP IPHONE : réponses taillées pour un écran
     let iosApp = app.grouped("iosapp")
     
+    // Routes protégées : jeton JWT exigé (401 sans jeton, jeton invalide ou expiré)
+    let protectedIosApp = iosApp.grouped(JWTMiddleware())
     
-    // Groupes encore vides : les contrôleurs de F02 et des tickets suivants s'y enregistrent
-    _ = (main, iosApp)
+    
+    // Groupes encore vides : les contrôleurs des tickets suivants s'y enregistrent (inscription et connexion : F04, F05)
+    _ = (main, iosApp, protectedMain, protectedIosApp)
     
 }

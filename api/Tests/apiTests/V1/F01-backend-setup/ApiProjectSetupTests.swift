@@ -112,7 +112,7 @@ extension DatabaseTests {
         @Test("Un réglage de connexion manquant arrête l'API en le nommant, sans afficher de secret")
         func testMissingSettingIsNamedWithoutSecret() throws {
             // Arrange : préparer
-            // Tous les réglages sauf DATABASE_HOST, avec un mot de passe secret
+            // Les réglages de la base sauf DATABASE_HOST, avec un mot de passe secret
             let values = ["DATABASE_USERNAME": "root", "DATABASE_PASSWORD": "s3cr3t", "DATABASE_TEST_NAME": "zakfit_test"]
 
             // Act : agir

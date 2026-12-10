@@ -55,10 +55,20 @@ extension JSONEncoder {
 }
 
 extension JSONDecoder {
-    /// Décodeur de l'API : dates ISO 8601.
+    /// Décodeur de l'API : dates ISO 8601, avec ou sans fraction de seconde.
     static var iso8601: JSONDecoder {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let text = try container.decode(String.self)
+            if let date = try? Date(text, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true)) {
+                return date
+            }
+            if let date = try? Date(text, strategy: .iso8601) {
+                return date
+            }
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Date attendue au format ISO 8601.")
+        }
         return decoder
     }
 }

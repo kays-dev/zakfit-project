@@ -1,11 +1,15 @@
 import Vapor
 
 func routes(_ app: Application) throws {
+    // Routes techniques, à la racine : santé et documentation (Swagger UI : /docs).
     try app.register(collection: HealthController())
+    try app.register(collection: DocsController())
 
-    //GET /openapi.yaml (documentation lue par Swagger UI, /docs)
-    app.get("openapi.yaml") { req async throws -> Response in
-        let path = app.directory.workingDirectory + "openapi.yaml"
-        return try await req.fileio.asyncStreamFile(at: path, mediaType: HTTPMediaType(type: "application", subType: "yaml"))
-    }
+    // Routes communes à tous les clients. Le jeton JWT y sera exigé à partir de F02.
+    let main = app.grouped("main")
+
+    // Routes propres à l'app iPhone (réponses taillées pour un écran).
+    let iosApp = app.grouped("iosapp")
+
+    _ = (main, iosApp)
 }

@@ -18,7 +18,7 @@ extension DatabaseTests {
                 // Assert : le fichier lu par Swagger UI est servi
                 try await app.testing().test(.GET, "/openapi.yaml") { res async in
                     #expect(res.status == .ok)
-                    #expect(res.body.string.hasPrefix("openapi:"))
+                    #expect(res.body.string.contains("openapi: 3"))
                 }
             }
         }

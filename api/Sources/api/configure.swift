@@ -34,6 +34,13 @@ func configure(_ app: Application) async throws {
         directoryAction: .redirect
     ))
 
+    // Migrations dans l'ordre de pdm.sql : chaque table après celles qu'elle référence.
+    app.migrations.add([
+        CreateUser(), CreateGoal(), CreateWeighIn(), CreateMealType(), CreateMeal(),
+        CreateFoodType(), CreateFoodUnit(), CreateFood(), CreateFoodMeasure(), CreateMealItem(),
+        CreateActivityType(), CreateActivity(),
+    ] as [any Migration])
+
     try routes(app)
 }
 

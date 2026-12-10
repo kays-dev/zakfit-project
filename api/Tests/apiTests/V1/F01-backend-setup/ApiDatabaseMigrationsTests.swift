@@ -10,7 +10,7 @@ extension DatabaseTests {
     @Suite("F01 · api-database-migrations : les migrations reproduisent la base", .serialized)
     struct ApiDatabaseMigrationsTests {
 
-        @Test("Les migrations créent les 12 tables du script de création")
+        @Test("Les migrations créent les 12 tables du script de création, avec toutes ses contraintes")
         func migrationsCreateTwelveTables() async throws {
             try await withTestApp { app in
                 // Act : lister les tables de la base de test
@@ -19,6 +19,9 @@ extension DatabaseTests {
                 // Assert : les 12 tables de pdm.sql, ni plus ni moins
                 #expect(names == ["activities", "activity_types", "food_measures", "food_types", "food_units", "foods",
                                   "goals", "meal_items", "meal_types", "meals", "users", "weigh_ins"])
+
+                // Assert : autant de contraintes de chaque sorte que dans pdm.sql
+                #expect(try await constraintCounts(app) == ["CHECK": 33, "FOREIGN KEY": 12, "PRIMARY KEY": 12, "UNIQUE": 11])
             }
         }
 
@@ -122,6 +125,20 @@ private func tableNames(_ app: Application) async throws -> [String] {
     return try rows.map { try $0.decode(column: "name", as: String.self) }
         .filter { $0 != "_fluent_migrations" }
         .sorted()
+}
+
+/// Nombre de contraintes par sorte (CHECK, FOREIGN KEY, PRIMARY KEY, UNIQUE) dans la base courante,
+/// hors table de suivi des migrations.
+private func constraintCounts(_ app: Application) async throws -> [String: Int] {
+    let sql = try #require(app.db as? any SQLDatabase)
+    let rows = try await sql.raw("""
+        SELECT constraint_type AS kind, COUNT(*) AS total FROM information_schema.table_constraints
+        WHERE constraint_schema = DATABASE() AND table_name <> '_fluent_migrations'
+        GROUP BY constraint_type
+        """).all()
+    return try Dictionary(uniqueKeysWithValues: rows.map {
+        (try $0.decode(column: "kind", as: String.self), try $0.decode(column: "total", as: Int.self))
+    })
 }
 
 /// Exécute database/seed.sql (sans son `USE zakfit;`) sur une seule connexion,

@@ -25,12 +25,20 @@ extension DatabaseTests {
         @Test("Une règle de contrôle refuse une valeur hors bornes (taille de 99 cm)")
         func checkConstraintRejectsOutOfRange() async throws {
             try await withTestApp { app in
+                // Témoin : 100 cm, la borne basse, est accepté
+                let valid = User(firstName: "Kayla", lastName: "Stanford", email: "kayla@zakfit.app", passwordHash: "hash")
+                valid.heightCm = 100
+                try await valid.save(on: app.db)
+
                 // Arrange : un utilisateur avec une taille sous la borne de 100 cm
-                let user = User(firstName: "Kayla", lastName: "Stanford", email: "kayla@zakfit.app", passwordHash: "hash")
+                let user = User(firstName: "Zak", lastName: "Fit", email: "zak@zakfit.app", passwordHash: "hash")
                 user.heightCm = 99
 
-                // Act + Assert : la base refuse l'enregistrement
-                await #expect(throws: (any Error).self) { try await user.save(on: app.db) }
+                // Act : la base refuse l'enregistrement
+                let error = await #expect(throws: (any Error).self) { try await user.save(on: app.db) }
+
+                // Assert : c'est bien la règle de la taille qui refuse
+                #expect(String(describing: error).contains("chk_users_height_cm"))
             }
         }
 
@@ -48,7 +56,7 @@ extension DatabaseTests {
             }
         }
 
-        @Test("Les données de démo se lisent par les modèles : comptes, aliments, repas, activités")
+        @Test("Les données de démo se lisent par les modèles : comptes, objectifs, pesées, aliments, repas, activités")
         func demoDataIsReadable() async throws {
             try await withTestApp { app in
                 // Arrange : charger database/seed.sql dans la base de test
@@ -59,12 +67,16 @@ extension DatabaseTests {
                 let foods = try await Food.query(on: app.db).with(\.$measures).all()
                 let meals = try await Meal.query(on: app.db).with(\.$items).with(\.$mealType).all()
                 let activities = try await Activity.query(on: app.db).with(\.$activityType).all()
+                let goals = try await Goal.query(on: app.db).all()
+                let weighIns = try await WeighIn.query(on: app.db).all()
 
                 // Assert : chaque famille a des données
                 #expect(!users.isEmpty)
                 #expect(!foods.isEmpty)
                 #expect(meals.contains { !$0.items.isEmpty })
                 #expect(!activities.isEmpty)
+                #expect(!goals.isEmpty)
+                #expect(!weighIns.isEmpty)
             }
         }
 

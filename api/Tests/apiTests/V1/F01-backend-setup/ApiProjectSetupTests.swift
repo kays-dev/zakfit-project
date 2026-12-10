@@ -6,7 +6,7 @@ extension DatabaseTests {
     @Suite("F01 · api-project-setup : l'API démarre reliée à la base", .serialized)
     struct ApiProjectSetupTests {
 
-        @Test("GET /health répond 200 quand la base est joignable")
+        @Test("GET /health répond 200 quand la base est joignable, et la documentation est consultable")
         func healthAnswers() async throws {
             try await withTestApp { app in
                 // Act : appeler la route de santé
@@ -14,6 +14,11 @@ extension DatabaseTests {
                     // Assert : 200 et statut « ok »
                     #expect(res.status == .ok, "\(res.body.string)")
                     #expect(try res.content.decode(HealthResponseDTO.self).status == "ok")
+                }
+                // Assert : le fichier lu par Swagger UI est servi
+                try await app.testing().test(.GET, "/openapi.yaml") { res async in
+                    #expect(res.status == .ok)
+                    #expect(res.body.string.hasPrefix("openapi:"))
                 }
             }
         }
@@ -56,6 +61,13 @@ extension DatabaseTests {
         @Test("Une origine non autorisée ne reçoit pas l'accès CORS")
         func corsRejectsUnknownOrigin() async throws {
             try await withTestApp { app in
+                // Témoin : l'origine autorisée reçoit l'accès (le CORS est bien actif)
+                try await app.testing().test(.GET, "/health", beforeRequest: { req in
+                    req.headers.replaceOrAdd(name: .origin, value: "http://localhost:8080")
+                }) { res async in
+                    #expect(res.headers.first(name: .accessControlAllowOrigin) == "http://localhost:8080")
+                }
+
                 // Act : requête venant d'une origine inconnue
                 try await app.testing().test(.GET, "/health", beforeRequest: { req in
                     req.headers.replaceOrAdd(name: .origin, value: "https://evil.example")
@@ -72,12 +84,15 @@ extension DatabaseTests {
             // Arrange : tous les réglages sauf DATABASE_HOST, avec un mot de passe secret
             let values = ["DATABASE_USERNAME": "root", "DATABASE_PASSWORD": "s3cr3t", "DATABASE_TEST_NAME": "zakfit_test"]
 
-            // Act + Assert : l'erreur nomme le réglage
-            #expect(throws: SettingsError.missing("DATABASE_HOST")) {
+            // Act : charger les réglages
+            let error = try #require(throws: SettingsError.self) {
                 try Settings.load(for: .testing, read: { values[$0] })
             }
-            // Assert : le message ne contient pas le mot de passe
-            #expect(!SettingsError.missing("DATABASE_HOST").description.contains("s3cr3t"))
+
+            // Assert : le message nomme le réglage et n'affiche pas le mot de passe
+            let message = String(describing: error)
+            #expect(message.contains("DATABASE_HOST"))
+            #expect(!message.contains("s3cr3t"))
         }
     }
 }

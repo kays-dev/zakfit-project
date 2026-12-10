@@ -27,11 +27,26 @@ struct Settings {
             
         }
         
+        //Réglage obligatoire et non vide : une clé de signature vide permettrait de falsifier les jetons
+        func requiredNotEmpty(_ key: String) throws -> String {
+            
+            let value = try required(key)
+            
+            guard !value.isEmpty else {
+                
+                throw SettingsError.empty(key)
+                
+            }
+            
+            return value
+            
+        }
+        
         // Les tests utilisent leur propre base
         let nameKey = environment == .testing ? "DATABASE_TEST_NAME" : "DATABASE_NAME"
         let origins = read("CORS_ALLOWED_ORIGINS") ?? "http://localhost:8080"
         
-        return Settings(
+        let settings = Settings(
             databaseHost: try required("DATABASE_HOST"),
             databasePort: read("DATABASE_PORT").flatMap(Int.init) ?? 3306,
             databaseUsername: try required("DATABASE_USERNAME"),
@@ -40,6 +55,11 @@ struct Settings {
             databaseName: try required(nameKey),
             allowedOrigins: origins.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
         )
+        
+        // Clé de signature des jetons : vérifiée au démarrage, lue ensuite par Secrets
+        _ = try requiredNotEmpty("JWT_SECRET")
+        
+        return settings
         
     }
     

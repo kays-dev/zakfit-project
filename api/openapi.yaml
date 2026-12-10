@@ -12,6 +12,9 @@ info:
     les routes techniques (`/health`, `/openapi.yaml`, `/docs`) restent à la racine.
     Les dates sont en UTC au format ISO 8601 (fractions de seconde acceptées en entrée).
     Toute erreur renvoie `{ "error": true, "reason": "…" }`.
+
+    Routes protégées : en-tête `Authorization: Bearer <jeton>` (jeton JWT renvoyé par la connexion, valable 30 jours).
+    Sans jeton, ou avec un jeton invalide ou expiré : 401. La ressource d'un autre utilisateur répond 404.
 servers:
   - url: http://localhost:8080
     description: API locale
@@ -38,6 +41,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton renvoyé par la connexion, valable 30 jours
+  responses:
+    Unauthorized:
+      description: Jeton absent, invalide ou expiré
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: true
+            reason: Session expirée ou invalide. Reconnecte-toi.
   schemas:
     HealthResponse:
       type: object

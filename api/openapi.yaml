@@ -125,6 +125,34 @@ paths:
               example:
                 error: true
                 reason: Identifiants invalides.
+  /main/me/password:
+    put:
+      tags: [Profil]
+      summary: Changer son mot de passe
+      description: Le mot de passe actuel est vérifié, le nouveau est haché (bcrypt). La session reste ouverte.
+      operationId: changePassword
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: Mot de passe changé
+        '400':
+          description: Mot de passe actuel faux (message générique), actuel vide ou nouveau mot de passe trop court ; rien ne change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Mot de passe actuel incorrect.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /main/me:
     get:
       tags: [Profil]
@@ -318,6 +346,12 @@ components:
       properties:
         email: { type: string, format: email, example: kayla@zakfit.app }
         password: { type: string, example: MotDePasse2026 }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, minLength: 1, example: MotDePasse2026 }
+        newPassword: { type: string, minLength: 8, example: NouveauSecret2026 }
     UpdateUserRequest:
       type: object
       description: Tous les champs sont facultatifs

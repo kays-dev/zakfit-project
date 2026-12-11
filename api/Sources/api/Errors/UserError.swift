@@ -7,6 +7,7 @@ enum UserError : Error {
     case takenEmail
     case failedLogin
     case missingCredentials
+    case wrongCurrentPassword
     
 }
 
@@ -19,6 +20,7 @@ extension UserError : AbortError {
         case .takenEmail : .conflict
         case .failedLogin : .unauthorized
         case .missingCredentials : .badRequest
+        case .wrongCurrentPassword : .badRequest
             
         }
         
@@ -31,6 +33,7 @@ extension UserError : AbortError {
         case .takenEmail : "Cet e-mail est déjà utilisé."
         case .failedLogin : "Identifiants invalides."
         case .missingCredentials : "Indique ton e-mail et ton mot de passe."
+        case .wrongCurrentPassword : "Mot de passe actuel incorrect."
             
         }
         

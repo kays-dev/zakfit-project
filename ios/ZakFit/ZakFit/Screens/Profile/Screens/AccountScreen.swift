@@ -1,12 +1,21 @@
-// Compte (sheet plein écran, ouverte depuis le Profil) : prénom, nom et e-mail en lecture seule ; le mot de passe arrive avec F08.
+// Compte (sheet plein écran, ouverte depuis le Profil) : prénom, nom et e-mail en lecture seule, puis « Modifier le mot de passe ».
 
 import SwiftUI
 
 struct AccountScreen: View {
     
     @Environment(\.dismiss) private var dismiss
+    @State private var viewModel: PasswordViewModel
+    @FocusState private var focusedField: PasswordViewModel.Field?
     
     let profile: UserResponse
+    
+    init(profile: UserResponse, profileService: any ProfileServicing) {
+        
+        self.profile = profile
+        _viewModel = State(initialValue: PasswordViewModel(service: profileService))
+        
+    }
     
     var body: some View {
         
@@ -14,31 +23,39 @@ struct AccountScreen: View {
             
             ScrollView {
                 
-                VStack(alignment: .leading, spacing: Styles.titleSpacing) {
+                VStack(alignment: .leading, spacing: Styles.sectionSpacing) {
                     
-                    SectionTitle(title: "Identifiants")
-                    
-                    VStack(alignment: .leading, spacing: Styles.fieldSpacing) {
+                    VStack(alignment: .leading, spacing: Styles.titleSpacing) {
                         
-                        HStack(alignment: .top, spacing: Styles.fieldSpacing) {
+                        SectionTitle(title: "Identifiants")
+                        
+                        VStack(alignment: .leading, spacing: Styles.fieldSpacing) {
                             
-                            FormField(label: "Prénom", icon: .user, placeholder: "", text: .constant(profile.firstName))
+                            HStack(alignment: .top, spacing: Styles.fieldSpacing) {
+                                
+                                FormField(label: "Prénom", icon: .user, placeholder: "", text: .constant(profile.firstName))
+                                
+                                FormField(label: "Nom", icon: .user, placeholder: "", text: .constant(profile.lastName))
+                                
+                            }
                             
-                            FormField(label: "Nom", icon: .user, placeholder: "", text: .constant(profile.lastName))
+                            FormField(label: "E-mail", icon: .mail, placeholder: "", text: .constant(profile.email), keyboard: .emailAddress)
                             
                         }
-                        
-                        FormField(label: "E-mail", icon: .mail, placeholder: "", text: .constant(profile.email), keyboard: .emailAddress)
+                        // Lecture seule en V1 (maquettes du 10/12)
+                        .disabled(true)
                         
                     }
-                    // Lecture seule en V1 (maquettes du 10/12)
-                    .disabled(true)
+                    
+                    // MODIFIER LE MOT DE PASSE
+                    passwordSection
                     
                 }
                 .padding(.horizontal, Styles.padding)
                 .padding(.top, Styles.topPadding)
                 
             }
+            .scrollDismissesKeyboard(.interactively)
             .background { Styles.background.ignoresSafeArea() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -74,9 +91,81 @@ struct AccountScreen: View {
     
 }
 
+extension AccountScreen {
+    
+    // MODIFIER LE MOT DE PASSE : actuel, nouveau, confirmation, puis le bouton
+    private var passwordSection: some View {
+        
+        VStack(alignment: .leading, spacing: Styles.titleSpacing) {
+            
+            SectionTitle(title: "Modifier le mot de passe")
+            
+            VStack(alignment: .leading, spacing: Styles.fieldSpacing) {
+                
+                FormField(label: "Mot de passe actuel", icon: .lock, placeholder: "Ton mot de passe actuel", text: $viewModel.currentPassword, isSecure: true, contentType: .password, error: viewModel.error(for: .current))
+                    .focused($focusedField, equals: .current)
+                
+                FormField(label: "Nouveau mot de passe", icon: .lock, placeholder: "8 caractères au minimum", text: $viewModel.newPassword, isSecure: true, contentType: .newPassword, isValid: viewModel.isValid(.new), error: viewModel.error(for: .new))
+                    .focused($focusedField, equals: .new)
+                
+                FormField(label: "Confirmation", icon: .lock, placeholder: "Retape le nouveau mot de passe", text: $viewModel.confirmation, isSecure: true, contentType: .newPassword, isValid: viewModel.isValid(.confirmation), error: viewModel.error(for: .confirmation))
+                    .focused($focusedField, equals: .confirmation)
+                
+                Text("8 caractères minimum. Ta session reste ouverte après le changement.")
+                    .zakfitFont(Styles.noteFont)
+                    .foregroundStyle(Styles.noteColor)
+                
+                // Erreur ou confirmation juste avant le bouton
+                if let message = viewModel.errorMessage {
+                    
+                    ErrorBanner(title: "Mot de passe inchangé", message: message)
+                    
+                }
+                
+                if let message = viewModel.confirmationMessage {
+                    
+                    Text(message)
+                        .zakfitFont(Styles.noteFont)
+                        .foregroundStyle(Styles.confirmationColor)
+                        .frame(maxWidth: .infinity)
+                    
+                }
+                
+                AppButton(title: "Changer le mot de passe", isLoading: viewModel.isLoading) {
+                    
+                    focusedField = nil
+                    Task { await viewModel.submit() }
+                    
+                }
+                .disabled(!viewModel.canSubmit)
+                
+            }
+            
+        }
+        .onChange(of: focusedField) { previous, _ in
+            
+            // Un champ quitté affiche son message s'il est faux
+            if let previous { viewModel.leave(previous) }
+            
+        }
+        .onChange(of: viewModel.confirmationMessage) { _, message in
+            
+            // VoiceOver annonce la confirmation
+            if let message { AccessibilityNotification.Announcement(message).post() }
+            
+        }
+        
+    }
+    
+}
+
 fileprivate struct Styles {
     
+    static let sectionSpacing = AppToken.Spacing.xl5
     static let titleSpacing = AppToken.Spacing.s
+    static let noteFont = AppFont.Text.footnote
+    static let noteColor = AppColor.Text.secondary
+    static let confirmationColor = AppColor.Status.successText
     static let fieldSpacing = AppToken.Spacing.l
     static let padding = AppToken.Spacing.xl3
     // 32 visibles entre la ligne du titre et le contenu (maquettes) : la barre native compte déjà une dizaine de points
@@ -91,6 +180,6 @@ fileprivate struct Styles {
 
 #Preview {
     
-    AccountScreen(profile: PreviewProfileService.kayla)
+    AccountScreen(profile: PreviewProfileService.kayla, profileService: PreviewProfileService())
     
 }

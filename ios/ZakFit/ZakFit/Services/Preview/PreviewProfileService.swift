@@ -39,4 +39,6 @@ struct PreviewProfileService: ProfileServicing {
         
     }
     
+    func changePassword(_ request: ChangePasswordRequest) async throws { }
+    
 }

@@ -11,11 +11,13 @@ struct ProfileScreen: View {
     @State private var isLogOutAlertPresented = false
     @State private var isGoalsPresented = false
     
+    private let profileService: any ProfileServicing
     private let goalService: any GoalServicing
     
     init(profileService: any ProfileServicing, goalService: any GoalServicing) {
         
         _viewModel = State(initialValue: ProfileViewModel(service: profileService, goalService: goalService))
+        self.profileService = profileService
         self.goalService = goalService
         
     }
@@ -77,7 +79,7 @@ struct ProfileScreen: View {
             
             if let profile = viewModel.profile {
                 
-                AccountScreen(profile: profile)
+                AccountScreen(profile: profile, profileService: profileService)
                 
             }
             

@@ -113,8 +113,14 @@ final class APIClient {
             
         }
         
-        // Vérifie que le statut de la réponse ne soit pas en « échec »
+        // Vérifie que le statut de la réponse ne soit pas en « échec » ; 400 et 409 gardent le message de l'API (prévu en français)
         guard (200..<300).contains(http.statusCode) else {
+            
+            if [400, 409].contains(http.statusCode), let error = try? decoder.decode(ErrorResponse.self, from: data) {
+                
+                throw APIError.rejected(http.statusCode, error.reason)
+                
+            }
             
             throw APIError.badStatus(http.statusCode)
             

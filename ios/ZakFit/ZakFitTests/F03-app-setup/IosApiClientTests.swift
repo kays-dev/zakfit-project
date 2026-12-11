@@ -40,7 +40,7 @@ struct IosApiClientTests {
         // Arrange : préparer
         // Une session ouverte, et une API qui refuse le token
         let tokens = InMemoryTokenStore(token: "jeton-expire")
-        let store = SessionStore(keychain: tokens)
+        let store = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
         store.restoreSession()
         let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
         client.onUnauthorized = { store.expireSession() }

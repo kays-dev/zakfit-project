@@ -9,6 +9,7 @@ enum AppToken {
         
         static let primitive0: CGFloat = 0
         static let primitive1: CGFloat = 1
+        static let primitive2: CGFloat = 2
         static let primitive4: CGFloat = 4
         static let primitive8: CGFloat = 8
         static let primitive12: CGFloat = 12
@@ -17,6 +18,7 @@ enum AppToken {
         static let primitive24: CGFloat = 24
         static let primitive32: CGFloat = 32
         static let primitive44: CGFloat = 44
+        static let primitive48: CGFloat = 48
         static let primitive56: CGFloat = 56
         static let primitive120: CGFloat = 120
         static let primitive240: CGFloat = 240
@@ -65,6 +67,7 @@ extension AppToken {
         
         static let none = Scale.primitive0
         static let thin = Scale.primitive1
+        static let medium = Scale.primitive2
         
     }
     
@@ -75,6 +78,7 @@ extension AppToken {
         static let icon = Scale.primitive24
         static let touchTarget = Scale.primitive44
         static let menuButton = Scale.primitive56
+        static let field = Scale.primitive48
         static let tabBar = Scale.primitive56
         static let logoSmall = Scale.primitive120
         static let logoLarge = Scale.primitive240

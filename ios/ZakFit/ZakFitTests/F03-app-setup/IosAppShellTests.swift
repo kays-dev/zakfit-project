@@ -12,7 +12,7 @@ struct IosAppShellTests {
         
         // Arrange : préparer
         // Un token déjà enregistré
-        let store = SessionStore(keychain: InMemoryTokenStore(token: "jeton-valide"))
+        let store = SessionStore(keychain: InMemoryTokenStore(token: "jeton-valide"), service: StubAuthService())
         
         // Act : agir
         // Restaurer la session au lancement
@@ -30,7 +30,7 @@ struct IosAppShellTests {
         
         // Arrange : préparer
         // Aucun token
-        let store = SessionStore(keychain: InMemoryTokenStore())
+        let store = SessionStore(keychain: InMemoryTokenStore(), service: StubAuthService())
         
         // Act : agir
         store.restoreSession()

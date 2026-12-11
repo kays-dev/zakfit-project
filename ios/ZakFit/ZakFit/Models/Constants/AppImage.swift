@@ -20,6 +20,15 @@ enum AppImage {
         case pencil = "Icon/pencil"
         case dumbbell = "Icon/dumbbell"
         case wifiOff = "Icon/wifi-off"
+        case chevronLeft = "Icon/chevron-left"
+        case mail = "Icon/mail"
+        case lock = "Icon/lock"
+        case calendar = "Icon/calendar"
+        case ruler = "Icon/ruler"
+        case scale = "Icon/scale"
+        case target = "Icon/target"
+        case circleCheck = "Icon/circle-check"
+        case info = "Icon/info"
         
         var image: Image {
             

@@ -14,10 +14,12 @@ final class SessionStore {
     private(set) var errorMessage: String?
     
     private let keychain: any TokenStoring
+    private let service: any AuthServicing
     
-    init(keychain: any TokenStoring) {
+    init(keychain: any TokenStoring, service: any AuthServicing) {
         
         self.keychain = keychain
+        self.service = service
         
     }
     
@@ -32,6 +34,16 @@ final class SessionStore {
         
         // Le profil (F07) vérifiera le token auprès de l'API ; d'ici là, un token présent suffit
         isLoggedIn = (try? keychain.readToken()) != nil
+        
+    }
+    
+    // MARK: Inscription + connexion directe (le service garde le jeton)
+    func register(_ request: RegisterRequest) async throws {
+        
+        _ = try await service.register(request)
+        
+        errorMessage = nil
+        isLoggedIn = true
         
     }
     

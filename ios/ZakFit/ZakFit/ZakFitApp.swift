@@ -8,17 +8,21 @@ struct ZakFitApp: App {
     @State private var sessionStore: SessionStore
     
     private let apiClient: APIClient
+    private let goalService: GoalService
     
     init() {
         
         AppFont.registerFonts()
         
         let keychain = KeychainService()
-        let sessionStore = SessionStore(keychain: keychain)
-        
-        apiClient = APIClient(
+        let apiClient = APIClient(
             baseURL: APIConfig.baseURL,
             keychain: keychain
+        )
+        
+        let sessionStore = SessionStore(
+            keychain: keychain,
+            service: AuthService(apiClient: apiClient, keychain: keychain)
         )
         
         // Un 401 de l'API, sur n'importe quel écran, ramène à la connexion
@@ -28,6 +32,8 @@ struct ZakFitApp: App {
             
         }
         
+        self.apiClient = apiClient
+        goalService = GoalService(apiClient: apiClient)
         _sessionStore = State(initialValue: sessionStore)
         
     }
@@ -48,7 +54,7 @@ struct ZakFitApp: App {
                     
                 } else {
                     
-                    LogInScreen(errorMessage: sessionStore.errorMessage)
+                    LogInScreen(errorMessage: sessionStore.errorMessage, goalService: goalService)
                     
                 }
                 

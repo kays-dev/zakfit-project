@@ -13,6 +13,11 @@ func routes(_ app: Application) throws {
     // ROUTES COMMUNES À TOUS LES CLIENTS
     let main = app.grouped("main")
     
+    // Routes publiques : inscription (F04) et estimation de l'objectif calorique de l'onboarding
+    try main.register(collection: AuthController())
+    
+    try main.register(collection: GoalController())
+    
     // Routes protégées : jeton JWT exigé (401 sans jeton, jeton invalide ou expiré)
     let protectedMain = main.grouped(JWTMiddleware())
     

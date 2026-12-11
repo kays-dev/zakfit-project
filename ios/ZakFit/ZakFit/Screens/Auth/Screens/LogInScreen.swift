@@ -66,19 +66,24 @@ struct LogInScreen: View {
                 .frame(maxWidth: .infinity)
                 
             }
-            .padding(Styles.padding)
+            // Titre sur la ligne des boutons des autres écrans : pas de marge en haut (maquettes)
+            .padding([.horizontal, .bottom], Styles.padding)
             
         }
         .scrollDismissesKeyboard(.interactively)
-        // Logo en bas de la page (maquettes du 10/12)
+        // Logo en bas de la page (maquettes du 10/12) ; masqué pendant la saisie pour ne pas remonter avec le clavier
         .safeAreaInset(edge: .bottom) {
             
-            AppImage.launchLogo
-                .resizable()
-                .scaledToFit()
-                .frame(width: Styles.logoWidth)
-                .padding(.bottom, Styles.padding)
-                .accessibilityHidden(true)
+            if focusedField == nil {
+                
+                AppImage.launchLogo
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Styles.logoWidth)
+                    .padding(.bottom, Styles.padding)
+                    .accessibilityHidden(true)
+                
+            }
             
         }
         .background { Styles.background.ignoresSafeArea() }

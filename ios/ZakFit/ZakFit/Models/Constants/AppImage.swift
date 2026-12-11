@@ -29,6 +29,7 @@ enum AppImage {
         case target = "Icon/target"
         case circleCheck = "Icon/circle-check"
         case info = "Icon/info"
+        case circleExclamationPoint = "Icon/circle-exclamation-point"
         
         var image: Image {
             

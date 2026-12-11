@@ -47,6 +47,16 @@ final class SessionStore {
         
     }
     
+    // MARK: Connexion (le service garde le jeton)
+    func login(email: String, password: String) async throws {
+        
+        _ = try await service.login(email: email, password: password)
+        
+        errorMessage = nil
+        isLoggedIn = true
+        
+    }
+    
     // MARK: Session refusée par l'API (401) : le token est déjà effacé par APIClient
     func expireSession() {
         

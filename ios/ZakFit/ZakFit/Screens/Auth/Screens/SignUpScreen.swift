@@ -4,10 +4,16 @@ import SwiftUI
 
 struct SignUpScreen: View {
     
-    @State var viewModel: SignUpViewModel
+    @State private var viewModel: SignUpViewModel
     
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focusedField: SignUpViewModel.Field?
+    
+    init(sessionStore: SessionStore, goalService: any GoalServicing) {
+        
+        _viewModel = State(initialValue: SignUpViewModel(sessionStore: sessionStore, goalService: goalService))
+        
+    }
     
     var body: some View {
         
@@ -131,6 +137,6 @@ fileprivate struct Styles {
 
 #Preview {
     
-    SignUpScreen(viewModel: SignUpViewModel(sessionStore: SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()), goalService: PreviewGoalService()))
+    SignUpScreen(sessionStore: SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()), goalService: PreviewGoalService())
     
 }

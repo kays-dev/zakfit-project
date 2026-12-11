@@ -7,6 +7,9 @@ nonisolated final class StubURLProtocol: URLProtocol {
     // Réponse préparée : un statut HTTP, ou une erreur réseau
     nonisolated(unsafe) static var result: Result<Int, any Error> = .success(200)
     
+    // Corps de la réponse préparée
+    nonisolated(unsafe) static var body = Data("{}".utf8)
+    
     // Dernière requête reçue, pour vérifier ses en-têtes
     nonisolated(unsafe) static var lastRequest: URLRequest?
     
@@ -34,7 +37,7 @@ nonisolated final class StubURLProtocol: URLProtocol {
             
             let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: Data("{}".utf8))
+            client?.urlProtocol(self, didLoad: StubURLProtocol.body)
             client?.urlProtocolDidFinishLoading(self)
             
         case .failure(let error):

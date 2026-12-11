@@ -10,4 +10,10 @@ struct PreviewAuthService: AuthServicing {
         
     }
     
+    func login(email: String, password: String) async throws -> UserResponse {
+        
+        UserResponse(id: UUID(), firstName: "Kayla", lastName: "Stanford", email: email)
+        
+    }
+    
 }

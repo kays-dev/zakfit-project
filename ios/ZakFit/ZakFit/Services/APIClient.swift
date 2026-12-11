@@ -28,7 +28,9 @@ final class APIClient {
     }
     
     // MARK: -- Fonction perform() -- Envoie la requête, vérifie le statut HTTP, renvoie les données brutes
-    func perform(path: String, method: HTTPMethod = .get, query: [String: String?] = [:], body: (any Encodable)? = nil) async throws -> Data {
+    // isAuthenticated = false pour les routes publiques (inscription, connexion, estimation) : pas de token envoyé,
+    // et un 401 garde le message de l'API ; sinon tout 401 veut dire session expirée
+    func perform(path: String, method: HTTPMethod = .get, query: [String: String?] = [:], body: (any Encodable)? = nil, isAuthenticated: Bool = true) async throws -> Data {
         
         // Vérifie la route de base sans query params (ex: http://127.0.0.1:8080/main/meals) et la transforme en URL
         guard var components = URLComponents(url: baseURL.appending(path: path), resolvingAgainstBaseURL: false) else {
@@ -67,8 +69,8 @@ final class APIClient {
         urlRequest.httpMethod = method.value
         urlRequest.setValue("application/json", forHTTPHeaderField: "Accept")
         
-        // Ajoute le token s'il existe
-        if let token = try? keychain.readToken() {
+        // Ajoute le token s'il existe (routes protégées seulement)
+        if isAuthenticated, let token = try? keychain.readToken() {
             
             urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             
@@ -103,8 +105,8 @@ final class APIClient {
             
         }
         
-        // Token refusé (absent, expiré ou falsifié) : on l'oublie et on revient à la connexion
-        if http.statusCode == 401 {
+        // Route protégée refusée (token absent, expiré ou falsifié) : on l'oublie et on revient à la connexion
+        if http.statusCode == 401, isAuthenticated {
             
             try? keychain.deleteToken()
             onUnauthorized?()
@@ -113,10 +115,10 @@ final class APIClient {
             
         }
         
-        // Vérifie que le statut de la réponse ne soit pas en « échec » ; 400 et 409 gardent le message de l'API (prévu en français)
+        // Vérifie que le statut de la réponse ne soit pas en « échec » ; 400, 401 et 409 gardent le message de l'API (prévu en français)
         guard (200..<300).contains(http.statusCode) else {
             
-            if [400, 409].contains(http.statusCode), let error = try? decoder.decode(ErrorResponse.self, from: data) {
+            if [400, 401, 409].contains(http.statusCode), let error = try? decoder.decode(ErrorResponse.self, from: data) {
                 
                 throw APIError.rejected(http.statusCode, error.reason)
                 
@@ -131,9 +133,9 @@ final class APIClient {
     }
     
     // MARK: -- Fonction request() -- Envoie la requête et décode la réponse JSON dans le type attendu
-    func request<T: Decodable>(path: String, method: HTTPMethod = .get, query: [String: String?] = [:], body: (any Encodable)? = nil) async throws -> T {
+    func request<T: Decodable>(path: String, method: HTTPMethod = .get, query: [String: String?] = [:], body: (any Encodable)? = nil, isAuthenticated: Bool = true) async throws -> T {
         
-        let data = try await perform(path: path, method: method, query: query, body: body)
+        let data = try await perform(path: path, method: method, query: query, body: body, isAuthenticated: isAuthenticated)
         
         do {
             

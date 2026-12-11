@@ -1,4 +1,4 @@
-// Profil de l'utilisateur connecté (F07) : toujours celui du jeton, jamais celui d'un autre.
+// Profil de l'utilisateur connecté (F07) et suppression du compte (F09) : toujours celui du jeton, jamais celui d'un autre.
 
 import Fluent
 import Vapor
@@ -9,6 +9,9 @@ struct UserController: RouteCollection {
         
         // ROUTES PROTÉGÉES DU PROFIL (/main/me)
         let me = routes.grouped("me")
+        
+        //DELETE /main/me
+        me.delete(use: delete)
         
         //GET /main/me
         me.get(use: show)
@@ -155,6 +158,34 @@ extension UserController {
         weighIn.weighedAt = Date()
         
         try await weighIn.save(on: db)
+        
+    }
+    
+}
+
+extension UserController {
+    
+    //MARK: F09(supprimer son compte) methods
+    
+    //Supprimer le compte et toutes ses données, en transaction : les repas d'abord, puis le compte (le reste suit en cascade)
+    @Sendable
+    func delete(req: Request) async throws -> HTTPStatus {
+        
+        let user = try await fetchUser(req)
+        let userID = try user.requireID()
+        
+        try await req.db.transaction { db in
+            
+            // Les lignes de repas peuvent viser les aliments personnalisés du compte : les repas partent en premier
+            try await Meal.query(on: db)
+                .filter(\.$user.$id == userID)
+                .delete()
+            
+            try await user.delete(on: db)
+            
+        }
+        
+        return .noContent
         
     }
     

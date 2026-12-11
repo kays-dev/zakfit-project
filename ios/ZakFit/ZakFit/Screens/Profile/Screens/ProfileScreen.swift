@@ -9,6 +9,7 @@ struct ProfileScreen: View {
     @State private var viewModel: ProfileViewModel
     @State private var isAccountPresented = false
     @State private var isLogOutAlertPresented = false
+    @State private var isDeleteAlertPresented = false
     @State private var isGoalsPresented = false
     
     private let profileService: any ProfileServicing
@@ -172,6 +173,20 @@ struct ProfileScreen: View {
                         
                     }
                     
+                    // Suppression du compte : confirmée par une alerte native (règle 2 du design system)
+                    if let message = viewModel.deleteErrorMessage {
+                        
+                        ErrorBanner(title: "Compte non supprimé", message: message)
+                        
+                    }
+                    
+                    AppButton(title: "Supprimer mon compte", style: .dangerText, isLoading: viewModel.isDeleting) {
+                        
+                        isDeleteAlertPresented = true
+                        
+                    }
+                    .disabled(viewModel.isDeleting)
+                    
                 }
                 
             }
@@ -189,6 +204,21 @@ struct ProfileScreen: View {
         } message: {
             
             Text("Tu devras te reconnecter pour retrouver tes données.")
+            
+        }
+        .alert("Supprimer ton compte ?", isPresented: $isDeleteAlertPresented) {
+            
+            Button("Supprimer", role: .destructive) {
+                
+                Task { await viewModel.deleteAccount(using: sessionStore) }
+                
+            }
+            
+            Button("Annuler", role: .cancel) { }
+            
+        } message: {
+            
+            Text("Tes repas, activités, objectifs, pesées et aliments personnalisés seront supprimés. Cette action est définitive.")
             
         }
         .onChange(of: viewModel.confirmationMessage) { _, message in

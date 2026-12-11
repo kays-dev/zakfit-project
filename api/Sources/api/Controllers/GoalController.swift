@@ -98,7 +98,6 @@ extension GoalController {
         }
         
         let dailyCalories = try await calories(for: dto, user: user, on: req.db)
-        let previous = try await goal(of: userID, before: dto.startDay, on: req.db)
         
         // Un objectif par jour de début : celui du jour est remplacé
         let goal = try await Goal.query(on: req.db)
@@ -116,8 +115,8 @@ extension GoalController {
         goal.weeklySessions = dto.weeklySessions
         goal.weeklyBurnedCalories = dto.weeklyBurnedCalories
         goal.weeklyActiveMinutes = dto.weeklyActiveMinutes
-        // Poids visé non envoyé : on garde celui de l'objectif en cours
-        goal.targetWeightKg = dto.targetWeightKg ?? goal.targetWeightKg ?? previous?.targetWeightKg
+        // Poids visé effacé ou non envoyé : pas de poids visé (décision du 11/12)
+        goal.targetWeightKg = dto.targetWeightKg
         goal.targetDate = dto.targetDate.map(GoalDay.startOfDay)
         
         try await goal.save(on: req.db)
@@ -174,17 +173,6 @@ extension GoalController {
             )
             
         }
-        
-    }
-    
-    //Objectif en cours avant un jour donné (pour reprendre le poids visé)
-    private func goal(of userID: UUID, before day: Date, on db: any Database) async throws -> Goal? {
-        
-        try await Goal.query(on: db)
-            .filter(\.$user.$id == userID)
-            .filter(\.$startDate < day)
-            .sort(\.$startDate, .descending)
-            .first()
         
     }
     

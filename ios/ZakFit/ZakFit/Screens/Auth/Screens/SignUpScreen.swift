@@ -43,7 +43,7 @@ extension SignUpScreen {
     // MARK: - Formulaire « Crée ton compte »
     private var accountForm: some View {
         
-        ScrollView {
+        ScrollView(.vertical, showsIndicators: false) {
             
             VStack(alignment: .leading, spacing: Styles.spacing) {
                 
@@ -73,6 +73,10 @@ extension SignUpScreen {
                     
                 }
                 .disabled(!viewModel.canContinue)
+                
+                // Plus d'espace avant le bouton qu'entre les champs (maquettes : 32)
+                
+                .padding(.top, Styles.buttonTopPadding)
                 
                 HStack(spacing: Styles.linkSpacing) {
                     
@@ -122,6 +126,7 @@ extension SignUpScreen {
 fileprivate struct Styles {
     
     static let spacing = AppToken.Spacing.l
+    static let buttonTopPadding = AppToken.Spacing.l
     static let padding = AppToken.Spacing.xl3
     static let linkSpacing = AppToken.Spacing.xs3
     static let logoTopPadding = AppToken.Spacing.xl5

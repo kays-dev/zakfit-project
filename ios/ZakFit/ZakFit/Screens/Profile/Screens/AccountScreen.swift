@@ -21,7 +21,7 @@ struct AccountScreen: View {
         
         NavigationStack {
             
-            ScrollView {
+            ScrollView(.vertical, showsIndicators: false) {
                 
                 VStack(alignment: .leading, spacing: Styles.sectionSpacing) {
                     
@@ -111,10 +111,6 @@ extension AccountScreen {
                 FormField(label: "Confirmation", icon: .lock, placeholder: "Retape le nouveau mot de passe", text: $viewModel.confirmation, isSecure: true, contentType: .newPassword, isValid: viewModel.isValid(.confirmation), error: viewModel.error(for: .confirmation))
                     .focused($focusedField, equals: .confirmation)
                 
-                Text("8 caractères minimum. Ta session reste ouverte après le changement.")
-                    .zakfitFont(Styles.noteFont)
-                    .foregroundStyle(Styles.noteColor)
-                
                 // Erreur ou confirmation juste avant le bouton
                 if let message = viewModel.errorMessage {
                     
@@ -138,6 +134,8 @@ extension AccountScreen {
                     
                 }
                 .disabled(!viewModel.canSubmit)
+                // Plus d'espace avant le bouton qu'entre les champs (maquettes : 32)
+                .padding(.top, Styles.buttonTopPadding)
                 
             }
             
@@ -162,9 +160,9 @@ extension AccountScreen {
 fileprivate struct Styles {
     
     static let sectionSpacing = AppToken.Spacing.xl5
+    static let buttonTopPadding = AppToken.Spacing.l
     static let titleSpacing = AppToken.Spacing.s
     static let noteFont = AppFont.Text.footnote
-    static let noteColor = AppColor.Text.secondary
     static let confirmationColor = AppColor.Status.successText
     static let fieldSpacing = AppToken.Spacing.l
     static let padding = AppToken.Spacing.xl3

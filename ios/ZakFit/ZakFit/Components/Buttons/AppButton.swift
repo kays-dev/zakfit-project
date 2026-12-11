@@ -1,4 +1,4 @@
-// Bouton pleine largeur (composant « Button » du design system) : bouton natif « prominent », un style par variante Figma.
+// Bouton pleine largeur (composant « Button » du design system) : bouton natif en verre (Liquid Glass), un style par variante Figma.
 
 import SwiftUI
 
@@ -18,6 +18,26 @@ struct AppButton: View {
     let action: () -> Void
     
     var body: some View {
+        
+        // Principal : verre teinté orange ; secondaire : verre
+        switch style {
+            
+        case .primary :
+            button
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
+                .tint(background)
+            
+        case .secondary :
+            button
+                .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
+            
+        }
+        
+    }
+    
+    private var button: some View {
         
         Button(action: action) {
             
@@ -40,9 +60,6 @@ struct AppButton: View {
             .frame(maxWidth: .infinity, minHeight: Styles.height)
             
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(background)
         
     }
     

@@ -20,7 +20,7 @@ struct LogInScreen: View {
     
     var body: some View {
         
-        ScrollView {
+        ScrollView(.vertical, showsIndicators: false) {
             
             VStack(alignment: .leading, spacing: Styles.spacing) {
                 
@@ -52,6 +52,10 @@ struct LogInScreen: View {
                     
                 }
                 .disabled(!viewModel.canSubmit)
+                
+                // Plus d'espace avant le bouton qu'entre les champs (maquettes : 32)
+                
+                .padding(.top, Styles.buttonTopPadding)
                 
                 HStack(spacing: Styles.linkSpacing) {
                     
@@ -107,6 +111,7 @@ struct LogInScreen: View {
 fileprivate struct Styles {
     
     static let spacing = AppToken.Spacing.l
+    static let buttonTopPadding = AppToken.Spacing.l
     static let padding = AppToken.Spacing.xl3
     static let linkSpacing = AppToken.Spacing.xs3
     static let linkFont = AppFont.Text.footnote

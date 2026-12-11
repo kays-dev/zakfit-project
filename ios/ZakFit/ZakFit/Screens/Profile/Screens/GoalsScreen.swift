@@ -89,7 +89,7 @@ struct GoalsScreen: View {
     // Formulaire, une fois l'objectif chargé
     private var content: some View {
         
-        ScrollView {
+        ScrollView(.vertical, showsIndicators: false) {
             
             VStack(alignment: .leading, spacing: Styles.sectionSpacing) {
                 
@@ -105,17 +105,20 @@ struct GoalsScreen: View {
                 // CALORIES PAR JOUR
                 section("Calories par jour") {
                     
-                    // Choix natif Automatique / Manuel
-                    Picker("Mode calorique", selection: $viewModel.calorieMode) {
+                    // Choix Automatique / Manuel : les puces des maquettes
+                    HStack(spacing: Styles.chipSpacing) {
                         
                         ForEach(CalorieMode.allCases) { mode in
                             
-                            Text(mode.title).tag(mode)
+                            Chip(title: mode.title, isSelected: viewModel.calorieMode == mode) {
+                                
+                                viewModel.calorieMode = mode
+                                
+                            }
                             
                         }
                         
                     }
-                    .pickerStyle(.segmented)
                     
                     field(.calories, label: "Objectif calorique", icon: .flame, text: $viewModel.caloriesText, unit: "kcal")
                         .disabled(!viewModel.isCaloriesEditable)
@@ -240,6 +243,7 @@ fileprivate struct Styles {
     static let titleSpacing = AppToken.Spacing.s
     static let fieldSpacing = AppToken.Spacing.l
     static let buttonSpacing = AppToken.Spacing.s
+    static let chipSpacing = AppToken.Spacing.xs2
     static let padding = AppToken.Spacing.xl3
     // 32 visibles sous la ligne du titre (maquettes) : la barre native compte déjà une dizaine de points
     static let topPadding = AppToken.Spacing.xl4

@@ -90,7 +90,7 @@ struct ProfileScreen: View {
     // Formulaire du profil, une fois chargé
     private var content: some View {
         
-        ScrollView {
+        ScrollView(.vertical, showsIndicators: false) {
             
             VStack(alignment: .leading, spacing: Styles.sectionSpacing) {
                 
@@ -178,6 +178,8 @@ struct ProfileScreen: View {
             .padding(.bottom, Styles.sectionSpacing)
             
         }
+        // Alertes : « Annuler » dans la couleur de base (pas l'orange de l'app), l'action destructive en rouge
+        .tint(Styles.alertTint)
         .alert("Se déconnecter ?", isPresented: $isLogOutAlertPresented) {
             
             Button("Annuler", role: .cancel) { }
@@ -290,6 +292,7 @@ fileprivate struct Styles {
     static let background = AppColor.Background.base
     // Boutons de la barre du haut : couleur de base, jamais l'orange de l'app
     static let toolbarButtonColor = AppColor.Text.primary
+    static let alertTint = AppColor.Text.primary
     static let labelFont = AppFont.Text.subhead
     static let labelColor = AppColor.Text.secondary
     static let valueFont = AppFont.Text.body

@@ -102,7 +102,7 @@ extension AccountScreen {
             
             VStack(alignment: .leading, spacing: Styles.fieldSpacing) {
                 
-                FormField(label: "Mot de passe actuel", icon: .lock, placeholder: "Ton mot de passe actuel", text: $viewModel.currentPassword, isSecure: true, contentType: .password, isValid: viewModel.isValid(.current), error: viewModel.error(for: .current))
+                FormField(label: "Mot de passe actuel", icon: .lock, placeholder: "Ton mot de passe actuel", text: $viewModel.currentPassword, isSecure: true, contentType: .password, error: viewModel.error(for: .current))
                     .focused($focusedField, equals: .current)
                 
                 FormField(label: "Nouveau mot de passe", icon: .lock, placeholder: "8 caractères au minimum", text: $viewModel.newPassword, isSecure: true, contentType: .newPassword, isValid: viewModel.isValid(.new), error: viewModel.error(for: .new))
@@ -116,7 +116,7 @@ extension AccountScreen {
                     .foregroundStyle(Styles.noteColor)
                 
                 // Erreur ou confirmation juste avant le bouton
-                if let message = viewModel.failureMessage {
+                if let message = viewModel.errorMessage {
                     
                     ErrorBanner(title: "Mot de passe inchangé", message: message)
                     

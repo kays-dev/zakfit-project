@@ -17,13 +17,14 @@ final class PasswordViewModel {
     // MARK: - État
     private(set) var touchedFields: Set<Field> = []
     private(set) var isLoading = false
-    private(set) var failureMessage: String?
+    private(set) var errorMessage: String?
     private(set) var confirmationMessage: String?
     
     // MARK: - Données
-    var currentPassword = ""
-    var newPassword = ""
-    var confirmation = ""
+    // Une nouvelle saisie efface la confirmation précédente
+    var currentPassword = "" { didSet { clearConfirmation(oldValue, currentPassword) } }
+    var newPassword = "" { didSet { clearConfirmation(oldValue, newPassword) } }
+    var confirmation = "" { didSet { clearConfirmation(oldValue, confirmation) } }
     
     private let service: any ProfileServicing
     
@@ -71,7 +72,7 @@ final class PasswordViewModel {
         guard canSubmit else { return }
         
         isLoading = true
-        failureMessage = nil
+        errorMessage = nil
         confirmationMessage = nil
         
         defer { isLoading = false }
@@ -84,12 +85,12 @@ final class PasswordViewModel {
             
         } catch let error as APIError {
             
-            failureMessage = error.message
+            errorMessage = error.message
             clearFields()
             
         } catch {
             
-            failureMessage = APIError.invalidResponse.message
+            errorMessage = APIError.invalidResponse.message
             clearFields()
             
         }
@@ -109,9 +110,18 @@ extension PasswordViewModel {
             
         case .current : return currentPassword.isEmpty ? "Indique ton mot de passe actuel." : nil
         case .new : return newPassword.count >= 8 ? nil : "8 caractères au minimum."
-        case .confirmation : return !confirmation.isEmpty && confirmation == newPassword ? nil : "Les deux mots de passe ne correspondent pas."
+        case .confirmation :
+            if confirmation.isEmpty { return "Confirme ton mot de passe." }
+            return confirmation == newPassword ? nil : "Les deux mots de passe sont différents."
             
         }
+        
+    }
+    
+    // Saisie de l'utilisateur (pas le vidage des champs) : la confirmation disparaît
+    private func clearConfirmation(_ oldValue: String, _ newValue: String) {
+        
+        if !newValue.isEmpty, newValue != oldValue { confirmationMessage = nil }
         
     }
     

@@ -24,7 +24,7 @@ extension NetworkTests {
             
             // Assert : vérifier
             #expect(viewModel.error(for: .new) == "8 caractères au minimum.")
-            #expect(viewModel.error(for: .confirmation) == "Les deux mots de passe ne correspondent pas.")
+            #expect(viewModel.error(for: .confirmation) == "Les deux mots de passe sont différents.")
             #expect(!viewModel.canSubmit)
             
         }
@@ -60,9 +60,10 @@ extension NetworkTests {
             await viewModel.submit()
             
             // Assert : vérifier
-            #expect(viewModel.failureMessage == "Mot de passe actuel incorrect.")
+            #expect(viewModel.errorMessage == "Mot de passe actuel incorrect.")
             #expect(viewModel.confirmationMessage == nil)
-            #expect(viewModel.currentPassword.isEmpty && viewModel.newPassword.isEmpty)
+            #expect(viewModel.currentPassword.isEmpty && viewModel.newPassword.isEmpty && viewModel.confirmation.isEmpty)
+            #expect(viewModel.error(for: .current) == nil)
             
         }
         

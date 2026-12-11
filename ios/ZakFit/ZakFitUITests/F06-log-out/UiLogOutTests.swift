@@ -1,4 +1,4 @@
-// Test d'interface de la story ios-log-out (F06) : « Se déconnecter » dans le Profil ramène à la connexion, et l'app relancée y reste.
+// Test d'interface de la story ios-log-out (F06) : « Se déconnecter » demande confirmation, ramène à la connexion, et l'app relancée y reste.
 
 import XCTest
 
@@ -25,7 +25,18 @@ final class UiLogOutTests: XCTestCase {
         // Faire défiler jusqu'au bouton puis se déconnecter
         for _ in 0..<5 where !logOut.isHittable { app.swipeUp() }
         XCTAssertTrue(logOut.isHittable)
+        
+        // « Annuler » dans l'alerte : toujours connecté, sur le Profil
         logOut.tap()
+        let alert = app.alerts["Se déconnecter ?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Annuler"].tap()
+        XCTAssertTrue(app.staticTexts["Kayla Stanford"].waitForExistence(timeout: 5))
+        
+        // Confirmer dans l'alerte
+        logOut.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Se déconnecter"].tap()
         
         // Assert : vérifier
         // Écran de connexion, plus de Profil ni de prénom affiché

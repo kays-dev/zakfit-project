@@ -8,6 +8,7 @@ struct ProfileScreen: View {
     @Environment(SessionStore.self) private var sessionStore
     @State private var viewModel: ProfileViewModel
     @State private var isAccountPresented = false
+    @State private var isLogOutAlertPresented = false
     
     init(profileService: any ProfileServicing) {
         
@@ -41,6 +42,7 @@ struct ProfileScreen: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background { Styles.background.ignoresSafeArea() }
+            .screenTitle("Profil")
             .toolbar {
                 
                 // Bouton de fermeture natif (croix système, verre d'iOS 26)
@@ -75,8 +77,6 @@ struct ProfileScreen: View {
         ScrollView {
             
             VStack(alignment: .leading, spacing: Styles.sectionSpacing) {
-                
-                ScreenTitle(title: "Profil")
                 
                 // IDENTITÉ
                 section("Identité") {
@@ -140,17 +140,30 @@ struct ProfileScreen: View {
                     }
                     .disabled(!viewModel.canSave)
                     
-                    // Déconnexion : le jeton est effacé, aucune requête ; l'app revient à la connexion
+                    // Déconnexion : confirmée par une alerte native, puis le jeton est effacé (aucune requête)
                     AppButton(title: "Se déconnecter", style: .secondary) {
                         
-                        sessionStore.logout()
+                        isLogOutAlertPresented = true
                         
                     }
                     
                 }
                 
             }
-            .padding(Styles.padding)
+            .padding(.horizontal, Styles.padding)
+            .padding(.top, Styles.topPadding)
+            .padding(.bottom, Styles.sectionSpacing)
+            
+        }
+        .alert("Se déconnecter ?", isPresented: $isLogOutAlertPresented) {
+            
+            Button("Annuler", role: .cancel) { }
+            
+            Button("Se déconnecter", role: .destructive) { sessionStore.logout() }
+            
+        } message: {
+            
+            Text("Tu devras te reconnecter pour retrouver tes données.")
             
         }
         .onChange(of: viewModel.confirmationMessage) { _, message in
@@ -245,6 +258,8 @@ fileprivate struct Styles {
     // Échelle des écrans (ADR-0012) : 32 entre sections, 12 du titre de section au contenu, 16 entre champs
     static let sectionSpacing = AppToken.Spacing.xl5
     static let titleSpacing = AppToken.Spacing.s
+    // 32 visibles sous la ligne du titre (maquettes) : la barre native compte déjà une dizaine de points
+    static let topPadding = AppToken.Spacing.xl4
     static let fieldSpacing = AppToken.Spacing.l
     static let buttonSpacing = AppToken.Spacing.s
     static let labelSpacing = AppToken.Spacing.xs2

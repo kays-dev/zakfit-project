@@ -21,6 +21,10 @@ servers:
 tags:
   - name: Socle
     description: Santé de l'API et documentation
+  - name: Compte
+    description: Inscription et connexion (routes publiques)
+  - name: Objectifs
+    description: Objectif calorique
 paths:
   /health:
     get:
@@ -36,6 +40,71 @@ paths:
                 $ref: '#/components/schemas/HealthResponse'
         '503':
           description: Base de données indisponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /main/auth/register:
+    post:
+      tags: [Compte]
+      summary: Créer un compte (avec la première pesée et le premier objectif automatique)
+      description: |
+        Crée le compte, la première pesée (poids saisi) et le premier objectif en mode automatique
+        (Mifflin-St Jeor, genre non précisé), en une seule transaction : tout ou rien.
+        L'e-mail est enregistré en minuscules. Le mot de passe est haché en bcrypt et n'est jamais renvoyé.
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Compte créé ; l'utilisateur est connecté
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Champ manquant, mal formé ou hors bornes ; le message nomme chaque champ à corriger (séparés par des virgules)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Mot de passe de 8 caractères au minimum
+        '409':
+          description: E-mail déjà utilisé (quelle que soit sa casse)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Cet e-mail est déjà utilisé.
+  /main/goals/estimate:
+    post:
+      tags: [Objectifs]
+      summary: Estimer l'objectif calorique de départ (rien n'est enregistré)
+      description: Même calcul que l'inscription ; sert à l'étape 5 de l'onboarding.
+      operationId: estimateGoal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstimateGoalRequest'
+      responses:
+        '200':
+          description: Calories du jour estimées, arrondies à 10 kcal, entre 800 et 6000
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalEstimateResponse'
+        '400':
+          description: Champ manquant ou hors bornes ; le message nomme le champ
           content:
             application/json:
               schema:
@@ -58,6 +127,57 @@ components:
             error: true
             reason: Session expirée ou invalide. Reconnecte-toi.
   schemas:
+    RegisterRequest:
+      type: object
+      required: [firstName, lastName, email, password, birthDate, heightCm, weightKg, activityLevel, dietaryRestriction, healthGoal]
+      properties:
+        firstName: { type: string, maxLength: 50, example: Kayla }
+        lastName: { type: string, maxLength: 50, example: Stanford }
+        email: { type: string, format: email, maxLength: 255, example: kayla@zakfit.app }
+        password: { type: string, minLength: 8, example: MotDePasse2026 }
+        birthDate: { type: string, format: date-time, description: Âge entre 15 et 100 ans, example: '1995-04-12T00:00:00Z' }
+        heightCm: { type: integer, minimum: 100, maximum: 250, example: 168 }
+        weightKg: { type: number, minimum: 30, maximum: 300, example: 70 }
+        activityLevel: { type: string, enum: [sedentary, light, moderate, active, very_active] }
+        dietaryRestriction: { type: string, enum: [no_restriction, vegetarian, vegan, pescatarian, gluten_free, lactose_free] }
+        healthGoal: { type: string, enum: [lose, maintain, gain] }
+        targetWeightKg: { type: number, minimum: 30, maximum: 300, nullable: true, example: 62 }
+    EstimateGoalRequest:
+      type: object
+      required: [birthDate, heightCm, weightKg, activityLevel, healthGoal]
+      properties:
+        birthDate: { type: string, format: date-time, example: '1995-04-12T00:00:00Z' }
+        heightCm: { type: integer, minimum: 100, maximum: 250, example: 168 }
+        weightKg: { type: number, minimum: 30, maximum: 300, example: 70 }
+        activityLevel: { type: string, enum: [sedentary, light, moderate, active, very_active] }
+        healthGoal: { type: string, enum: [lose, maintain, gain] }
+    GoalEstimateResponse:
+      type: object
+      required: [dailyCalories]
+      properties:
+        dailyCalories: { type: integer, example: 2010 }
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token: { type: string, description: Jeton JWT valable 30 jours }
+        user:
+          $ref: '#/components/schemas/UserResponse'
+    UserResponse:
+      type: object
+      required: [id, firstName, lastName, email, gender, dietaryRestriction]
+      properties:
+        id: { type: string, format: uuid }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        birthDate: { type: string, format: date-time, nullable: true }
+        gender: { type: string, enum: [female, male, unspecified] }
+        heightCm: { type: integer, nullable: true }
+        activityLevel: { type: string, enum: [sedentary, light, moderate, active, very_active], nullable: true }
+        healthGoal: { type: string, enum: [lose, maintain, gain], nullable: true }
+        dietaryRestriction: { type: string, enum: [no_restriction, vegetarian, vegan, pescatarian, gluten_free, lactose_free] }
+        nutritionPlan: { type: string, enum: [high_protein, low_carb, keto, low_fat, mediterranean, paleo], nullable: true }
     HealthResponse:
       type: object
       required: [status]

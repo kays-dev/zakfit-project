@@ -2,6 +2,10 @@
 
 App iPhone de suivi nutritionnel et sportif : repas, activités et objectifs centralisés sur un serveur, avec des graphiques et une authentification JWT.
 
+[![Teaser de ZakFit : inscription, objectifs, recherche d'aliment, ajout d'une séance](docs/assets/teaser.gif)](https://youtu.be/AuURyPqe2uM)
+
+Démo complète en vidéo : https://youtu.be/AuURyPqe2uM (chapitres dans [`docs/demo.md`](docs/demo.md)).
+
 ECF du titre CDA (Advanced Apple Foundation Program, Simplon), projet individuel.
 Durée : 3 semaines · rendu le **11/12/2026**.
 

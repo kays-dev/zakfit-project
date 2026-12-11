@@ -67,7 +67,7 @@ extension SignUpScreen {
                     
                 }
                 
-                PrimaryButton(title: viewModel.primaryButtonTitle) {
+                AppButton(title: viewModel.primaryButtonTitle) {
                     
                     Task { await viewModel.next() }
                     

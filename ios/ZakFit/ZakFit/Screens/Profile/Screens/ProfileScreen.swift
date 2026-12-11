@@ -133,7 +133,7 @@ struct ProfileScreen: View {
                         
                     }
                     
-                    PrimaryButton(title: "Enregistrer", isLoading: viewModel.isSaving) {
+                    AppButton(title: "Enregistrer", isLoading: viewModel.isSaving) {
                         
                         Task { await viewModel.save() }
                         
@@ -141,7 +141,7 @@ struct ProfileScreen: View {
                     .disabled(!viewModel.canSave)
                     
                     // Déconnexion : le jeton est effacé, aucune requête ; l'app revient à la connexion
-                    SecondaryButton(title: "Se déconnecter") {
+                    AppButton(title: "Se déconnecter", style: .secondary) {
                         
                         sessionStore.logout()
                         

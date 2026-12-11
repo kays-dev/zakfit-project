@@ -17,6 +17,9 @@ struct FormField: View {
     
     @ScaledMetric(relativeTo: .body) private var iconSize = AppToken.Size.iconSmall
     
+    // Désactivé (lecture seule) : champ estompé et sans bordure, comme l'état « Désactivé » de Figma
+    @Environment(\.isEnabled) private var isEnabled
+    
     var body: some View {
         
         VStack(alignment: .leading, spacing: Styles.spacing) {
@@ -79,7 +82,8 @@ struct FormField: View {
             .padding(.horizontal, Styles.horizontalPadding)
             .frame(minHeight: Styles.height)
             .background(Styles.fill, in: RoundedRectangle(cornerRadius: Styles.radius))
-            .overlay(RoundedRectangle(cornerRadius: Styles.radius).stroke(Styles.border, lineWidth: AppToken.Border.thin))
+            .overlay(RoundedRectangle(cornerRadius: Styles.radius).stroke(isEnabled ? Styles.border : .clear, lineWidth: AppToken.Border.thin))
+            .opacity(isEnabled ? 1 : Styles.disabledOpacity)
             
             if let error {
                 
@@ -113,6 +117,7 @@ fileprivate struct Styles {
     static let border = AppColor.Border.field
     static let errorFont = AppFont.Text.footnote
     static let errorColor = AppColor.Status.dangerText
+    static let disabledOpacity = AppToken.Opacity.disabled
     
 }
 
@@ -122,6 +127,8 @@ fileprivate struct Styles {
         
         FormField(label: "Prénom", icon: .user, placeholder: "Ton prénom", text: .constant("Kayla"), isValid: true)
         FormField(label: "E-mail", icon: .mail, placeholder: "nom@exemple.fr", text: .constant("kayla@"), keyboard: .emailAddress, error: "Indique une adresse e-mail valide.")
+        FormField(label: "E-mail", icon: .mail, placeholder: "nom@exemple.fr", text: .constant("kayla@zakfit.app"))
+            .disabled(true)
         
     }
     .padding()

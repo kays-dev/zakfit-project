@@ -1,4 +1,4 @@
-// Toast : courte confirmation en haut de l'écran, qui se ferme seule (règle 1 du design system : 4 s).
+// Toast : courte confirmation au-dessus de la barre d'onglets, qui se ferme seule (règle 1 du design system : 4 s).
 
 import SwiftUI
 

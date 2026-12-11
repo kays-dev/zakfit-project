@@ -54,7 +54,7 @@ extension DatabaseTests {
             }
         }
 
-        @Test("Des calories vides donnent une séance sans calories ; renseignées, 0 et 5000 kcal sont acceptées")
+        @Test("Des calories vides donnent une séance sans calories ; 0 et 5000 kcal, 1 et 1440 min sont acceptées")
         func testCaloriesAreOptional() async throws {
             try await withTestApp { app in
 
@@ -63,13 +63,13 @@ extension DatabaseTests {
                 let type = try await createType("yoga", on: app.db)
                 let token = try makeToken(for: try user.requireID())
 
-                for calories in [nil, 0, 5000] as [Int?] {
+                for (calories, duration) in [(nil, 30), (0, 1), (5000, 1440)] as [(Int?, Int)] {
 
                     // Act : agir
                     try await app.testing().test(.POST, "/main/activities", beforeRequest: { req in
 
                         req.headers.bearerAuthorization = BearerAuthorization(token: token)
-                        try req.content.encode(CreateActivityDTO(activityTypeId: try type.requireID(), performedAt: Date(), durationMin: 30, burnedCalories: calories), as: .json)
+                        try req.content.encode(CreateActivityDTO(activityTypeId: try type.requireID(), performedAt: Date(), durationMin: duration, burnedCalories: calories), as: .json)
 
                     }, afterResponse: { res in
 
@@ -138,6 +138,8 @@ extension DatabaseTests {
 
                     // Assert : vérifier
                     #expect(res.status == .badRequest)
+                    let reason = try res.content.decode(ErrorResponseDTO.self).reason
+                    #expect(reason == "Erreur lors de l'enregistrement des données.")
 
                 })
 

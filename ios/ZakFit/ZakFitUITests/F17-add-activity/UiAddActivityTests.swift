@@ -39,7 +39,8 @@ final class UiAddActivityTests: XCTestCase {
         
         // Assert : vérifier
         // La feuille est fermée, la confirmation affichée
-        XCTAssertTrue(app.staticTexts["Course à pied · 45 min ajoutée"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Séance ajoutée · Course à pied, 45 min"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Enregistrer la séance"].exists)
         attach(app, name: "Confirmation")
         
     }

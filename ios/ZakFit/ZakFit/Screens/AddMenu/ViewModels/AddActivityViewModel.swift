@@ -64,10 +64,17 @@ final class AddActivityViewModel {
         
     }
     
-    // Liste vide après recherche : une phrase l'explique
+    // Aucun sport renvoyé par l'API : l'écran le dit en une phrase
+    var hasNoTypes: Bool {
+        
+        loadState == .loaded && types.isEmpty
+        
+    }
+    
+    // Recherche sans résultat (alors que la liste n'est pas vide)
     var isSearchEmpty: Bool {
         
-        loadState == .loaded && filteredTypes.isEmpty
+        loadState == .loaded && !types.isEmpty && filteredTypes.isEmpty
         
     }
     

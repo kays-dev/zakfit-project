@@ -136,7 +136,13 @@ struct AddActivityScreen: View {
                 
             case .loaded :
                 
-                if viewModel.isSearchEmpty {
+                if viewModel.hasNoTypes {
+                    
+                    Text("Aucun sport disponible pour l'instant.")
+                        .zakfitFont(Styles.noteFont)
+                        .foregroundStyle(Styles.secondaryColor)
+                    
+                } else if viewModel.isSearchEmpty {
                     
                     Text("Aucun sport ne correspond à « \(viewModel.searchText) ».")
                         .zakfitFont(Styles.noteFont)

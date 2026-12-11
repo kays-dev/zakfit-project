@@ -50,7 +50,6 @@ final class MainTabViewModel {
         
     }
     
-    //Ouvrir la modale d'une action du menu, et refermer le menu
     //Afficher une confirmation qui se ferme seule après 4 s
     func showToast(_ message: String) {
         
@@ -65,6 +64,7 @@ final class MainTabViewModel {
         
     }
     
+    //Ouvrir la modale d'une action du menu, et refermer le menu
     func open(_ action: AddMenuAction) {
         
         isAddMenuOpen = false

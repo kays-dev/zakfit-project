@@ -91,7 +91,7 @@ struct MainTabScreen: View {
                 case .addActivity :
                     AddActivityScreen(activityService: activityService) { activity in
                         
-                        viewModel.showToast("\(activity.activityType.title) · \(activity.durationMin) min ajoutée")
+                        viewModel.showToast("Séance ajoutée · \(activity.activityType.title), \(activity.durationMin) min")
                         
                     }
                     

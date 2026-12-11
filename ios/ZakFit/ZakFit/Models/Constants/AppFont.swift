@@ -91,6 +91,7 @@ extension AppFont {
         static let headline = AppFont(name: nil, size: 17, weight: .semibold, uppercase: false, relativeTo: .headline, letterSpacing: 0)
         static let body = AppFont(name: nil, size: 17, weight: .regular, uppercase: false, relativeTo: .body, letterSpacing: 0)
         static let callout = AppFont(name: nil, size: 15, weight: .semibold, uppercase: false, relativeTo: .callout, letterSpacing: 1)
+        static let subhead = AppFont(name: nil, size: 13, weight: .semibold, uppercase: false, relativeTo: .subheadline, letterSpacing: 0)
         static let footnote = AppFont(name: nil, size: 13, weight: .regular, uppercase: false, relativeTo: .footnote, letterSpacing: 0)
         static let caption = AppFont(name: nil, size: 12, weight: .regular, uppercase: false, relativeTo: .caption, letterSpacing: 0)
         

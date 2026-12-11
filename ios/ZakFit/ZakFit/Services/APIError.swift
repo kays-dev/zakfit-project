@@ -13,8 +13,11 @@ enum APIError: Error {
     // L'API ne répond pas (arrêtée, pas de réseau, délai dépassé)
     case unreachable
     
-    // Statut HTTP hors 200..<300 (401, 404, 409…)
+    // Statut HTTP hors 200..<300 (401, 404…), sans message de l'API
     case badStatus(Int)
+    
+    // Refus de l'API avec un message prévu pour l'utilisateur (400 qui nomme le champ, 409 e-mail déjà utilisé)
+    case rejected(Int, String)
     
     // Le JSON ne correspond pas au DTO attendu
     case decoding(Error)
@@ -32,6 +35,7 @@ extension APIError {
         switch self {
             
         case .badStatus(401) : "Ta session a expiré. Reconnecte-toi."
+        case .rejected(_, let reason) : reason
         case .unreachable : "Une erreur est survenue. Vérifie ta connexion et réessaie."
         default : "Une erreur est survenue. Réessaie plus tard."
             

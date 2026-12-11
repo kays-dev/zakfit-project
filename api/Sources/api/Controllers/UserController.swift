@@ -16,6 +16,9 @@ struct UserController: RouteCollection {
         //PATCH /main/me
         me.patch(use: update)
         
+        //PUT /main/me/password
+        me.put("password", use: changePassword)
+        
     }
     
 }
@@ -75,6 +78,35 @@ extension UserController {
         }
         
         return try user.toDTO(weightKg: try await user.latestWeightKg(on: req.db))
+        
+    }
+    
+}
+
+extension UserController {
+    
+    //MARK: F08(changer son mot de passe) methods
+    
+    //Changer le mot de passe : l'actuel est vérifié, le nouveau est haché ; la session reste ouverte
+    @Sendable
+    func changePassword(req: Request) async throws -> HTTPStatus {
+        
+        try ChangePasswordDTO.validate(content: req)
+        let dto = try req.content.decode(ChangePasswordDTO.self)
+        
+        let user = try await fetchUser(req)
+        
+        guard try Bcrypt.verify(dto.currentPassword, created: user.passwordHash) else {
+            
+            throw UserError.wrongCurrentPassword
+            
+        }
+        
+        // Hachage du nouveau mot de passe via BCrypt
+        user.passwordHash = try Bcrypt.hash(dto.newPassword)
+        try await user.save(on: req.db)
+        
+        return .noContent
         
     }
     

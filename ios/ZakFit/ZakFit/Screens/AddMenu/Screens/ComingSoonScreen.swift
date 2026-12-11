@@ -32,6 +32,7 @@ struct ComingSoonScreen: View {
                     
                     Button(role: .close) { dismiss() }
                         .accessibilityLabel("Fermer")
+                        .tint(Styles.toolbarButtonColor)
                     
                 }
                 
@@ -50,6 +51,8 @@ fileprivate struct Styles {
     static let titleFont = AppFont.Title.title1
     static let titleColor = AppColor.Text.primary
     static let background = AppColor.Background.base
+    // Boutons de la barre du haut : couleur de base, jamais l'orange de l'app
+    static let toolbarButtonColor = AppColor.Text.primary
     
 }
 

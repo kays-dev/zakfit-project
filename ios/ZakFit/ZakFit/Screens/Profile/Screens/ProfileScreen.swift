@@ -27,6 +27,7 @@ struct ProfileScreen: View {
                     
                     Button(role: .close) { dismiss() }
                         .accessibilityLabel("Fermer")
+                        .tint(Styles.toolbarButtonColor)
                     
                 }
                 
@@ -43,6 +44,8 @@ fileprivate struct Styles {
     static let spacing = AppToken.Spacing.xl4
     static let padding = AppToken.Spacing.xl3
     static let background = AppColor.Background.base
+    // Boutons de la barre du haut : couleur de base, jamais l'orange de l'app
+    static let toolbarButtonColor = AppColor.Text.primary
     
 }
 

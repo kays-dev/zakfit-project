@@ -24,7 +24,7 @@ struct AddActivityScreen: View {
             
             VStack(spacing: Styles.none) {
                 
-                ScrollView {
+                ScrollView(.vertical, showsIndicators: false) {
                     
                     VStack(alignment: .leading, spacing: Styles.spacing) {
                         

@@ -1,4 +1,4 @@
-// Session de l'app : un token présent dans le Keychain ouvre la barre d'onglets, sinon l'écran de connexion.
+// Session de l'app : un token accepté par l'API (ou une API injoignable) ouvre la barre d'onglets, sinon l'écran de connexion.
 
 import Foundation
 import Observation
@@ -23,20 +23,8 @@ final class SessionStore {
         
     }
     
-    // MARK: Restaurer la session au lancement de l'app (un token présent suffit, sans appel à l'API)
-    func restoreSession() {
-        
-        defer {
-            
-            isRestoring = false
-            
-        }
-        
-        isLoggedIn = (try? keychain.readToken()) != nil
-        
-    }
-    
-    // MARK: Restaurer la session au lancement en vérifiant le token auprès de l'API (lecture du profil), pendant l'écran de lancement
+    // MARK: Restaurer la session au lancement (token vérifié par l'API)
+    // Lecture du profil pendant l'écran de lancement
     func restoreSession(checkingWith profileService: any ProfileServicing) async {
         
         defer {
@@ -60,12 +48,12 @@ final class SessionStore {
             
         } catch APIError.badStatus(401) {
             
-            // Token refusé : APIClient l'a effacé ; retour à la connexion avec « session expirée »
+            // Token refusé : APIClient l'a effacé et a déjà expiré la session ; ce catch empêche le catch suivant de la garder
             expireSession()
             
         } catch {
             
-            // API injoignable : on garde la session, le premier appel tranchera
+            // API injoignable ou en erreur : on garde la session, le premier appel tranchera
             isLoggedIn = true
             
         }

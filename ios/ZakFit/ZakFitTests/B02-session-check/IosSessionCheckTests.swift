@@ -1,4 +1,4 @@
-// Tests du bug B02 : au lancement, le token est vérifié auprès de l'API (jeton valide, refusé, API injoignable, sans jeton).
+// Tests du bug B02 : au lancement, le token est vérifié auprès de l'API (jeton valide, sans jeton, jeton refusé, API injoignable).
 
 import Foundation
 import Testing
@@ -9,31 +9,38 @@ extension NetworkTests {
     @Suite("B02 · vérifier la session au lancement", .serialized)
     struct IosSessionCheckTests {
         
-        @Test("Un token accepté par l'API ouvre la barre d'onglets ; sans token, rien n'est demandé à l'API")
-        func testValidTokenOpensTabsAndNoTokenSkipsCall() async {
+        @Test("Un token accepté par l'API ouvre la barre d'onglets, après une seule lecture du profil")
+        func testValidTokenOpensTabs() async {
             
             // Arrange : préparer
-            // Une session avec un token, une sans
-            let withToken = SessionStore(keychain: InMemoryTokenStore(token: "jeton-valide"), service: StubAuthService())
-            let withoutToken = SessionStore(keychain: InMemoryTokenStore(), service: StubAuthService())
+            let session = SessionStore(keychain: InMemoryTokenStore(token: "jeton-valide"), service: StubAuthService())
             let service = StubProfileService()
-            service.fetchError = nil
             
             // Act : agir
-            await withToken.restoreSession(checkingWith: service)
+            await session.restoreSession(checkingWith: service)
             
             // Assert : vérifier
-            #expect(!withToken.isRestoring)
-            #expect(withToken.isLoggedIn)
+            #expect(service.fetchCalls == 1)
+            #expect(!session.isRestoring)
+            #expect(session.isLoggedIn)
+            
+        }
+        
+        @Test("Sans token : écran de connexion, aucun appel à l'API")
+        func testNoTokenSkipsCall() async {
+            
+            // Arrange : préparer
+            let session = SessionStore(keychain: InMemoryTokenStore(), service: StubAuthService())
+            let service = StubProfileService()
             
             // Act : agir
-            // Sans token : un service qui échouerait prouve qu'il n'est pas appelé
-            service.fetchError = APIError.badStatus(401)
-            await withoutToken.restoreSession(checkingWith: service)
+            await session.restoreSession(checkingWith: service)
             
             // Assert : vérifier
-            #expect(!withoutToken.isLoggedIn)
-            #expect(withoutToken.errorMessage == nil)
+            #expect(service.fetchCalls == 0)
+            #expect(!session.isRestoring)
+            #expect(!session.isLoggedIn)
+            #expect(session.errorMessage == nil)
             
         }
         
@@ -54,7 +61,9 @@ extension NetworkTests {
             StubURLProtocol.result = .success(200)
             
             // Assert : vérifier
+            // Profil demandé avec le token, puis retour à la connexion
             #expect(StubURLProtocol.lastRequest?.url?.path == "/main/me")
+            #expect(StubURLProtocol.lastRequest?.value(forHTTPHeaderField: "Authorization") == "Bearer jeton-expire")
             #expect(!session.isRestoring)
             #expect(!session.isLoggedIn)
             #expect(session.errorMessage == "Ta session a expiré. Reconnecte-toi.")

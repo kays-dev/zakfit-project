@@ -42,7 +42,7 @@ extension NetworkTests {
             // Une session ouverte, et une API qui refuse le token
             let tokens = InMemoryTokenStore(token: "jeton-expire")
             let store = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            store.restoreSession()
+            await store.restoreSession(checkingWith: StubProfileService())
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             client.onUnauthorized = { store.expireSession() }
             StubURLProtocol.result = .success(401)

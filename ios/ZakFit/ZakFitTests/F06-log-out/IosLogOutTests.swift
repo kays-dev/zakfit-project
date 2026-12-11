@@ -10,13 +10,13 @@ extension NetworkTests {
     struct IosLogOutTests {
         
         @Test("Se déconnecter efface le jeton et ramène à la connexion, sans message de session expirée")
-        func testLogOutDeletesTokenAndClosesSession() {
+        func testLogOutDeletesTokenAndClosesSession() async {
             
             // Arrange : préparer
             // Une session ouverte
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
             let session = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            session.restoreSession()
+            await session.restoreSession(checkingWith: StubProfileService())
             #expect(session.isLoggedIn)
             
             // Act : agir
@@ -30,19 +30,19 @@ extension NetworkTests {
         }
         
         @Test("Après la déconnexion, l'app relancée s'ouvre sur la connexion")
-        func testRelaunchAfterLogOutShowsLogIn() {
+        func testRelaunchAfterLogOutShowsLogIn() async {
             
             // Arrange : préparer
             // Une session ouverte puis fermée
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
             let session = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            session.restoreSession()
+            await session.restoreSession(checkingWith: StubProfileService())
             session.logout()
             
             // Act : agir
             // Relancer l'app : une nouvelle session lit le même trousseau
             let relaunched = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            relaunched.restoreSession()
+            await relaunched.restoreSession(checkingWith: StubProfileService())
             
             // Assert : vérifier
             #expect(!relaunched.isRestoring)
@@ -51,7 +51,7 @@ extension NetworkTests {
         }
         
         @Test("Sans réseau, la déconnexion réussit quand même : aucune requête n'est envoyée")
-        func testLogOutWithoutNetworkSendsNoRequest() {
+        func testLogOutWithoutNetworkSendsNoRequest() async {
             
             // Arrange : préparer
             // L'API est injoignable, et la session passe par le vrai service du compte sur le faux réseau
@@ -60,7 +60,7 @@ extension NetworkTests {
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             let session = SessionStore(keychain: tokens, service: AuthService(apiClient: client, keychain: tokens))
-            session.restoreSession()
+            await session.restoreSession(checkingWith: StubProfileService())
             
             // Act : agir
             session.logout()

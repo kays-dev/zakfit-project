@@ -9,6 +9,7 @@ final class StubProfileService: ProfileServicing {
     var fetchError: (any Error)?
     var updateError: (any Error)?
     private(set) var updateCalls: [UpdateProfileRequest] = []
+    private(set) var fetchCalls = 0
     
     init(profile: UserResponse = PreviewProfileService.kayla) {
         
@@ -17,6 +18,8 @@ final class StubProfileService: ProfileServicing {
     }
     
     func fetchProfile() async throws -> UserResponse {
+        
+        fetchCalls += 1
         
         if let fetchError { throw fetchError }
         

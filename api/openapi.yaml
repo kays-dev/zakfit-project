@@ -25,6 +25,8 @@ tags:
     description: Inscription et connexion (routes publiques)
   - name: Profil
     description: Profil de l'utilisateur connecté (routes protégées)
+  - name: Activités
+    description: Types de sport et séances (routes protégées)
   - name: Objectifs
     description: Objectif calorique (estimation publique), objectifs de l'utilisateur connecté
 paths:
@@ -307,6 +309,59 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /main/activity-types:
+    get:
+      tags: [Activités]
+      summary: Lister les types de sport
+      description: Liste fixe, triée par nom (clé anglaise, traduite par l'app).
+      operationId: listActivityTypes
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Types de sport
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityType'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /main/activities:
+    post:
+      tags: [Activités]
+      summary: Enregistrer une séance
+      description: |
+        La séance est créée au nom de l'utilisateur du jeton (un identifiant d'utilisateur dans le corps est ignoré).
+        Calories facultatives : sans calories, la séance compte dans les séances et les minutes, pas dans les calories brûlées.
+      operationId: createActivity
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateActivityRequest'
+      responses:
+        '201':
+          description: Séance enregistrée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityResponse'
+        '400':
+          description: Durée hors 1–1440 min, calories hors 0–5000, date future, type inconnu ou corps mal formé ; rien n'est enregistré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Erreur lors de l'enregistrement des données.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 components:
   securitySchemes:
     bearerAuth:
@@ -435,6 +490,30 @@ components:
         healthGoal: { type: string, enum: [lose, maintain, gain], nullable: true }
         dietaryRestriction: { type: string, enum: [no_restriction, vegetarian, vegan, pescatarian, gluten_free, lactose_free] }
         nutritionPlan: { type: string, enum: [high_protein, low_carb, keto, low_fat, mediterranean, paleo], nullable: true }
+    ActivityType:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: running }
+    CreateActivityRequest:
+      type: object
+      required: [activityTypeId, performedAt, durationMin]
+      properties:
+        activityTypeId: { type: string, format: uuid }
+        performedAt: { type: string, format: date-time, description: Pas dans le futur, example: '2026-12-11T18:30:00Z' }
+        durationMin: { type: integer, minimum: 1, maximum: 1440, example: 45 }
+        burnedCalories: { type: integer, minimum: 0, maximum: 5000, nullable: true, example: 410 }
+    ActivityResponse:
+      type: object
+      required: [id, activityType, performedAt, durationMin]
+      properties:
+        id: { type: string, format: uuid }
+        activityType:
+          $ref: '#/components/schemas/ActivityType'
+        performedAt: { type: string, format: date-time }
+        durationMin: { type: integer }
+        burnedCalories: { type: integer, nullable: true }
     HealthResponse:
       type: object
       required: [status]

@@ -11,6 +11,8 @@ final class MainTabViewModel {
     var selectedTab: MainTab = .summary
     private(set) var isAddMenuOpen = false
     var presentedAction: AddMenuAction?
+    // Confirmation affichée après un ajout (toast)
+    private(set) var toastMessage: String?
     
     // MARK: - Données
     private var lastContentTab: MainTab = .summary
@@ -45,6 +47,20 @@ final class MainTabViewModel {
         
         selectedTab = lastContentTab
         isAddMenuOpen.toggle()
+        
+    }
+    
+    //Afficher une confirmation qui se ferme seule après 4 s
+    func showToast(_ message: String) {
+        
+        toastMessage = message
+        
+        Task { [weak self] in
+            
+            try? await Task.sleep(for: .seconds(4))
+            if self?.toastMessage == message { self?.toastMessage = nil }
+            
+        }
         
     }
     

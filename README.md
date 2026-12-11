@@ -7,11 +7,25 @@ Durée : 3 semaines · rendu le **11/12/2026**.
 
 ## État du rendu
 
-<!-- Mis à jour au rendu : ce qui est livré, ce qui ne l'est pas. -->
-- Conception complète : dictionnaire des données, MCD, MLD, MPD, diagrammes de classes et de cas d'utilisation, scripts SQL.
-- Design system et maquettes Figma.
-- Développement : <tickets livrés>.
-- Non livré : <fonctionnalités restantes>.
+> **Le développement n'est pas terminé : le code se trouve sur la branche [`develop`](../../tree/develop).**
+> `main` ne recevra que la V1 complète, une fois toutes ses fonctionnalités développées et testées.
+
+Livré :
+- Conception complète : dictionnaire des données, MCD, MLD, MPD, diagrammes de classes et de cas d'utilisation, scripts SQL (création + données de démo).
+- Design system et maquettes Figma (exports dans [`docs/design/`](docs/design/)).
+- API documentée (Swagger) et app iPhone, sur `develop` :
+
+| Écran | Livré | À venir |
+| --- | --- | --- |
+| Connexion / inscription | inscription (profil en 5 étapes), connexion, session gardée 30 jours, vérifiée au lancement | — |
+| Objectifs et paramètres | profil, objectifs calories / macros / activité, mot de passe, déconnexion, suppression du compte | calcul automatique de l'objectif calorique (BMR) |
+| Suivi des activités | ajout d'une séance (sport, durée, calories) | historique filtrable et triable |
+| Suivi des repas | recherche d'aliments (Ciqual + mes aliments) | ajout d'un repas avec quantité, aliment personnalisé, repas du jour avec totaux |
+| Tableau de bord | — | calories du jour, activités, graphiques |
+
+Tests : 55 tests d'API (dont, pour chaque route protégée : sans jeton, jeton expiré, ressource d'un autre utilisateur), tests unitaires et d'interface de l'app.
+
+Démo : déroulé chapitré dans [`docs/demo.md`](docs/demo.md).
 
 ## Avant de commencer
 
@@ -81,7 +95,7 @@ cd api && swift test
 - Tests unitaires (ViewModels, services, client HTTP) : ⌘U dans Xcode, ou depuis `ios/ZakFit/` :
 
 ```bash
-xcodebuild test -project ZakFit.xcodeproj -scheme ZakFit -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:ZakFitTests
+xcodebuild test -project ZakFit.xcodeproj -scheme ZakFit -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:ZakFitTests
 ```
 
 - Tests d'interface (`ZakFitUITests`) : ils ouvrent l'app déjà connectée avec un compte de démo. Il faut la base de test remplie avec les données de démo et l'API lancée dessus :
@@ -92,7 +106,7 @@ swift run api migrate --env testing -y
 sed 's/^USE zakfit;/USE zakfit_test;/' ../database/seed.sql | /Applications/XAMPP/xamppfiles/bin/mysql -u root
 swift run api serve --env testing
 # puis, depuis ios/ZakFit/ :
-xcodebuild test -project ZakFit.xcodeproj -scheme ZakFit -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:ZakFitUITests
+xcodebuild test -project ZakFit.xcodeproj -scheme ZakFit -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:ZakFitUITests
 ```
 
 - Pour repartir d'une base de test vide : `swift run api migrate --revert --env testing -y`. Sans API lancée, les tests d'interface sont ignorés (et non en échec).

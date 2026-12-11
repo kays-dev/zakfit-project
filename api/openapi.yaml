@@ -23,6 +23,8 @@ tags:
     description: Santé de l'API et documentation
   - name: Compte
     description: Inscription et connexion (routes publiques)
+  - name: Profil
+    description: Profil de l'utilisateur connecté (routes protégées)
   - name: Objectifs
     description: Objectif calorique
 paths:
@@ -123,6 +125,65 @@ paths:
               example:
                 error: true
                 reason: Identifiants invalides.
+  /main/me:
+    get:
+      tags: [Profil]
+      summary: Lire son profil
+      description: Toujours le profil de l'utilisateur du jeton, avec le poids de sa dernière pesée.
+      operationId: getProfile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil (jamais de mot de passe)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags: [Profil]
+      summary: Modifier son profil
+      description: |
+        Seuls les champs envoyés changent. Un poids crée une pesée datée de maintenant (tout ou rien avec le profil).
+        L'e-mail est enregistré en minuscules. `nutritionPlan: null` efface l'orientation nutritionnelle ; absente, elle ne change pas.
+      operationId: updateProfile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Profil mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: Valeur hors bornes, hors liste ou trop longue ; le message nomme le champ, rien n'est modifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Taille entre 100 et 250 cm
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: E-mail déjà utilisé par un autre compte, quelle que soit sa casse ; rien n'est modifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Cet e-mail est déjà utilisé.
   /main/goals/estimate:
     post:
       tags: [Objectifs]
@@ -187,6 +248,21 @@ components:
       properties:
         email: { type: string, format: email, example: kayla@zakfit.app }
         password: { type: string, example: MotDePasse2026 }
+    UpdateUserRequest:
+      type: object
+      description: Tous les champs sont facultatifs
+      properties:
+        firstName: { type: string, maxLength: 50, example: Kayla }
+        lastName: { type: string, maxLength: 50, example: Stanford }
+        email: { type: string, format: email, maxLength: 255, example: kayla@zakfit.app }
+        birthDate: { type: string, format: date-time, description: Âge entre 15 et 100 ans, example: '1995-04-12T00:00:00Z' }
+        gender: { type: string, enum: [female, male, unspecified] }
+        heightCm: { type: integer, minimum: 100, maximum: 250, example: 168 }
+        weightKg: { type: number, minimum: 30, maximum: 300, description: Crée une pesée, example: 68.5 }
+        activityLevel: { type: string, enum: [sedentary, light, moderate, active, very_active] }
+        healthGoal: { type: string, enum: [lose, maintain, gain] }
+        dietaryRestriction: { type: string, enum: [no_restriction, vegetarian, vegan, pescatarian, gluten_free, lactose_free] }
+        nutritionPlan: { type: string, enum: [high_protein, low_carb, keto, low_fat, mediterranean, paleo], nullable: true, description: null pour l'effacer }
     EstimateGoalRequest:
       type: object
       required: [birthDate, heightCm, weightKg, activityLevel, healthGoal]
@@ -219,6 +295,7 @@ components:
         birthDate: { type: string, format: date-time, nullable: true }
         gender: { type: string, enum: [female, male, unspecified] }
         heightCm: { type: integer, nullable: true }
+        weightKg: { type: number, nullable: true, description: Poids de la dernière pesée }
         activityLevel: { type: string, enum: [sedentary, light, moderate, active, very_active], nullable: true }
         healthGoal: { type: string, enum: [lose, maintain, gain], nullable: true }
         dietaryRestriction: { type: string, enum: [no_restriction, vegetarian, vegan, pescatarian, gluten_free, lactose_free] }

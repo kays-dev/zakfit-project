@@ -85,13 +85,15 @@ struct ProfileScreen: View {
             }
             
         }
+        // Couleur de base pour tout le Profil (alertes : « Annuler » en blanc, pas l'orange de la barre d'onglets)
+        .tint(Styles.baseTint)
         
     }
     
     // Formulaire du profil, une fois chargé
     private var content: some View {
         
-        ScrollView {
+        ScrollView(.vertical, showsIndicators: false) {
             
             VStack(alignment: .leading, spacing: Styles.sectionSpacing) {
                 
@@ -320,6 +322,7 @@ fileprivate struct Styles {
     static let background = AppColor.Background.base
     // Boutons de la barre du haut : couleur de base, jamais l'orange de l'app
     static let toolbarButtonColor = AppColor.Text.primary
+    static let baseTint = AppColor.Text.primary
     static let labelFont = AppFont.Text.subhead
     static let labelColor = AppColor.Text.secondary
     static let valueFont = AppFont.Text.body

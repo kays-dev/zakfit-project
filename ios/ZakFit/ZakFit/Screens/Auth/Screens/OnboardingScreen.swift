@@ -12,7 +12,7 @@ struct OnboardingScreen: View {
         
         VStack(spacing: Styles.spacing) {
             
-            ScrollView {
+            ScrollView(.vertical, showsIndicators: false) {
                 
                 VStack(alignment: .leading, spacing: Styles.spacing) {
                     

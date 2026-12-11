@@ -84,6 +84,45 @@ paths:
               example:
                 error: true
                 reason: Cet e-mail est déjà utilisé.
+  /main/auth/login:
+    post:
+      tags: [Compte]
+      summary: Se connecter
+      description: |
+        Compare l'e-mail (en minuscules) et le mot de passe haché. Un e-mail inconnu et un mot de passe faux
+        donnent exactement la même réponse, pour ne pas révéler qu'un compte existe.
+      operationId: logIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Connexion réussie (jeton valable 30 jours)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Champ vide (un seul message générique)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Indique ton e-mail et ton mot de passe.
+        '401':
+          description: Identifiants invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Identifiants invalides.
   /main/goals/estimate:
     post:
       tags: [Objectifs]
@@ -142,6 +181,12 @@ components:
         dietaryRestriction: { type: string, enum: [no_restriction, vegetarian, vegan, pescatarian, gluten_free, lactose_free] }
         healthGoal: { type: string, enum: [lose, maintain, gain] }
         targetWeightKg: { type: number, minimum: 30, maximum: 300, nullable: true, example: 62 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, example: kayla@zakfit.app }
+        password: { type: string, example: MotDePasse2026 }
     EstimateGoalRequest:
       type: object
       required: [birthDate, heightCm, weightKg, activityLevel, healthGoal]

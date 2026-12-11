@@ -1,4 +1,4 @@
-// Inscription (F04) : crée le compte, la première pesée et le premier objectif, puis renvoie le jeton et le profil.
+// Compte : inscription (F04) et connexion (F05) ; chacune renvoie le jeton et le profil.
 
 import Fluent
 import JWT
@@ -13,6 +13,9 @@ struct AuthController: RouteCollection {
         
         //POST /main/auth/register
         auth.post("register", use: register)
+        
+        //POST /main/auth/login
+        auth.post("login", use: login)
         
     }
     
@@ -55,6 +58,51 @@ extension AuthController {
         return try await AuthResponseDTO(token: token, user: try user.toDTO()).encodeResponse(status: .created, for: req)
         
     }
+    
+}
+
+extension AuthController {
+    
+    //MARK: F05(se connecter) methods
+    @Sendable
+    func login(req: Request) async throws -> AuthResponseDTO {
+        
+        let dto = try req.content.decode(LoginDTO.self)
+        try dto.validate()
+        
+        // Rechercher l'utilisateur par e-mail (enregistré en minuscules)
+        guard let user = try await User.query(on: req.db)
+            .filter(\.$email == dto.normalizedEmail)
+            .first() else {
+            
+            // Même temps de réponse qu'un mot de passe faux : on vérifie quand même un haché
+            _ = try? Bcrypt.verify(dto.password, created: Self.timingHash)
+            
+            throw UserError.failedLogin
+            
+        }
+        
+        // Vérification du mot de passe : même erreur qu'un e-mail inconnu, pour ne pas révéler qu'un compte existe
+        guard try Bcrypt.verify(dto.password, created: user.passwordHash) else {
+            
+            throw UserError.failedLogin
+            
+        }
+        
+        let token = try JWTSigner.hs256(key: Secrets.jwt).sign(UserPayload(id: try user.requireID()))
+        
+        return AuthResponseDTO(token: token, user: try user.toDTO())
+        
+    }
+    
+}
+
+extension AuthController {
+    
+    //MARK: F05(se connecter) helpers
+    
+    // Haché bcrypt de référence, vérifié quand l'e-mail est inconnu (aucun compte ne l'utilise)
+    private static let timingHash = (try? Bcrypt.hash(UUID().uuidString)) ?? ""
     
 }
 

@@ -5,6 +5,7 @@ App iPhone de suivi nutritionnel et sportif : repas, activités et objectifs cen
 [![Teaser de ZakFit : inscription, objectifs, recherche d'aliment, ajout d'une séance](docs/assets/teaser.gif)](https://youtu.be/AuURyPqe2uM)
 
 Démo complète en vidéo : https://youtu.be/AuURyPqe2uM (chapitres dans [`docs/demo.md`](docs/demo.md)).
+
 Documentation de l'API (Swagger), consultable sans rien installer : [ouvrir dans Swagger Editor](https://editor.swagger.io/?url=https://raw.githubusercontent.com/kays-dev/zakfit-project/develop/api/openapi.yaml) · source : [`api/openapi.yaml`](api/openapi.yaml).
 
 ECF du titre CDA (Advanced Apple Foundation Program, Simplon), projet individuel.

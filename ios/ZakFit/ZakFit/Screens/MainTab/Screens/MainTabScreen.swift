@@ -36,8 +36,8 @@ struct MainTabScreen: View {
                 
             }
             
-            // Rôle « recherche » : iOS l'affiche en rond séparé, à droite de la capsule
-            Tab(value: MainTab.add, role: .search) {
+            // Rond séparé, à droite de la capsule (rôle choisi selon la version d'iOS, voir addTabRole)
+            Tab(value: MainTab.add, role: addTabRole) {
                 
                 Color.clear
                 
@@ -86,6 +86,23 @@ struct MainTabScreen: View {
                 .presentationDragIndicator(.visible)
             
         }
+        
+    }
+    
+}
+
+extension MainTabScreen {
+    
+    // « + » séparé : iOS 26 sépare l'onglet « recherche » ; iOS 27 le remet dans la barre et sépare à la place l'onglet « prominent »
+    private var addTabRole: TabRole {
+        
+        if #available(iOS 27, *) {
+            
+            return .prominent
+            
+        }
+        
+        return .search
         
     }
     

@@ -12,14 +12,14 @@ struct SummaryScreen: View {
         
         VStack(spacing: Styles.spacing) {
             
-            ScreenTitle(title: "Bonjour")
-            
             EmptyStateView(title: "Rien à afficher pour l'instant", message: "Ajoute un repas ou une activité avec le bouton +.", icon: .layoutGrid)
             
         }
-        .padding(Styles.padding)
+        .padding(.horizontal, Styles.padding)
+        .padding(.top, Styles.topPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Styles.background)
+        .screenTitle("Bonjour")
         .toolbar {
             
             // Bouton natif de la barre du haut (verre d'iOS 26)
@@ -54,6 +54,8 @@ fileprivate struct Styles {
     
     static let spacing = AppToken.Spacing.xl4
     static let padding = AppToken.Spacing.xl3
+    // 32 visibles entre la ligne du titre et le contenu (maquettes) : la barre native compte déjà une dizaine de points
+    static let topPadding = AppToken.Spacing.xl4
     static let background = AppColor.Background.base
     // Boutons de la barre du haut : couleur de base, jamais l'orange de l'app
     static let toolbarButtonColor = AppColor.Text.primary

@@ -31,7 +31,9 @@ final class UiLogOutTests: XCTestCase {
         let alert = app.alerts["Se déconnecter ?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         alert.buttons["Annuler"].tap()
-        XCTAssertTrue(app.staticTexts["Kayla Stanford"].waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(logOut.isHittable)
+        XCTAssertTrue(app.staticTexts["Kayla Stanford"].exists)
         
         // Confirmer dans l'alerte
         logOut.tap()

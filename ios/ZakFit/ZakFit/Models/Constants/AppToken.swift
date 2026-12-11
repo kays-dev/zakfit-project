@@ -85,7 +85,7 @@ extension AppToken {
         
     }
     
-    // MARK: Animation (durées du design system, en secondes)
+    // MARK: Opacity (états des composants)
     enum Opacity {
         
         // Champ désactivé : opacité du calque dans le composant TextField de Figma (état « Désactivé »)
@@ -93,7 +93,8 @@ extension AppToken {
         
     }
     
-        enum Animation {
+    // MARK: Animation (durées du design system, en secondes)
+    enum Animation {
         
         static let fast = 0.15
         static let base = 0.25

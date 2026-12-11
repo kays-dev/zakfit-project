@@ -29,10 +29,9 @@ extension View {
                 
                 ToolbarItem(placement: .topBarLeading) {
                     
-                    // La barre laisse 16 à gauche ; + 4 pour la marge de 20 des écrans
                     ScreenTitle(title: title)
                         .fixedSize()
-                        .padding(.leading, AppToken.Spacing.xs3)
+                        .padding(.leading, Styles.toolbarLeadingOffset)
                     
                 }
                 .sharedBackgroundVisibility(.hidden)
@@ -47,6 +46,8 @@ fileprivate struct Styles {
     
     static let font = AppFont.Title.largeTitle
     static let color = AppColor.Text.primary
+    // Titre dans la barre : 16 laissés par la barre + 4 = marge de 20 des écrans
+    static let toolbarLeadingOffset = AppToken.Spacing.xs3
     
 }
 

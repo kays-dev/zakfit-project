@@ -86,6 +86,7 @@ struct LogInScreen: View {
             }
             
         }
+        .animation(.easeInOut(duration: Styles.logoAnimationDuration), value: focusedField)
         .background { Styles.background.ignoresSafeArea() }
         .onChange(of: focusedField) { previous, _ in
             
@@ -112,6 +113,7 @@ fileprivate struct Styles {
     static let linkTextColor = AppColor.Text.secondary
     static let linkColor = AppColor.Text.primary
     static let logoWidth = AppToken.Size.logoSmall
+    static let logoAnimationDuration = AppToken.Animation.fast
     static let background = AppColor.Background.base
     
 }

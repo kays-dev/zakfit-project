@@ -55,7 +55,7 @@ extension AuthController {
         
         let token = try JWTSigner.hs256(key: Secrets.jwt).sign(UserPayload(id: try user.requireID()))
         
-        return try await AuthResponseDTO(token: token, user: try user.toDTO()).encodeResponse(status: .created, for: req)
+        return try await AuthResponseDTO(token: token, user: try user.toDTO(weightKg: dto.weightKg)).encodeResponse(status: .created, for: req)
         
     }
     
@@ -91,7 +91,7 @@ extension AuthController {
         
         let token = try JWTSigner.hs256(key: Secrets.jwt).sign(UserPayload(id: try user.requireID()))
         
-        return AuthResponseDTO(token: token, user: try user.toDTO())
+        return AuthResponseDTO(token: token, user: try user.toDTO(weightKg: try await user.latestWeightKg(on: req.db)))
         
     }
     

@@ -21,6 +21,8 @@ enum AppImage {
         case dumbbell = "Icon/dumbbell"
         case wifiOff = "Icon/wifi-off"
         case chevronLeft = "Icon/chevron-left"
+        case chevronRight = "Icon/chevron-right"
+        case chevronsUpDown = "Icon/chevrons-up-down"
         case mail = "Icon/mail"
         case lock = "Icon/lock"
         case calendar = "Icon/calendar"

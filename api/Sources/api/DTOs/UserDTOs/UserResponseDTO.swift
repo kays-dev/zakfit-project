@@ -12,6 +12,8 @@ struct UserResponseDTO: Content {
     var birthDate: Date?
     var gender: Gender
     var heightCm: Int?
+    // Poids de la dernière pesée
+    var weightKg: Double?
     var activityLevel: ActivityLevel?
     var healthGoal: HealthGoal?
     var dietaryRestriction: DietaryRestriction
@@ -21,7 +23,7 @@ struct UserResponseDTO: Content {
 
 extension User {
     
-    func toDTO() throws -> UserResponseDTO {
+    func toDTO(weightKg: Double? = nil) throws -> UserResponseDTO {
         
         UserResponseDTO(
             id: try requireID(),
@@ -31,11 +33,27 @@ extension User {
             birthDate: birthDate,
             gender: gender,
             heightCm: heightCm,
+            weightKg: weightKg,
             activityLevel: activityLevel,
             healthGoal: healthGoal,
             dietaryRestriction: dietaryRestriction,
             nutritionPlan: nutritionPlan
         )
+        
+    }
+    
+}
+
+extension User {
+    
+    // Poids de la dernière pesée (la plus récente), s'il y en a une
+    func latestWeightKg(on db: any Database) async throws -> Double? {
+        
+        try await WeighIn.query(on: db)
+            .filter(\.$user.$id == requireID())
+            .sort(\.$weighedAt, .descending)
+            .first()?
+            .weightKg
         
     }
     

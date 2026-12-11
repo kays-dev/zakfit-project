@@ -57,7 +57,7 @@ Prérequis : macOS, Xcode 27, Swift 6.4, Vapor toolbox, XAMPP (MariaDB démarré
 cp api/.env.example api/.env     # renseigner JWT_SECRET
 cd api && swift run api serve    # http://localhost:8080
 # 3. App
-open ios/ZakFit/ZakFit.xcodeproj       # lancer sur un simulateur iPhone sous iOS 27 (⌘R)
+open ios/ZakFit/ZakFit.xcodeproj       # lancer sur un simulateur iPhone sous iOS 26 ou plus (⌘R)
 ```
 
 L'app iOS ne se compile que sur Mac (Xcode) ; l'API et la base peuvent aussi tourner sous Linux.
@@ -75,6 +75,27 @@ L'app iOS ne se compile que sur Mac (Xcode) ; l'API et la base peuvent aussi tou
 /Applications/XAMPP/xamppfiles/bin/mysql -u root -e "CREATE DATABASE IF NOT EXISTS zakfit_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 cd api && swift test
 ```
+
+### App
+
+- Tests unitaires (ViewModels, services, client HTTP) : ⌘U dans Xcode, ou depuis `ios/ZakFit/` :
+
+```bash
+xcodebuild test -project ZakFit.xcodeproj -scheme ZakFit -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:ZakFitTests
+```
+
+- Tests d'interface (`ZakFitUITests`) : ils ouvrent l'app déjà connectée avec un compte de démo. Il faut la base de test remplie avec les données de démo et l'API lancée dessus :
+
+```bash
+cd api
+swift run api migrate --env testing -y
+sed 's/^USE zakfit;/USE zakfit_test;/' ../database/seed.sql | /Applications/XAMPP/xamppfiles/bin/mysql -u root
+swift run api serve --env testing
+# puis, depuis ios/ZakFit/ :
+xcodebuild test -project ZakFit.xcodeproj -scheme ZakFit -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:ZakFitUITests
+```
+
+- Pour repartir d'une base de test vide : `swift run api migrate --revert --env testing -y`. Sans API lancée, les tests d'interface sont ignorés (et non en échec).
 
 ## Comptes de démo
 

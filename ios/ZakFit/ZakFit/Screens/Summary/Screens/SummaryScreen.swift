@@ -6,6 +6,8 @@ struct SummaryScreen: View {
     
     @State private var isProfilePresented = false
     
+    let profileService: any ProfileServicing
+    
     var body: some View {
         
         VStack(spacing: Styles.spacing) {
@@ -40,7 +42,7 @@ struct SummaryScreen: View {
         }
         .fullScreenCover(isPresented: $isProfilePresented) {
             
-            ProfileScreen()
+            ProfileScreen(profileService: profileService)
             
         }
         
@@ -60,6 +62,6 @@ fileprivate struct Styles {
 
 #Preview {
     
-    NavigationStack { SummaryScreen() }
+    NavigationStack { SummaryScreen(profileService: PreviewProfileService()) }
     
 }

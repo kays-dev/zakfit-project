@@ -98,12 +98,7 @@ final class SignUpViewModel {
         
         guard let birthDate else { return nil }
         
-        // Même calcul que l'API : âge compté en UTC, date de naissance à midi UTC
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        let age = calendar.dateComponents([.year], from: Self.noonUTC(birthDate), to: Date()).year ?? 0
-        
-        return (15...100).contains(age) ? nil : "Tu dois avoir entre 15 et 100 ans."
+        return BirthDate.message(for: birthDate)
         
     }
     
@@ -269,17 +264,6 @@ extension SignUpViewModel {
     
     private var targetWeightKg: Double? { Self.number(from: targetWeightText) }
     
-    //Jour choisi dans le fuseau de l'iPhone, envoyé à midi UTC : l'API et l'app comptent le même âge
-    static func noonUTC(_ date: Date) -> Date {
-        
-        let day = Calendar.current.dateComponents([.year, .month, .day], from: date)
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        
-        return calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)) ?? date
-        
-    }
-    
     private static func number(from text: String) -> Double? {
         
         Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
@@ -290,7 +274,7 @@ extension SignUpViewModel {
         
         guard let birthDate, let heightCm, let weightKg, let activityLevel, let healthGoal else { return nil }
         
-        return GoalEstimateRequest(birthDate: Self.noonUTC(birthDate), heightCm: heightCm, weightKg: weightKg, activityLevel: activityLevel, healthGoal: healthGoal)
+        return GoalEstimateRequest(birthDate: BirthDate.noonUTC(birthDate), heightCm: heightCm, weightKg: weightKg, activityLevel: activityLevel, healthGoal: healthGoal)
         
     }
     
@@ -303,7 +287,7 @@ extension SignUpViewModel {
             lastName: lastName.trimmingCharacters(in: .whitespaces),
             email: email.trimmingCharacters(in: .whitespaces),
             password: password,
-            birthDate: Self.noonUTC(birthDate),
+            birthDate: BirthDate.noonUTC(birthDate),
             heightCm: heightCm,
             weightKg: weightKg,
             activityLevel: activityLevel,

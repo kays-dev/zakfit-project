@@ -9,12 +9,23 @@ struct ZakFitApp: App {
     
     private let apiClient: APIClient
     private let goalService: GoalService
+    private let profileService: ProfileService
     
     init() {
         
         AppFont.registerFonts()
         
         let keychain = KeychainService()
+        
+        #if DEBUG
+        // Tests d'interface : session ouverte d'avance avec le jeton d'un compte de démo (jamais en Release)
+        if let token = ProcessInfo.processInfo.environment["ZAKFIT_UI_TEST_TOKEN"] {
+            
+            try? keychain.save(token: token)
+            
+        }
+        #endif
+        
         let apiClient = APIClient(
             baseURL: APIConfig.baseURL,
             keychain: keychain
@@ -34,6 +45,7 @@ struct ZakFitApp: App {
         
         self.apiClient = apiClient
         goalService = GoalService(apiClient: apiClient)
+        profileService = ProfileService(apiClient: apiClient)
         _sessionStore = State(initialValue: sessionStore)
         
     }
@@ -50,7 +62,7 @@ struct ZakFitApp: App {
                     
                 } else if sessionStore.isLoggedIn {
                     
-                    MainTabScreen()
+                    MainTabScreen(profileService: profileService)
                     
                 } else {
                     

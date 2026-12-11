@@ -35,10 +35,12 @@ struct AccountScreen: View {
                     .disabled(true)
                     
                 }
-                .padding(Styles.padding)
+                .padding(.horizontal, Styles.padding)
+                .padding(.top, Styles.topPadding)
                 
             }
             .background { Styles.background.ignoresSafeArea() }
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 
                 // Retour natif (verre d'iOS 26) : revient au Profil
@@ -77,6 +79,8 @@ fileprivate struct Styles {
     static let titleSpacing = AppToken.Spacing.s
     static let fieldSpacing = AppToken.Spacing.l
     static let padding = AppToken.Spacing.xl3
+    // 32 visibles entre la ligne du titre et le contenu (maquettes) : la barre native compte déjà une dizaine de points
+    static let topPadding = AppToken.Spacing.xl4
     static let background = AppColor.Background.base
     static let titleFont = AppFont.Number.label
     static let titleColor = AppColor.Text.secondary

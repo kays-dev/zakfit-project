@@ -8,15 +8,14 @@ struct HistoryScreen: View {
         
         VStack(spacing: Styles.spacing) {
             
-            ScreenTitle(title: "Historique")
-            
             EmptyStateView(title: "Pas encore d'historique", message: "Tes graphiques apparaîtront dès tes premiers repas et activités.", icon: .chartColumn)
             
         }
-        .padding(Styles.padding)
+        .padding(.horizontal, Styles.padding)
+        .padding(.top, Styles.topPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Styles.background)
-        .toolbar(.hidden, for: .navigationBar)
+        .screenTitle("Historique")
         
     }
     
@@ -26,6 +25,8 @@ fileprivate struct Styles {
     
     static let spacing = AppToken.Spacing.xl4
     static let padding = AppToken.Spacing.xl3
+    // 32 visibles entre la ligne du titre et le contenu (maquettes) : la barre native compte déjà une dizaine de points
+    static let topPadding = AppToken.Spacing.xl4
     static let background = AppColor.Background.base
     
 }

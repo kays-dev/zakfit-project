@@ -8,15 +8,14 @@ struct ActivitiesScreen: View {
         
         VStack(spacing: Styles.spacing) {
             
-            ScreenTitle(title: "Activités")
-            
             EmptyStateView(title: "Aucune activité pour l'instant", message: "Ajoute ta première séance avec le bouton +.", icon: .activity)
             
         }
-        .padding(Styles.padding)
+        .padding(.horizontal, Styles.padding)
+        .padding(.top, Styles.topPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Styles.background)
-        .toolbar(.hidden, for: .navigationBar)
+        .screenTitle("Activités")
         
     }
     
@@ -26,6 +25,8 @@ fileprivate struct Styles {
     
     static let spacing = AppToken.Spacing.xl4
     static let padding = AppToken.Spacing.xl3
+    // 32 visibles entre la ligne du titre et le contenu (maquettes) : la barre native compte déjà une dizaine de points
+    static let topPadding = AppToken.Spacing.xl4
     static let background = AppColor.Background.base
     
 }

@@ -96,7 +96,8 @@ extension SignUpScreen {
                     .accessibilityHidden(true)
                 
             }
-            .padding(Styles.padding)
+            // Titre sur la ligne des boutons des autres écrans : pas de marge en haut (maquettes)
+            .padding([.horizontal, .bottom], Styles.padding)
             
         }
         .scrollDismissesKeyboard(.interactively)

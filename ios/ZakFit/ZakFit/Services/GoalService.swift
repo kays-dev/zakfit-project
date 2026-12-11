@@ -1,4 +1,4 @@
-// Service des objectifs : estimation de l'objectif calorique de départ (calcul fait par l'API).
+// Service des objectifs : estimation de départ (route publique), puis objectif en cours et enregistrement (routes protégées).
 
 import Foundation
 
@@ -12,6 +12,25 @@ struct GoalService: GoalServicing {
         let response: GoalEstimateResponse = try await apiClient.request(path: "main/goals/estimate", method: .post, body: request, isAuthenticated: false)
         
         return response.dailyCalories
+        
+    }
+    
+    // MARK: Lire l'objectif en cours : le jour se compte dans le fuseau de l'iPhone (ADR-0010)
+    func fetchCurrentGoal() async throws -> GoalResponse {
+        
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        
+        return try await apiClient.request(path: "main/goals/current", query: ["date": formatter.string(from: Date())])
+        
+    }
+    
+    // MARK: Enregistrer l'objectif du jour (remplace celui du même jour)
+    func saveGoal(_ request: CreateGoalRequest) async throws -> GoalResponse {
+        
+        try await apiClient.request(path: "main/goals", method: .post, body: request)
         
     }
     

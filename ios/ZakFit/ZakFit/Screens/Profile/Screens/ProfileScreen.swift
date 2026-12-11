@@ -9,10 +9,14 @@ struct ProfileScreen: View {
     @State private var viewModel: ProfileViewModel
     @State private var isAccountPresented = false
     @State private var isLogOutAlertPresented = false
+    @State private var isGoalsPresented = false
     
-    init(profileService: any ProfileServicing) {
+    private let goalService: any GoalServicing
+    
+    init(profileService: any ProfileServicing, goalService: any GoalServicing) {
         
-        _viewModel = State(initialValue: ProfileViewModel(service: profileService))
+        _viewModel = State(initialValue: ProfileViewModel(service: profileService, goalService: goalService))
+        self.goalService = goalService
         
     }
     
@@ -58,6 +62,16 @@ struct ProfileScreen: View {
             
         }
         .task { await viewModel.load() }
+        // Objectifs : sheet plein écran
+        .fullScreenCover(isPresented: $isGoalsPresented) {
+            
+            GoalsScreen(goalService: goalService) { goal in
+                
+                viewModel.goalSaved(goal)
+                
+            }
+            
+        }
         // Compte : sheet plein écran (prénom, nom, e-mail en lecture seule)
         .fullScreenCover(isPresented: $isAccountPresented) {
             
@@ -100,6 +114,13 @@ struct ProfileScreen: View {
                     PickerField(label: "Niveau d'activité", selection: $viewModel.activityLevel, options: (viewModel.activityLevel == nil ? [nil] : []) + ActivityLevel.allCases.map { Optional($0) }) { $0?.title ?? "À choisir" }
                     
                     PickerField(label: "Objectif de santé", selection: $viewModel.healthGoal, options: (viewModel.healthGoal == nil ? [nil] : []) + HealthGoal.allCases.map { Optional($0) }) { $0?.title ?? "À choisir" }
+                    
+                    Button { isGoalsPresented = true } label: {
+                        
+                        ProfileRow(icon: .target, title: "Objectifs", value: viewModel.goalText)
+                        
+                    }
+                    .buttonStyle(.plain)
                     
                     // Lecture seule en V1 : la modification de la taille et du poids arrive avec les pesées (V2)
                     ProfileRow(icon: .ruler, title: "Mesures", value: viewModel.measuresText, showsChevron: false)
@@ -289,7 +310,7 @@ fileprivate struct Styles {
     
     let session = SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService())
     
-    ProfileScreen(profileService: PreviewProfileService())
+    ProfileScreen(profileService: PreviewProfileService(), goalService: PreviewGoalService())
         .environment(session)
     
 }

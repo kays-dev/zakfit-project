@@ -8,6 +8,7 @@ struct MainTabScreen: View {
     
     let profileService: any ProfileServicing
     let goalService: any GoalServicing
+    let foodService: any FoodServicing
     
     var body: some View {
         
@@ -83,8 +84,20 @@ struct MainTabScreen: View {
         .animation(.easeOut(duration: Styles.animationDuration), value: viewModel.isAddMenuOpen)
         .sheet(item: $viewModel.presentedAction) { action in
             
-            ComingSoonScreen(action: action)
-                .presentationDragIndicator(.visible)
+            Group {
+                
+                switch action {
+                    
+                case .searchFood :
+                    AddFoodScreen(foodService: foodService)
+                    
+                default :
+                    ComingSoonScreen(action: action)
+                    
+                }
+                
+            }
+            .presentationDragIndicator(.visible)
             
         }
         
@@ -120,7 +133,7 @@ fileprivate struct Styles {
 
 #Preview {
     
-    MainTabScreen(profileService: PreviewProfileService(), goalService: PreviewGoalService())
+    MainTabScreen(profileService: PreviewProfileService(), goalService: PreviewGoalService(), foodService: PreviewFoodService())
         .environment(SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()))
     
 }

@@ -1,0 +1,19 @@
+// Double du service des aliments pour les aperçus Xcode : quelques œufs, dont un à moi.
+
+import Foundation
+
+struct PreviewFoodService: FoodServicing {
+    
+    static let foods = [
+        FoodResponse(id: UUID(), name: "Mes œufs brouillés", foodType: "eggs", kcal100g: 182, protein100g: 12, carbs100g: 1, fat100g: 14, source: "custom", isMine: true),
+        FoodResponse(id: UUID(), name: "Œuf, entier, cuit dur", foodType: "eggs", kcal100g: 134, protein100g: 13, carbs100g: 0.5, fat100g: 9, source: "ciqual", isMine: false),
+        FoodResponse(id: UUID(), name: "Œuf, blanc, cuit", foodType: "eggs", kcal100g: 48, protein100g: 11, carbs100g: 0.7, fat100g: 0.2, source: "ciqual", isMine: false)
+    ]
+    
+    func search(_ text: String, mine: Bool) async throws -> [FoodResponse] {
+        
+        mine ? Self.foods.filter(\.isMine) : Self.foods
+        
+    }
+    
+}

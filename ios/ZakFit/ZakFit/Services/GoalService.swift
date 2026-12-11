@@ -15,10 +15,15 @@ struct GoalService: GoalServicing {
         
     }
     
-    // MARK: Lire l'objectif en cours (aujourd'hui)
+    // MARK: Lire l'objectif en cours : le jour se compte dans le fuseau de l'iPhone (ADR-0010)
     func fetchCurrentGoal() async throws -> GoalResponse {
         
-        try await apiClient.request(path: "main/goals/current")
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        
+        return try await apiClient.request(path: "main/goals/current", query: ["date": formatter.string(from: Date())])
         
     }
     

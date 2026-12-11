@@ -29,6 +29,8 @@ final class GoalsViewModel {
     private(set) var touchedFields: Set<Field> = []
     private(set) var failureMessage: String?
     private(set) var confirmationMessage: String?
+    // Pas encore d'objectif : l'écran invite à en choisir un
+    private(set) var isEmpty = false
     
     // MARK: - Données
     private(set) var goal: GoalResponse?
@@ -75,10 +77,10 @@ final class GoalsViewModel {
         
     }
     
-    // Bouton désactivé si un champ est faux, ou pendant l'envoi (pas de double envoi)
+    // Envoi seulement si tous les champs sont justes, et pas pendant un envoi (pas de double envoi)
     var canSave: Bool {
         
-        !isSaving && goal != nil && Field.allCases.allSatisfy(isValid)
+        !isSaving && Field.allCases.allSatisfy(isValid)
         
     }
     
@@ -98,6 +100,13 @@ final class GoalsViewModel {
         do {
             
             fill(with: try await service.fetchCurrentGoal())
+            isEmpty = false
+            loadState = .loaded
+            
+        } catch APIError.badStatus(404) {
+            
+            // Aucun objectif encore : champs vides, mode automatique
+            isEmpty = true
             loadState = .loaded
             
         } catch let error as APIError {
@@ -129,6 +138,7 @@ final class GoalsViewModel {
         do {
             
             fill(with: try await service.saveGoal(makeRequest()))
+            isEmpty = false
             touchedFields = []
             confirmationMessage = "Objectifs enregistrés."
             

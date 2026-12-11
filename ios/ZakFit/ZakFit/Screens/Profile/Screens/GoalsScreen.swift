@@ -93,6 +93,15 @@ struct GoalsScreen: View {
             
             VStack(alignment: .leading, spacing: Styles.sectionSpacing) {
                 
+                // État vide : pas encore d'objectif
+                if viewModel.isEmpty {
+                    
+                    Text("Tu n'as pas encore d'objectif. Choisis-en un ci-dessous : il s'appliquera dès aujourd'hui.")
+                        .zakfitFont(Styles.noteFont)
+                        .foregroundStyle(Styles.noteColor)
+                    
+                }
+                
                 // CALORIES PAR JOUR
                 section("Calories par jour") {
                     

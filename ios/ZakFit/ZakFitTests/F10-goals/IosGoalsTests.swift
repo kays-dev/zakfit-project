@@ -9,7 +9,7 @@ extension NetworkTests {
     @Suite("F10 · ios-goals : écran Objectifs", .serialized)
     struct IosGoalsTests {
         
-        @Test("Le chargement affiche l'objectif en cours : calories et leur mode, macros, activité de la semaine, poids visé")
+        @Test("Le chargement affiche l'objectif en cours (calories et leur mode, macros, activité, poids visé) ; sans objectif, l'écran vide permet d'en créer un")
         func testLoadShowsCurrentGoal() async {
             
             // Arrange : préparer
@@ -25,6 +25,24 @@ extension NetworkTests {
             #expect(viewModel.proteinText == "130" && viewModel.carbsText == "200" && viewModel.fatText == "60")
             #expect(viewModel.sessionsText == "4" && viewModel.minutesText == "180" && viewModel.burnedText == "1500")
             #expect(viewModel.targetWeightText == "65")
+            #expect(!viewModel.isEmpty)
+            
+            // Arrange : préparer
+            // Aucun objectif encore (404)
+            let emptyService = StubGoalService()
+            emptyService.fetchError = APIError.badStatus(404)
+            let emptyViewModel = GoalsViewModel(service: emptyService)
+            
+            // Act : agir
+            await emptyViewModel.load()
+            emptyViewModel.caloriesText = ""
+            await emptyViewModel.save()
+            
+            // Assert : vérifier
+            // État vide affiché, et un objectif automatique peut être enregistré
+            #expect(emptyViewModel.loadState == .loaded)
+            #expect(emptyService.saveCalls.count == 1)
+            #expect(!emptyViewModel.isEmpty)
             
         }
         
@@ -102,7 +120,7 @@ extension NetworkTests {
         func testExpiredSessionOnSaveReturnsToLogIn() async throws {
             
             // Arrange : préparer
-            // Une session ouverte, le vrai service des objectifs sur le faux réseau
+            // Une session ouverte, le vrai service des objectifs sur le faux réseau (lecture avec le jour de l'iPhone)
             let tokens = InMemoryTokenStore(token: "jeton-expire")
             let session = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
             await session.restoreSession(checkingWith: StubProfileService())
@@ -113,6 +131,10 @@ extension NetworkTests {
             StubURLProtocol.body = Data(#"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","startDate":"2026-12-11T00:00:00Z","calorieMode":"auto","dailyCalories":1920,"proteinG":130}"#.utf8)
             await viewModel.load()
             #expect(viewModel.loadState == .loaded)
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = "yyyy-MM-dd"
+            #expect(StubURLProtocol.lastRequest?.url?.query == "date=\(formatter.string(from: Date()))")
             
             // Act : agir
             // L'API refuse le jeton à l'enregistrement

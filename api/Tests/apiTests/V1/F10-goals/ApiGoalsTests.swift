@@ -151,7 +151,7 @@ extension DatabaseTests {
                     (token, #"{"startDate":"\#(today)T12:00:00Z","calorieMode":"manual","dailyCalories":1900,"proteinG":1001}"#, "Protéines entre 0 et 1000 g"),
                     (token, #"{"startDate":"\#(today)T12:00:00Z","calorieMode":"manual"}"#, "Objectif calorique obligatoire en mode manuel (800 à 6000 kcal)"),
                     (token, #"{"startDate":"\#(today)T12:00:00Z","calorieMode":"manual","dailyCalories":1900,"targetDate":"\#(today)T12:00:00Z"}"#, "Date visée après la date de début"),
-                    (try makeToken(for: try incomplete.requireID()), #"{"startDate":"\#(today)T12:00:00Z","calorieMode":"auto"}"#, "Calcul automatique impossible, profil incomplet : date de naissance, taille, poids, niveau d'activité")
+                    (try makeToken(for: try incomplete.requireID()), #"{"startDate":"\#(today)T12:00:00Z","calorieMode":"auto"}"#, "Calcul automatique impossible, profil incomplet : date de naissance · taille · poids · niveau d'activité")
                 ]
 
                 for invalid in cases {

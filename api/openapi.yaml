@@ -26,7 +26,7 @@ tags:
   - name: Profil
     description: Profil de l'utilisateur connecté (routes protégées)
   - name: Objectifs
-    description: Objectif calorique
+    description: Objectif calorique (estimation publique), objectifs de l'utilisateur connecté
 paths:
   /health:
     get:
@@ -212,6 +212,76 @@ paths:
               example:
                 error: true
                 reason: Cet e-mail est déjà utilisé.
+  /main/goals:
+    post:
+      tags: [Objectifs]
+      summary: Enregistrer l'objectif du jour
+      description: |
+        L'objectif s'applique à partir de `startDate` (le jour de l'iPhone, envoyé à midi UTC). Un objectif du même jour est remplacé ;
+        les jours passés ne changent pas. En mode `auto`, les calories sont calculées depuis le profil et le dernier poids (Mifflin-St Jeor).
+        Un poids visé non envoyé (effacé) n'est pas repris : l'objectif n'a pas de poids visé.
+      operationId: createGoal
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGoalRequest'
+      responses:
+        '201':
+          description: Objectif enregistré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalResponse'
+        '400':
+          description: Valeur hors bornes, mode manuel sans calories, date visée trop tôt ou profil incomplet en mode automatique ; le message nomme le champ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Objectif calorique entre 800 et 6000 kcal
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /main/goals/current:
+    get:
+      tags: [Objectifs]
+      summary: Lire l'objectif d'un jour
+      description: Le dernier objectif dont la date de début est antérieure ou égale au jour demandé (aujourd'hui par défaut).
+      operationId: getCurrentGoal
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Jour au format AAAA-MM-JJ
+          schema: { type: string, format: date, example: '2026-12-11' }
+      responses:
+        '200':
+          description: Objectif en cours
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalResponse'
+        '400':
+          description: Date mal formée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Aucun objectif pour cette date
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /main/goals/estimate:
     post:
       tags: [Objectifs]
@@ -297,6 +367,37 @@ components:
         healthGoal: { type: string, enum: [lose, maintain, gain] }
         dietaryRestriction: { type: string, enum: [no_restriction, vegetarian, vegan, pescatarian, gluten_free, lactose_free] }
         nutritionPlan: { type: string, enum: [high_protein, low_carb, keto, low_fat, mediterranean, paleo], nullable: true, description: null pour l'effacer }
+    CreateGoalRequest:
+      type: object
+      required: [startDate, calorieMode]
+      properties:
+        startDate: { type: string, format: date-time, description: Jour de début (midi UTC), example: '2026-12-11T12:00:00Z' }
+        calorieMode: { type: string, enum: [manual, auto] }
+        dailyCalories: { type: integer, minimum: 800, maximum: 6000, description: Obligatoire en mode manuel, example: 1920 }
+        proteinG: { type: integer, minimum: 0, maximum: 1000, example: 130 }
+        carbsG: { type: integer, minimum: 0, maximum: 1000, example: 200 }
+        fatG: { type: integer, minimum: 0, maximum: 1000, example: 60 }
+        weeklySessions: { type: integer, minimum: 0, maximum: 21, example: 4 }
+        weeklyBurnedCalories: { type: integer, minimum: 0, maximum: 20000, example: 1500 }
+        weeklyActiveMinutes: { type: integer, minimum: 0, maximum: 10080, example: 180 }
+        targetWeightKg: { type: number, minimum: 30, maximum: 300, example: 65 }
+        targetDate: { type: string, format: date-time, description: Après la date de début }
+    GoalResponse:
+      type: object
+      required: [id, startDate, calorieMode, dailyCalories]
+      properties:
+        id: { type: string, format: uuid }
+        startDate: { type: string, format: date-time }
+        calorieMode: { type: string, enum: [manual, auto] }
+        dailyCalories: { type: integer }
+        proteinG: { type: integer, nullable: true }
+        carbsG: { type: integer, nullable: true }
+        fatG: { type: integer, nullable: true }
+        weeklySessions: { type: integer, nullable: true }
+        weeklyBurnedCalories: { type: integer, nullable: true }
+        weeklyActiveMinutes: { type: integer, nullable: true }
+        targetWeightKg: { type: number, nullable: true }
+        targetDate: { type: string, format: date-time, nullable: true }
     EstimateGoalRequest:
       type: object
       required: [birthDate, heightCm, weightKg, activityLevel, healthGoal]

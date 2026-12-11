@@ -5,5 +5,7 @@ import Foundation
 protocol GoalServicing {
     
     func estimate(_ request: GoalEstimateRequest) async throws -> Int
+    func fetchCurrentGoal() async throws -> GoalResponse
+    func saveGoal(_ request: CreateGoalRequest) async throws -> GoalResponse
     
 }

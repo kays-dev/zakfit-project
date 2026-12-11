@@ -8,7 +8,7 @@ import Testing
 struct IosAppShellTests {
     
     @Test("Une session enregistrée ouvre la barre d'onglets")
-    func testSavedSessionOpensTabBar() {
+    func testSavedSessionOpensTabBar() async {
         
         // Arrange : préparer
         // Un token déjà enregistré
@@ -16,7 +16,7 @@ struct IosAppShellTests {
         
         // Act : agir
         // Restaurer la session au lancement
-        store.restoreSession()
+        await store.restoreSession(checkingWith: StubProfileService())
         
         // Assert : vérifier
         // Connecté, et le lancement est terminé
@@ -26,14 +26,14 @@ struct IosAppShellTests {
     }
     
     @Test("Sans session enregistrée, l'app s'ouvre sur la connexion")
-    func testNoSessionOpensLogIn() {
+    func testNoSessionOpensLogIn() async {
         
         // Arrange : préparer
         // Aucun token
         let store = SessionStore(keychain: InMemoryTokenStore(), service: StubAuthService())
         
         // Act : agir
-        store.restoreSession()
+        await store.restoreSession(checkingWith: StubProfileService())
         
         // Assert : vérifier
         // Pas connecté, sans message d'erreur

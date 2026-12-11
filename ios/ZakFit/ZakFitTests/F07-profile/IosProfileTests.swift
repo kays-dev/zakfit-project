@@ -132,7 +132,7 @@ extension NetworkTests {
             // Une session ouverte, un vrai service du profil sur le faux réseau
             let tokens = InMemoryTokenStore(token: "jeton-expire")
             let session = SessionStore(keychain: tokens, service: StubAuthService())
-            session.restoreSession()
+            await session.restoreSession(checkingWith: StubProfileService())
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             client.onUnauthorized = { session.expireSession() }
             let viewModel = ProfileViewModel(service: ProfileService(apiClient: client))

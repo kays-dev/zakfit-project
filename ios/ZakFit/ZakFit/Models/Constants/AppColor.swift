@@ -98,6 +98,7 @@ enum AppColor {
     enum Selection {
         
         static let chipOnFill = Color("Selection/chipOnFill")
+        static let chipOnHighlight = Color("Selection/chipOnHighlight")
         static let chipOnStroke = Color("Selection/chipOnStroke")
         static let chipOnText = Color("Selection/chipOnText")
         static let onPillOn = Color("Selection/onPillOn")

@@ -1,4 +1,4 @@
-// Puce de choix (composant Chip, type Neutre) : icône facultative et libellé ; pleine quand elle est choisie.
+// Puce de choix (composant Chip, type Neutre) : icône facultative et libellé ; choisie, elle est en verre (flou, contour fin, reflet en haut) comme dans Figma.
 
 import SwiftUI
 
@@ -34,8 +34,23 @@ struct Chip: View {
             .foregroundStyle(isSelected ? Styles.selectedText : Styles.text)
             .padding(.horizontal, Styles.horizontalPadding)
             .padding(.vertical, Styles.verticalPadding)
-            .background(isSelected ? Styles.selectedFill : Styles.fill, in: Capsule())
-            .overlay(Capsule().stroke(isSelected ? Styles.selectedStroke : .clear, lineWidth: AppToken.Border.thin))
+            .background {
+                
+                if isSelected {
+                    
+                    // Verre : flou de l'arrière-plan, voile clair, reflet intérieur d'1 pt en haut, contour de 0,5
+                    Capsule()
+                        .fill(.ultraThinMaterial)
+                        .overlay(Capsule().fill(Styles.selectedFill.shadow(.inner(color: Styles.selectedHighlight, radius: 0, x: 0, y: Styles.highlightOffset))))
+                        .overlay(Capsule().stroke(Styles.selectedStroke, lineWidth: Styles.strokeWidth))
+                    
+                } else {
+                    
+                    Capsule().fill(Styles.fill)
+                    
+                }
+                
+            }
             
         }
         .buttonStyle(.plain)
@@ -57,6 +72,9 @@ fileprivate struct Styles {
     static let fill = AppColor.Background.raised
     static let selectedFill = AppColor.Selection.chipOnFill
     static let selectedStroke = AppColor.Selection.chipOnStroke
+    static let selectedHighlight = AppColor.Selection.chipOnHighlight
+    static let highlightOffset = AppToken.Border.thin
+    static let strokeWidth = AppToken.Border.thin / 2
     
 }
 

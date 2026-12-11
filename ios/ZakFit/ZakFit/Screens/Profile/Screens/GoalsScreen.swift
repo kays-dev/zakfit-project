@@ -136,11 +136,11 @@ struct GoalsScreen: View {
                 // MACROS PAR JOUR
                 section("Macros par jour") {
                     
-                    field(.protein, label: "Protéines", icon: .utensils, text: $viewModel.proteinText, unit: "g")
+                    field(.protein, label: "Protéines", icon: .drumstick, text: $viewModel.proteinText, unit: "g")
                     
-                    field(.carbs, label: "Glucides", icon: .utensils, text: $viewModel.carbsText, unit: "g")
+                    field(.carbs, label: "Glucides", icon: .wheat, text: $viewModel.carbsText, unit: "g")
                     
-                    field(.fat, label: "Lipides", icon: .utensils, text: $viewModel.fatText, unit: "g")
+                    field(.fat, label: "Lipides", icon: .droplet, text: $viewModel.fatText, unit: "g")
                     
                 }
                 

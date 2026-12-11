@@ -20,4 +20,11 @@ struct ProfileService: ProfileServicing {
         
     }
     
+    // MARK: Changer le mot de passe (réponse 204, sans contenu)
+    func changePassword(_ request: ChangePasswordRequest) async throws {
+        
+        _ = try await apiClient.perform(path: "main/me/password", method: .put, body: request)
+        
+    }
+    
 }

@@ -10,9 +10,12 @@ struct ProfileScreen: View {
     @State private var isAccountPresented = false
     @State private var isLogOutAlertPresented = false
     
+    private let profileService: any ProfileServicing
+    
     init(profileService: any ProfileServicing) {
         
         _viewModel = State(initialValue: ProfileViewModel(service: profileService))
+        self.profileService = profileService
         
     }
     
@@ -63,7 +66,7 @@ struct ProfileScreen: View {
             
             if let profile = viewModel.profile {
                 
-                AccountScreen(profile: profile)
+                AccountScreen(profile: profile, profileService: profileService)
                 
             }
             

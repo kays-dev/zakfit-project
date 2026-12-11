@@ -10,6 +10,8 @@ final class StubProfileService: ProfileServicing {
     var updateError: (any Error)?
     private(set) var updateCalls: [UpdateProfileRequest] = []
     private(set) var fetchCalls = 0
+    var passwordError: (any Error)?
+    private(set) var passwordCalls: [ChangePasswordRequest] = []
     
     init(profile: UserResponse = PreviewProfileService.kayla) {
         
@@ -42,6 +44,14 @@ final class StubProfileService: ProfileServicing {
         profile.nutritionPlan = request.nutritionPlan
         
         return profile
+        
+    }
+    
+    func changePassword(_ request: ChangePasswordRequest) async throws {
+        
+        passwordCalls.append(request)
+        
+        if let passwordError { throw passwordError }
         
     }
     

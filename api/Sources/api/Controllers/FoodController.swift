@@ -38,6 +38,7 @@ extension FoodController {
         
         let query = Food.query(on: req.db)
             .with(\.$foodType)
+            .with(\.$measures) { $0.with(\.$foodUnit) }
         
         if mine {
             

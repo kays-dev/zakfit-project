@@ -9,7 +9,7 @@ extension DatabaseTests {
     @Suite("F12 · api-food-search : rechercher un aliment", .serialized)
     struct ApiFoodSearchTests {
 
-        @Test("Une recherche d'au moins 2 caractères renvoie, paginés, les aliments dont le nom la contient, sans tenir compte des accents ni de la casse")
+        @Test("Une recherche d'au moins 2 caractères renvoie, paginés, les aliments dont le nom la contient, sans tenir compte des accents ni de la casse, avec leur mesure type")
         func testSearchIgnoresAccentsAndCase() async throws {
             try await withTestApp { app in
 
@@ -17,7 +17,8 @@ extension DatabaseTests {
                 let user = try await createUser(on: app.db)
                 let type = try await createType(on: app.db)
                 try await createFood("Crème fraîche épaisse", type: type, on: app.db)
-                try await createFood("Crème dessert, vanille", type: type, on: app.db)
+                let dessert = try await createFood("Crème dessert, vanille", type: type, on: app.db)
+                try await addMeasure("serving", grams: 125, to: dessert, on: app.db)
                 try await createFood("Lait entier", type: type, on: app.db)
                 let token = try makeToken(for: try user.requireID())
 
@@ -34,6 +35,9 @@ extension DatabaseTests {
                     #expect(page.items.map(\.name) == ["Crème dessert, vanille", "Crème fraîche épaisse"])
                     #expect(page.metadata.total == 2 && page.metadata.per == 10)
                     #expect(page.items.first?.kcal100g == 200 && page.items.first?.source == .ciqual && page.items.first?.isMine == false)
+                    // Mesure type : la portion si l'aliment en a une, sinon 100 g
+                    #expect(page.items.first?.typicalUnit == "serving" && page.items.first?.typicalGrams == 125)
+                    #expect(page.items.last?.typicalUnit == "100_g" && page.items.last?.typicalGrams == 100)
 
                 })
 
@@ -194,7 +198,8 @@ extension DatabaseTests.ApiFoodSearchTests {
     }
 
     //Créer un aliment : Ciqual sans créateur, personnalisé avec un créateur
-    private func createFood(_ name: String, type: FoodType, owner: User? = nil, on db: any Database) async throws {
+    @discardableResult
+    private func createFood(_ name: String, type: FoodType, owner: User? = nil, on db: any Database) async throws -> Food {
 
         let food = Food()
         food.$foodType.id = try type.requireID()
@@ -208,6 +213,23 @@ extension DatabaseTests.ApiFoodSearchTests {
         // Un aliment Ciqual a son code (règle de la base)
         food.ciqualCode = owner == nil ? String(name.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 100_000 }) : nil
         try await food.save(on: db)
+
+        return food
+
+    }
+
+    //Ajouter une mesure à un aliment (l'unité est créée au besoin)
+    private func addMeasure(_ unitName: String, grams: Double, to food: Food, on db: any Database) async throws {
+
+        let unit = FoodUnit()
+        unit.name = unitName
+        try await unit.save(on: db)
+
+        let measure = FoodMeasure()
+        measure.$food.id = try food.requireID()
+        measure.$foodUnit.id = try unit.requireID()
+        measure.gramsPerUnit = grams
+        try await measure.save(on: db)
 
     }
 

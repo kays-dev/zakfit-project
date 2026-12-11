@@ -1,4 +1,4 @@
-// Test d'interface de la story ios-food-search (F12) : menu « + » → Rechercher un aliment → résultats → sélection.
+// Test d'interface de la story ios-food-search (F12) : menu « + » → Rechercher un aliment → résultats en direct.
 
 import XCTest
 
@@ -11,7 +11,7 @@ final class UiFoodSearchTests: XCTestCase {
     }
     
     @MainActor
-    func testSearchAndSelectFood() async throws {
+    func testSearchShowsResults() async throws {
         
         // Arrange : préparer
         // L'app ouverte avec la session de Kayla, « Rechercher un aliment » ouvert depuis le menu « + »
@@ -29,16 +29,11 @@ final class UiFoodSearchTests: XCTestCase {
         
         // Assert : vérifier
         // Le Ciqual de la démo contient « Oeuf, cru »
-        let egg = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Oeuf, cru'")).firstMatch
-        XCTAssertTrue(egg.waitForExistence(timeout: 10))
+        // « Oeuf, cru », avec les kcal de sa portion type (1 pièce de 55 g)
+        XCTAssertTrue(app.staticTexts["Oeuf, cru"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["77 kcal · 1 pièce (55 g)"].exists)
+        XCTAssertTrue(app.staticTexts["Aucun aliment sélectionné"].exists)
         attach(app, name: "Ajouter un aliment · recherche")
-        
-        // Act : agir
-        egg.tap()
-        
-        // Assert : vérifier
-        XCTAssertTrue(app.staticTexts["1 aliment sélectionné"].waitForExistence(timeout: 5))
-        attach(app, name: "Ajouter un aliment · sélection")
         
     }
     

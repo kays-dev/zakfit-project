@@ -63,8 +63,7 @@ extension NetworkTests {
             #expect(service.searches.first?.text == "œuf" && service.searches.first?.mine == false)
             #expect(viewModel.loadState == .loaded)
             #expect(viewModel.results.map(\.isMine) == [true, false, false])
-            #expect(viewModel.results[1].kcalText == "134 kcal / 100 g")
-            #expect(viewModel.results[1].emoji == "🥚")
+                        #expect(viewModel.results[1].emoji == "🥚")
             
         }
         
@@ -86,28 +85,18 @@ extension NetworkTests {
             
         }
         
-        @Test("Toucher un aliment le sélectionne pour la saisie de la quantité ; le toucher à nouveau le retire")
-        func testTapSelectsFood() async {
+        @Test("Sous le nom, les kcal d'une portion type (« 80 kcal · 1 pièce (60 g) »), sinon pour 100 g, comme les maquettes")
+        func testRowShowsTypicalPortion() async {
             
             // Arrange : préparer
             let viewModel = AddFoodViewModel(service: StubFoodService())
+            
+            // Act : agir
             viewModel.searchText = "œuf"
             await viewModel.search()
-            let egg = viewModel.results[1]
-            
-            // Act : agir
-            viewModel.toggle(egg)
             
             // Assert : vérifier
-            #expect(viewModel.isSelected(egg))
-            #expect(viewModel.selectionText == "1 aliment sélectionné")
-            
-            // Act : agir
-            viewModel.toggle(egg)
-            
-            // Assert : vérifier
-            #expect(viewModel.selectedFoods.isEmpty)
-            #expect(viewModel.selectionText == "Aucun aliment sélectionné")
+            #expect(viewModel.results.map(\.kcalText) == ["273 kcal · 1 portion (150 g)", "80 kcal · 1 pièce (60 g)", "48 kcal · 100 g"])
             
         }
         

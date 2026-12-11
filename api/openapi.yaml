@@ -473,7 +473,7 @@ components:
         nutritionPlan: { type: string, enum: [high_protein, low_carb, keto, low_fat, mediterranean, paleo], nullable: true }
     Food:
       type: object
-      required: [id, name, foodType, kcal100g, protein100g, carbs100g, fat100g, source, isMine]
+      required: [id, name, foodType, kcal100g, protein100g, carbs100g, fat100g, source, isMine, typicalUnit, typicalGrams]
       properties:
         id: { type: string, format: uuid }
         name: { type: string, example: 'Pomme, crue' }
@@ -484,6 +484,8 @@ components:
         fat100g: { type: number }
         source: { type: string, enum: [ciqual, open_food_facts, custom] }
         isMine: { type: boolean, description: Aliment personnalisé de l'utilisateur du jeton }
+        typicalUnit: { type: string, description: 'Unité de la mesure type (piece, serving, slice…), 100_g sans portion', example: piece }
+        typicalGrams: { type: number, description: Grammes de la mesure type, example: 55 }
     FoodPage:
       type: object
       required: [items, metadata]

@@ -1,4 +1,4 @@
-// Ajouter un aliment : onglets Rechercher / Mes aliments, recherche en direct (2 lettres au moins), aliments sélectionnés.
+// Ajouter un aliment : onglets Rechercher / Mes aliments, recherche en direct (2 lettres au moins) ; le choix de l'aliment (quantité, repas) arrive avec F14.
 
 import Foundation
 import Observation
@@ -46,8 +46,6 @@ final class AddFoodViewModel {
     var tab: Tab = .search
     var searchText = ""
     private(set) var results: [FoodResponse] = []
-    // Aliments choisis pour la saisie de la quantité (F14)
-    private(set) var selectedFoods: [FoodResponse] = []
     
     private let service: any FoodServicing
     
@@ -88,24 +86,6 @@ final class AddFoodViewModel {
     var sectionTitle: String {
         
         tab == .mine ? "Mes aliments" : "Aliments"
-        
-    }
-    
-    var selectionText: String {
-        
-        switch selectedFoods.count {
-            
-        case 0 : "Aucun aliment sélectionné"
-        case 1 : "1 aliment sélectionné"
-        default : "\(selectedFoods.count) aliments sélectionnés"
-            
-        }
-        
-    }
-    
-    func isSelected(_ food: FoodResponse) -> Bool {
-        
-        selectedFoods.contains(food)
         
     }
     
@@ -173,21 +153,6 @@ final class AddFoodViewModel {
         
         searchText = ""
         scheduleSearch()
-        
-    }
-    
-    //Toucher un aliment : il est sélectionné (ou retiré s'il l'était)
-    func toggle(_ food: FoodResponse) {
-        
-        if let index = selectedFoods.firstIndex(of: food) {
-            
-            selectedFoods.remove(at: index)
-            
-        } else {
-            
-            selectedFoods.append(food)
-            
-        }
         
     }
     

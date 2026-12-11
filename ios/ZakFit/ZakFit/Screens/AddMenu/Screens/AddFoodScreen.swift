@@ -99,6 +99,25 @@ struct AddFoodScreen: View {
                     .submitLabel(.search)
                     .accessibilityLabel("Rechercher un aliment")
                 
+                // Effacer la saisie (maquettes : croix ronde dans le champ)
+                if !viewModel.searchText.isEmpty {
+                    
+                    Button { viewModel.searchText = "" } label: {
+                        
+                        AppImage.Icon.close.image
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: Styles.clearIconSize, height: Styles.clearIconSize)
+                            .foregroundStyle(Styles.titleColor)
+                            .frame(width: Styles.iconSize, height: Styles.iconSize)
+                            .background(Styles.clearFill, in: Circle())
+                        
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Effacer la recherche")
+                    
+                }
+                
             }
             .padding(.horizontal, Styles.fieldPadding)
             .frame(minHeight: Styles.fieldHeight)
@@ -123,29 +142,14 @@ struct AddFoodScreen: View {
         
     }
     
-    // Cadre en pointillés des aliments sélectionnés
+    // Cadre en pointillés des aliments sélectionnés : vide ici ; F14 le remplit (quantité, repas, total des kcal)
     private var selectionTray: some View {
         
-        VStack(spacing: Styles.innerSpacing) {
-            
-            Text(viewModel.selectionText)
-                .zakfitFont(Styles.trayFont)
-                .foregroundStyle(Styles.secondaryColor)
-            
-            if !viewModel.selectedFoods.isEmpty {
-                
-                Text(viewModel.selectedFoods.map { "\($0.emoji) \($0.name)" }.joined(separator: " · "))
-                    .zakfitFont(Styles.noteFont)
-                    .foregroundStyle(Styles.titleColor)
-                    .multilineTextAlignment(.center)
-                
-            }
-            
-        }
-        .frame(maxWidth: .infinity, minHeight: Styles.fieldHeight)
-        .padding(Styles.innerSpacing)
-        .overlay(RoundedRectangle(cornerRadius: Styles.fieldRadius).stroke(Styles.fieldBorder, style: StrokeStyle(lineWidth: AppToken.Border.thin, dash: [Styles.dash])))
-        .accessibilityElement(children: .combine)
+        Text("Aucun aliment sélectionné")
+            .zakfitFont(Styles.trayFont)
+            .foregroundStyle(Styles.secondaryColor)
+            .frame(maxWidth: .infinity, minHeight: Styles.fieldHeight)
+            .overlay(RoundedRectangle(cornerRadius: Styles.fieldRadius).stroke(Styles.fieldBorder, style: StrokeStyle(lineWidth: AppToken.Border.thin, dash: [Styles.dash, Styles.dashGap])))
         
     }
     
@@ -195,11 +199,8 @@ struct AddFoodScreen: View {
                         
                         ForEach(viewModel.results) { food in
                             
-                            FoodRow(food: food, isSelected: viewModel.isSelected(food)) {
-                                
-                                viewModel.toggle(food)
-                                
-                            }
+                            // Toucher un aliment ouvrira sa fiche (quantité, repas) avec F14
+                            FoodRow(food: food)
                             
                         }
                         
@@ -225,14 +226,17 @@ fileprivate struct Styles {
     static let fieldRadius = AppToken.Radius.field
     static let fieldFill = AppColor.Field.fill
     static let fieldBorder = AppColor.Border.field
-    static let dash = AppToken.Scale.primitive4
+    static let dash = AppToken.Scale.primitive4 + AppToken.Scale.primitive2
+    static let dashGap = AppToken.Scale.primitive4
+    static let clearIconSize = AppToken.Spacing.s
+    static let clearFill = AppColor.Border.field
     static let iconSize = AppToken.Size.iconSmall
     static let stateHeight = AppToken.Scale.primitive240
     static let background = AppColor.Background.raised
     static let titleFont = AppFont.Title.title2
     static let titleColor = AppColor.Text.primary
     static let valueFont = AppFont.Text.body
-    static let trayFont = AppFont.Text.callout
+    static let trayFont = AppFont.Text.subhead
     static let sectionFont = AppFont.Text.subhead
     static let noteFont = AppFont.Text.footnote
     static let secondaryColor = AppColor.Text.secondary

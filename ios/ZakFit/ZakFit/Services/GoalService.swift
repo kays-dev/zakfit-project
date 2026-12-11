@@ -9,7 +9,7 @@ struct GoalService: GoalServicing {
     // MARK: Estimer l'objectif calorique (rien n'est enregistré)
     func estimate(_ request: GoalEstimateRequest) async throws -> Int {
         
-        let response: GoalEstimateResponse = try await apiClient.request(path: "main/goals/estimate", method: .post, body: request)
+        let response: GoalEstimateResponse = try await apiClient.request(path: "main/goals/estimate", method: .post, body: request, isAuthenticated: false)
         
         return response.dailyCalories
         

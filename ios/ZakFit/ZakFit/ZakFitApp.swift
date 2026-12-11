@@ -54,7 +54,7 @@ struct ZakFitApp: App {
                     
                 } else {
                     
-                    LogInScreen(errorMessage: sessionStore.errorMessage, goalService: goalService)
+                    LogInScreen(sessionStore: sessionStore, goalService: goalService)
                     
                 }
                 

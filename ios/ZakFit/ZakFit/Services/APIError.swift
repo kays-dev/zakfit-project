@@ -16,7 +16,7 @@ enum APIError: Error {
     // Statut HTTP hors 200..<300 (401, 404…), sans message de l'API
     case badStatus(Int)
     
-    // Refus de l'API avec un message prévu pour l'utilisateur (400 qui nomme le champ, 409 e-mail déjà utilisé)
+    // Refus de l'API avec un message prévu pour l'utilisateur (400 qui nomme le champ, 401 identifiants invalides, 409 e-mail déjà utilisé)
     case rejected(Int, String)
     
     // Le JSON ne correspond pas au DTO attendu

@@ -1,58 +1,96 @@
-// Écran de connexion : affiché sans session valide. Le formulaire arrive avec F05 (se connecter).
+// Écran de connexion « Bon retour » : affiché sans session valide ; lien vers l'inscription.
 
 import SwiftUI
 
 struct LogInScreen: View {
     
-    // Message de session expirée, transmis par la session
-    let errorMessage: String?
-    let goalService: any GoalServicing
-    
     @Environment(SessionStore.self) private var sessionStore
+    @State private var viewModel: LogInViewModel
+    
+    private let goalService: any GoalServicing
     @State private var isSignUpPresented = false
+    @FocusState private var focusedField: LogInViewModel.Field?
+    
+    init(sessionStore: SessionStore, goalService: any GoalServicing) {
+        
+        _viewModel = State(initialValue: LogInViewModel(sessionStore: sessionStore))
+        self.goalService = goalService
+        
+    }
     
     var body: some View {
         
-        VStack(spacing: Styles.spacing) {
+        ScrollView {
             
-            ScreenTitle(title: "Connexion")
-            
-            if let errorMessage {
+            VStack(alignment: .leading, spacing: Styles.spacing) {
                 
-                Text(errorMessage)
-                    .zakfitFont(Styles.errorFont)
-                    .foregroundStyle(Styles.errorColor)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                ScreenTitle(title: "Bon retour")
+                
+                // Session expirée (401 sur un appel protégé)
+                if let message = viewModel.sessionMessage, viewModel.failure == nil {
+                    
+                    ErrorBanner(title: "Session expirée", message: message)
+                    
+                }
+                
+                FormField(label: "E-mail", icon: .mail, placeholder: "nom@exemple.fr", text: $viewModel.email, keyboard: .emailAddress, contentType: .username, isValid: viewModel.isValid(.email), error: viewModel.error(for: .email))
+                    .focused($focusedField, equals: .email)
+                
+                FormField(label: "Mot de passe", icon: .lock, placeholder: "Ton mot de passe", text: $viewModel.password, isSecure: true, contentType: .password, isValid: viewModel.isValid(.password), error: viewModel.error(for: .password))
+                    .focused($focusedField, equals: .password)
+                
+                // Erreur de connexion, juste avant le bouton
+                if let failure = viewModel.failure {
+                    
+                    ErrorBanner(title: failure.title, message: failure.message)
+                    
+                }
+                
+                PrimaryButton(title: "Se connecter", isLoading: viewModel.isLoading) {
+                    
+                    Task { await viewModel.submit() }
+                    
+                }
+                .disabled(!viewModel.canSubmit)
+                
+                HStack(spacing: Styles.linkSpacing) {
+                    
+                    Text("Pas encore de compte ?")
+                        .foregroundStyle(Styles.linkTextColor)
+                    
+                    Button("Créer un compte") { isSignUpPresented = true }
+                        .foregroundStyle(Styles.linkColor)
+                    
+                }
+                .zakfitFont(Styles.linkFont)
+                .frame(maxWidth: .infinity)
                 
             }
+            .padding(Styles.padding)
             
-            EmptyStateView(title: "Bientôt disponible", message: "La connexion arrive dans une prochaine version de l'app.", icon: .user)
-            
-            HStack(spacing: Styles.linkSpacing) {
-                
-                Text("Pas encore de compte ?")
-                    .foregroundStyle(AppColor.Text.secondary)
-                
-                Button("Crée ton compte") { isSignUpPresented = true }
-                    .foregroundStyle(AppColor.Text.primary)
-                
-            }
-            .zakfitFont(AppFont.Text.footnote)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        // Logo en bas de la page (maquettes du 10/12)
+        .safeAreaInset(edge: .bottom) {
             
             AppImage.launchLogo
                 .resizable()
                 .scaledToFit()
                 .frame(width: Styles.logoWidth)
+                .padding(.bottom, Styles.padding)
                 .accessibilityHidden(true)
             
         }
-        .padding(Styles.padding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Styles.background)
+        .background { Styles.background.ignoresSafeArea() }
+        .onChange(of: focusedField) { previous, _ in
+            
+            if let previous { viewModel.leave(previous) }
+            
+        }
         // Inscription : page à part entière, sans bouton retour
         .fullScreenCover(isPresented: $isSignUpPresented) {
             
-            SignUpScreen(viewModel: SignUpViewModel(sessionStore: sessionStore, goalService: goalService))
+            SignUpScreen(sessionStore: sessionStore, goalService: goalService)
             
         }
         
@@ -62,11 +100,12 @@ struct LogInScreen: View {
 
 fileprivate struct Styles {
     
-    static let spacing = AppToken.Spacing.xl4
+    static let spacing = AppToken.Spacing.l
     static let padding = AppToken.Spacing.xl3
-    static let errorFont = AppFont.Text.callout
-    static let errorColor = AppColor.Status.dangerText
     static let linkSpacing = AppToken.Spacing.xs3
+    static let linkFont = AppFont.Text.footnote
+    static let linkTextColor = AppColor.Text.secondary
+    static let linkColor = AppColor.Text.primary
     static let logoWidth = AppToken.Size.logoSmall
     static let background = AppColor.Background.base
     
@@ -74,7 +113,9 @@ fileprivate struct Styles {
 
 #Preview {
     
-    LogInScreen(errorMessage: "Ta session a expiré. Reconnecte-toi.", goalService: PreviewGoalService())
-        .environment(SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()))
+    let session = SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService())
+    
+    LogInScreen(sessionStore: session, goalService: PreviewGoalService())
+        .environment(session)
     
 }

@@ -1,25 +1,45 @@
-// Profil (sheet plein écran, ouverte par l'avatar du Résumé) : son contenu arrive avec F07.
+// Profil (sheet plein écran, ouverte par l'avatar du Résumé) : identité, corps et activité, alimentation, puis « Enregistrer ».
 
 import SwiftUI
 
 struct ProfileScreen: View {
     
     @Environment(\.dismiss) private var dismiss
+    @State private var viewModel: ProfileViewModel
+    @State private var isAccountPresented = false
+    
+    init(profileService: any ProfileServicing) {
+        
+        _viewModel = State(initialValue: ProfileViewModel(service: profileService))
+        
+    }
     
     var body: some View {
         
         NavigationStack {
             
-            VStack(spacing: Styles.spacing) {
+            Group {
                 
-                ScreenTitle(title: "Profil")
+                switch viewModel.loadState {
+                    
+                case .loading :
+                    LoadingView(message: "Chargement du profil…")
                 
-                EmptyStateView(title: "Bientôt disponible", message: "Ton profil, ton compte et tes objectifs arrivent dans une prochaine version de l'app.", icon: .user)
+                case .failed(let message) :
+                    ErrorStateView(message: message) {
+                        
+                        Task { await viewModel.load() }
+                        
+                    }
+                
+                case .loaded :
+                    content
+                    
+                }
                 
             }
-            .padding(Styles.padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(Styles.background)
+            .background { Styles.background.ignoresSafeArea() }
             .toolbar {
                 
                 // Bouton de fermeture natif (croix système, verre d'iOS 26)
@@ -34,6 +54,179 @@ struct ProfileScreen: View {
             }
             
         }
+        .task { await viewModel.load() }
+        // Compte : sheet plein écran (prénom, nom, e-mail en lecture seule)
+        .fullScreenCover(isPresented: $isAccountPresented) {
+            
+            if let profile = viewModel.profile {
+                
+                AccountScreen(profile: profile)
+                
+            }
+            
+        }
+        
+    }
+    
+    // Formulaire du profil, une fois chargé
+    private var content: some View {
+        
+        ScrollView {
+            
+            VStack(alignment: .leading, spacing: Styles.sectionSpacing) {
+                
+                ScreenTitle(title: "Profil")
+                
+                // IDENTITÉ
+                section("Identité") {
+                    
+                    PickerField(label: "Genre", selection: $viewModel.gender, options: Gender.allCases) { $0.title }
+                    
+                    birthDateField
+                    
+                    Button { isAccountPresented = true } label: {
+                        
+                        ProfileRow(icon: .user, title: "Compte", value: viewModel.fullName)
+                        
+                    }
+                    .buttonStyle(.plain)
+                    
+                }
+                
+                // CORPS ET ACTIVITÉ
+                section("Corps et activité") {
+                    
+                    PickerField(label: "Niveau d'activité", selection: $viewModel.activityLevel, options: (viewModel.activityLevel == nil ? [nil] : []) + ActivityLevel.allCases.map { Optional($0) }) { $0?.title ?? "À choisir" }
+                    
+                    PickerField(label: "Objectif de santé", selection: $viewModel.healthGoal, options: (viewModel.healthGoal == nil ? [nil] : []) + HealthGoal.allCases.map { Optional($0) }) { $0?.title ?? "À choisir" }
+                    
+                    // Lecture seule en V1 : la modification de la taille et du poids arrive avec les pesées (V2)
+                    ProfileRow(icon: .ruler, title: "Mesures", value: viewModel.measuresText, showsChevron: false)
+                    
+                }
+                
+                // ALIMENTATION
+                section("Alimentation") {
+                    
+                    PickerField(label: "Restriction alimentaire", selection: $viewModel.dietaryRestriction, options: DietaryRestriction.allCases) { $0.title }
+                    
+                    PickerField(label: "Orientation nutritionnelle", selection: $viewModel.nutritionPlan, options: [nil] + NutritionPlan.allCases.map { Optional($0) }) { $0?.title ?? "Aucune" }
+                    
+                }
+                
+                // Enregistrement : erreur ou confirmation juste avant le bouton
+                VStack(spacing: Styles.buttonSpacing) {
+                    
+                    if let message = viewModel.failureMessage {
+                        
+                        ErrorBanner(title: "Enregistrement impossible", message: message)
+                        
+                    }
+                    
+                    if let message = viewModel.confirmationMessage {
+                        
+                        Text(message)
+                            .zakfitFont(Styles.confirmationFont)
+                            .foregroundStyle(Styles.confirmationColor)
+                            .frame(maxWidth: .infinity)
+                        
+                    }
+                    
+                    PrimaryButton(title: "Enregistrer", isLoading: viewModel.isSaving) {
+                        
+                        Task { await viewModel.save() }
+                        
+                    }
+                    .disabled(!viewModel.canSave)
+                    
+                }
+                
+            }
+            .padding(Styles.padding)
+            
+        }
+        .onChange(of: viewModel.confirmationMessage) { _, message in
+            
+            // VoiceOver annonce la confirmation
+            if let message { AccessibilityNotification.Announcement(message).post() }
+            
+        }
+        
+    }
+    
+    // Section du formulaire : 12 du titre au contenu, 16 entre les champs
+    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        
+        VStack(alignment: .leading, spacing: Styles.titleSpacing) {
+            
+            SectionTitle(title: title)
+            
+            VStack(alignment: .leading, spacing: Styles.fieldSpacing) {
+                
+                content()
+                
+            }
+            
+        }
+        
+    }
+    
+    // Date de naissance : sélecteur de date natif dans un champ, message sous le champ si l'âge sort des bornes
+    private var birthDateField: some View {
+        
+        VStack(alignment: .leading, spacing: Styles.labelSpacing) {
+            
+            Text("Date de naissance")
+                .zakfitFont(Styles.labelFont)
+                .foregroundStyle(Styles.labelColor)
+            
+            HStack {
+                
+                if viewModel.birthDate == nil {
+                    
+                    // Pas encore de date : on n'affiche pas une date par défaut qui ferait croire qu'elle est remplie
+                    Button("Choisis ta date de naissance") {
+                        
+                        viewModel.birthDate = Calendar.current.date(byAdding: .year, value: -30, to: Date())
+                        
+                    }
+                    .zakfitFont(Styles.valueFont)
+                    .foregroundStyle(Styles.placeholderColor)
+                    
+                } else {
+                    
+                    DatePicker("Date de naissance", selection: Binding(get: { viewModel.birthDate ?? Date() }, set: { viewModel.birthDate = $0 }), in: ...Date(), displayedComponents: .date)
+                        .labelsHidden()
+                        .environment(\.locale, Locale(identifier: "fr_FR"))
+                        .tint(Styles.datePickerTint)
+                    
+                }
+                
+                Spacer()
+                
+                AppImage.Icon.calendar.image
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Styles.iconSize, height: Styles.iconSize)
+                    .foregroundStyle(Styles.labelColor)
+                    .accessibilityHidden(true)
+                
+            }
+            .padding(.horizontal, Styles.fieldPadding)
+            .frame(minHeight: Styles.fieldHeight)
+            .background(Styles.fieldFill, in: RoundedRectangle(cornerRadius: Styles.fieldRadius))
+            .overlay(RoundedRectangle(cornerRadius: Styles.fieldRadius).stroke(Styles.fieldBorder, lineWidth: AppToken.Border.thin))
+            
+            if let message = viewModel.birthDateMessage {
+                
+                Text(message)
+                    .zakfitFont(Styles.errorFont)
+                    .foregroundStyle(Styles.errorColor)
+                    .onAppear { AccessibilityNotification.Announcement(message).post() }
+                
+            }
+            
+        }
         
     }
     
@@ -41,16 +234,36 @@ struct ProfileScreen: View {
 
 fileprivate struct Styles {
     
-    static let spacing = AppToken.Spacing.xl4
+    // Échelle des écrans (ADR-0012) : 32 entre sections, 12 du titre de section au contenu, 16 entre champs
+    static let sectionSpacing = AppToken.Spacing.xl5
+    static let titleSpacing = AppToken.Spacing.s
+    static let fieldSpacing = AppToken.Spacing.l
+    static let buttonSpacing = AppToken.Spacing.s
+    static let labelSpacing = AppToken.Spacing.xs2
     static let padding = AppToken.Spacing.xl3
     static let background = AppColor.Background.base
     // Boutons de la barre du haut : couleur de base, jamais l'orange de l'app
     static let toolbarButtonColor = AppColor.Text.primary
+    static let labelFont = AppFont.Text.subhead
+    static let labelColor = AppColor.Text.secondary
+    static let valueFont = AppFont.Text.body
+    static let placeholderColor = AppColor.Text.tertiary
+    static let iconSize = AppToken.Size.iconSmall
+    static let fieldPadding = AppToken.Spacing.l
+    static let fieldHeight = AppToken.Size.field
+    static let fieldRadius = AppToken.Radius.field
+    static let fieldFill = AppColor.Field.fill
+    static let fieldBorder = AppColor.Border.field
+    static let datePickerTint = AppColor.Accent.graphic
+    static let errorFont = AppFont.Text.footnote
+    static let errorColor = AppColor.Status.dangerText
+    static let confirmationFont = AppFont.Text.footnote
+    static let confirmationColor = AppColor.Status.successText
     
 }
 
 #Preview {
     
-    ProfileScreen()
+    ProfileScreen(profileService: PreviewProfileService())
     
 }

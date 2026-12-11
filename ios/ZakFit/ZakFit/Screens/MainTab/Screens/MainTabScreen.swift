@@ -6,13 +6,15 @@ struct MainTabScreen: View {
     
     @State private var viewModel = MainTabViewModel()
     
+    let profileService: any ProfileServicing
+    
     var body: some View {
         
         TabView(selection: Binding(get: { viewModel.selectedTab }, set: { viewModel.select($0) })) {
             
             Tab("Résumé", image: AppImage.Icon.layoutGrid.rawValue, value: MainTab.summary) {
                 
-                NavigationStack { SummaryScreen() }
+                NavigationStack { SummaryScreen(profileService: profileService) }
                 
             }
             
@@ -100,6 +102,6 @@ fileprivate struct Styles {
 
 #Preview {
     
-    MainTabScreen()
+    MainTabScreen(profileService: PreviewProfileService())
     
 }

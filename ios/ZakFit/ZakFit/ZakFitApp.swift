@@ -62,7 +62,7 @@ struct ZakFitApp: App {
                     
                 } else if sessionStore.isLoggedIn {
                     
-                    MainTabScreen(profileService: profileService)
+                    MainTabScreen(profileService: profileService, goalService: goalService)
                     
                 } else {
                     

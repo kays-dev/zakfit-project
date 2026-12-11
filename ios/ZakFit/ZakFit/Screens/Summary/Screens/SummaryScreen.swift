@@ -7,6 +7,7 @@ struct SummaryScreen: View {
     @State private var isProfilePresented = false
     
     let profileService: any ProfileServicing
+    let goalService: any GoalServicing
     
     var body: some View {
         
@@ -42,7 +43,7 @@ struct SummaryScreen: View {
         }
         .fullScreenCover(isPresented: $isProfilePresented) {
             
-            ProfileScreen(profileService: profileService)
+            ProfileScreen(profileService: profileService, goalService: goalService)
             
         }
         
@@ -64,7 +65,7 @@ fileprivate struct Styles {
 
 #Preview {
     
-    NavigationStack { SummaryScreen(profileService: PreviewProfileService()) }
+    NavigationStack { SummaryScreen(profileService: PreviewProfileService(), goalService: PreviewGoalService()) }
         .environment(SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()))
     
 }

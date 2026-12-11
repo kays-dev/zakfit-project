@@ -29,6 +29,8 @@ enum AppImage {
         case ruler = "Icon/ruler"
         case scale = "Icon/scale"
         case target = "Icon/target"
+        case flame = "Icon/flame"
+        case timer = "Icon/timer"
         case circleCheck = "Icon/circle-check"
         case info = "Icon/info"
         case circleExclamationPoint = "Icon/circle-exclamation-point"

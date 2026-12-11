@@ -7,6 +7,7 @@ struct MainTabScreen: View {
     @State private var viewModel = MainTabViewModel()
     
     let profileService: any ProfileServicing
+    let goalService: any GoalServicing
     
     var body: some View {
         
@@ -14,7 +15,7 @@ struct MainTabScreen: View {
             
             Tab("Résumé", image: AppImage.Icon.layoutGrid.rawValue, value: MainTab.summary) {
                 
-                NavigationStack { SummaryScreen(profileService: profileService) }
+                NavigationStack { SummaryScreen(profileService: profileService, goalService: goalService) }
                 
             }
             
@@ -119,7 +120,7 @@ fileprivate struct Styles {
 
 #Preview {
     
-    MainTabScreen(profileService: PreviewProfileService())
+    MainTabScreen(profileService: PreviewProfileService(), goalService: PreviewGoalService())
         .environment(SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()))
     
 }

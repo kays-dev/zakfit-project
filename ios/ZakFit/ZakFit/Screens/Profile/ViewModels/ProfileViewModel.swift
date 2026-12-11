@@ -24,6 +24,8 @@ final class ProfileViewModel {
     
     // MARK: - Données
     private(set) var profile: UserResponse?
+    // Calories de l'objectif en cours (ligne « Objectifs »)
+    private(set) var goalCalories: Int?
     
     var gender: Gender = .unspecified
     // nil tant que le profil n'a pas de date de naissance (le champ propose alors de la choisir)
@@ -34,10 +36,12 @@ final class ProfileViewModel {
     var nutritionPlan: NutritionPlan?
     
     private let service: any ProfileServicing
+    private let goalService: (any GoalServicing)?
     
-    init(service: any ProfileServicing) {
+    init(service: any ProfileServicing, goalService: (any GoalServicing)? = nil) {
         
         self.service = service
+        self.goalService = goalService
         
     }
     
@@ -77,6 +81,13 @@ final class ProfileViewModel {
         
     }
     
+    // Valeur de la ligne « Objectifs » : « 1920 kcal »
+    var goalText: String {
+        
+        goalCalories.map { "\($0) kcal" } ?? ""
+        
+    }
+    
     // Valeurs de la ligne « Mesures » (lecture seule en V1) : « 168 cm · 72 kg »
     var measuresText: String {
         
@@ -97,6 +108,8 @@ final class ProfileViewModel {
         do {
             
             fill(with: try await service.fetchProfile())
+            // L'objectif en cours n'empêche pas d'afficher le profil s'il manque
+            goalCalories = try? await goalService?.fetchCurrentGoal().dailyCalories
             loadState = .loaded
             
         } catch let error as APIError {
@@ -108,6 +121,13 @@ final class ProfileViewModel {
             loadState = .failed(APIError.invalidResponse.message)
             
         }
+        
+    }
+    
+    //Objectif enregistré dans l'écran Objectifs : la ligne « Objectifs » suit
+    func goalSaved(_ goal: GoalResponse) {
+        
+        goalCalories = goal.dailyCalories
         
     }
     

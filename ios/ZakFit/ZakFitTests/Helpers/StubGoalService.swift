@@ -47,7 +47,7 @@ final class StubGoalService: GoalServicing {
         goal.weeklySessions = request.weeklySessions
         goal.weeklyBurnedCalories = request.weeklyBurnedCalories
         goal.weeklyActiveMinutes = request.weeklyActiveMinutes
-        goal.targetWeightKg = request.targetWeightKg ?? goal.targetWeightKg
+        goal.targetWeightKg = request.targetWeightKg
         
         return goal
         

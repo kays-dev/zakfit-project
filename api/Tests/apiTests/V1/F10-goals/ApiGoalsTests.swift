@@ -9,7 +9,7 @@ extension DatabaseTests {
     @Suite("F10 · api-goals : enregistrer ses objectifs", .serialized)
     struct ApiGoalsTests {
 
-        @Test("Un objectif manuel valide s'applique à partir du jour envoyé (201) ; un poids visé non envoyé reprend celui de l'objectif en cours")
+        @Test("Un objectif manuel valide s'applique à partir du jour envoyé (201) ; un poids visé effacé n'est pas repris de l'objectif précédent")
         func testCreateGoalAppliesFromStartDay() async throws {
             try await withTestApp { app in
 
@@ -33,7 +33,7 @@ extension DatabaseTests {
                     let goal = try res.content.decode(GoalResponseDTO.self)
                     #expect(goal.dailyCalories == 1900 && goal.calorieMode == .manual)
                     #expect(goal.proteinG == 130 && goal.weeklySessions == 4 && goal.weeklyActiveMinutes == 180)
-                    #expect(goal.targetWeightKg == 62)
+                    #expect(goal.targetWeightKg == nil)
                     #expect(goal.startDate == day(0))
 
                 })

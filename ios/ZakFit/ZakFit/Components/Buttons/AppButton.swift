@@ -4,11 +4,12 @@ import SwiftUI
 
 struct AppButton: View {
     
-    // Variantes « Style » du composant Figma (Texte et Danger arriveront avec leurs écrans)
+    // Variantes « Style » du composant Figma (Texte et Danger arriveront avec leurs écrans ; « Danger texte » pour supprimer le compte)
     enum Style {
         
         case primary
         case secondary
+        case dangerText
         
     }
     
@@ -53,6 +54,7 @@ struct AppButton: View {
             
         case .primary : Styles.primaryText
         case .secondary : Styles.secondaryText
+        case .dangerText : Styles.dangerText
             
         }
         
@@ -64,6 +66,7 @@ struct AppButton: View {
             
         case .primary : Styles.primaryBackground
         case .secondary : Styles.secondaryBackground
+        case .dangerText : Styles.clearBackground
             
         }
         
@@ -79,6 +82,9 @@ fileprivate struct Styles {
     static let primaryBackground = AppColor.Accent.graphic
     static let secondaryText = AppColor.Text.primary
     static let secondaryBackground = AppColor.Field.fill
+    // Danger texte : texte rouge, sans fond
+    static let dangerText = AppColor.Status.dangerText
+    static let clearBackground = Color.clear
     
 }
 

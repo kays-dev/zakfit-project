@@ -9,6 +9,9 @@ struct ProfileScreen: View {
     @State private var viewModel: ProfileViewModel
     @State private var isAccountPresented = false
     @State private var isLogOutAlertPresented = false
+    @State private var isDeleteAlertPresented = false
+    @State private var isDeleting = false
+    @State private var deleteErrorMessage: String?
     @State private var isGoalsPresented = false
     
     private let goalService: any GoalServicing
@@ -168,6 +171,20 @@ struct ProfileScreen: View {
                         
                     }
                     
+                    // Suppression du compte : confirmée par une alerte native (règle 2 du design system)
+                    if let message = deleteErrorMessage {
+                        
+                        ErrorBanner(title: "Compte non supprimé", message: message)
+                        
+                    }
+                    
+                    AppButton(title: "Supprimer mon compte", style: .dangerText, isLoading: isDeleting) {
+                        
+                        isDeleteAlertPresented = true
+                        
+                    }
+                    .disabled(isDeleting)
+                    
                 }
                 
             }
@@ -187,10 +204,49 @@ struct ProfileScreen: View {
             Text("Tu devras te reconnecter pour retrouver tes données.")
             
         }
+        .alert("Supprimer ton compte ?", isPresented: $isDeleteAlertPresented) {
+            
+            Button("Supprimer", role: .destructive) {
+                
+                Task { await deleteAccount() }
+                
+            }
+            
+            Button("Annuler", role: .cancel) { }
+            
+        } message: {
+            
+            Text("Tes repas, activités, objectifs, pesées et aliments personnalisés seront supprimés. Cette action est définitive.")
+            
+        }
         .onChange(of: viewModel.confirmationMessage) { _, message in
             
             // VoiceOver annonce la confirmation
             if let message { AccessibilityNotification.Announcement(message).post() }
+            
+        }
+        
+    }
+    
+    //Supprimer le compte : en cas de succès, la session se ferme et l'app revient à la connexion
+    private func deleteAccount() async {
+        
+        isDeleting = true
+        deleteErrorMessage = nil
+        
+        defer { isDeleting = false }
+        
+        do {
+            
+            try await sessionStore.deleteAccount()
+            
+        } catch let error as APIError {
+            
+            deleteErrorMessage = error.message
+            
+        } catch {
+            
+            deleteErrorMessage = APIError.invalidResponse.message
             
         }
         

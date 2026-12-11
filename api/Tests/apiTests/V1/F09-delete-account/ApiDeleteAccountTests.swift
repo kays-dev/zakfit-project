@@ -46,7 +46,7 @@ extension DatabaseTests {
             }
         }
 
-        @Test("Après la suppression, l'e-mail et le mot de passe ne connectent plus, et l'ancien jeton est refusé (401)")
+        @Test("Après la suppression, l'e-mail et le mot de passe ne connectent plus, l'ancien jeton est refusé (401) et l'e-mail est libre")
         func testDeletedAccountCannotLogIn() async throws {
             try await withTestApp { app in
 
@@ -83,6 +83,17 @@ extension DatabaseTests {
 
                 })
 
+                // L'e-mail est libre pour une nouvelle inscription
+                try await app.testing().test(.POST, "/main/auth/register", beforeRequest: { req in
+
+                    try req.content.encode(RegisterDTO(firstName: "Kayla", lastName: "Stanford", email: "kayla@zakfit.app", password: "MotDePasse2026", birthDate: Calendar(identifier: .gregorian).date(byAdding: .year, value: -30, to: Date())!, heightCm: 168, weightKg: 70, activityLevel: .moderate, dietaryRestriction: .noRestriction, healthGoal: .lose, targetWeightKg: nil), as: .json)
+
+                }, afterResponse: { res in
+
+                    #expect(res.status == .created, "\(res.body.string)")
+
+                })
+
             }
         }
 
@@ -93,6 +104,7 @@ extension DatabaseTests {
                 // Arrange : préparer
                 let user = try await createUser(on: app.db)
                 let other = try await createUser(on: app.db, email: "noah@zakfit.app")
+                try await createData(for: user, on: app.db)
                 try await createData(for: other, on: app.db)
                 let token = try makeToken(for: try user.requireID())
 
@@ -111,34 +123,31 @@ extension DatabaseTests {
                 // Noah et toutes ses données sont là
                 let users = try await User.query(on: app.db).all()
                 #expect(users.map(\.email) == ["noah@zakfit.app"])
-                let meals = try await Meal.query(on: app.db).count()
-                let activities = try await Activity.query(on: app.db).count()
-                let foods = try await Food.query(on: app.db).count()
-                #expect(meals == 1 && activities == 1 && foods == 1)
+                let otherID = try other.requireID()
+                let counts: [Int] = [
+                    try await Meal.query(on: app.db).filter(\.$user.$id == otherID).count(),
+                    try await MealItem.query(on: app.db).count(),
+                    try await Food.query(on: app.db).filter(\.$user.$id == otherID).count(),
+                    try await Activity.query(on: app.db).filter(\.$user.$id == otherID).count(),
+                    try await Goal.query(on: app.db).filter(\.$user.$id == otherID).count(),
+                    try await WeighIn.query(on: app.db).filter(\.$user.$id == otherID).count()
+                ]
+                #expect(counts.allSatisfy { $0 == 1 }, "\(counts)")
 
             }
         }
 
-        @Test("Sans jeton ou avec un jeton expiré : 401, rien n'est supprimé")
-        func testAccessRequiresValidToken() async throws {
+        @Test("Sans jeton : 401, rien n'est supprimé")
+        func testNoTokenDeletesNothing() async throws {
             try await withTestApp { app in
 
                 // Arrange : préparer
-                let user = try await createUser(on: app.db)
-                let expired = try makeToken(for: try user.requireID(), expiration: Date().addingTimeInterval(-60))
+                _ = try await createUser(on: app.db)
 
-                // Act + Assert
+                // Act : agir
                 try await app.testing().test(.DELETE, "/main/me", afterResponse: { res in
 
-                    #expect(res.status == .unauthorized)
-
-                })
-                try await app.testing().test(.DELETE, "/main/me", beforeRequest: { req in
-
-                    req.headers.bearerAuthorization = BearerAuthorization(token: expired)
-
-                }, afterResponse: { res in
-
+                    // Assert : vérifier
                     #expect(res.status == .unauthorized)
 
                 })
@@ -150,34 +159,29 @@ extension DatabaseTests {
             }
         }
 
-        @Test("L'e-mail d'un compte supprimé peut servir à une nouvelle inscription")
-        func testEmailIsFreeAfterDeletion() async throws {
+        @Test("Avec un jeton expiré : 401, rien n'est supprimé")
+        func testExpiredTokenDeletesNothing() async throws {
             try await withTestApp { app in
 
                 // Arrange : préparer
                 let user = try await createUser(on: app.db)
-                let token = try makeToken(for: try user.requireID())
-                try await app.testing().test(.DELETE, "/main/me", beforeRequest: { req in
-
-                    req.headers.bearerAuthorization = BearerAuthorization(token: token)
-
-                }, afterResponse: { res in
-
-                    #expect(res.status == .noContent)
-
-                })
+                let expired = try makeToken(for: try user.requireID(), expiration: Date().addingTimeInterval(-60))
 
                 // Act : agir
-                try await app.testing().test(.POST, "/main/auth/register", beforeRequest: { req in
+                try await app.testing().test(.DELETE, "/main/me", beforeRequest: { req in
 
-                    try req.content.encode(RegisterDTO(firstName: "Kayla", lastName: "Stanford", email: "kayla@zakfit.app", password: "MotDePasse2026", birthDate: Calendar(identifier: .gregorian).date(byAdding: .year, value: -30, to: Date())!, heightCm: 168, weightKg: 70, activityLevel: .moderate, dietaryRestriction: .noRestriction, healthGoal: .lose, targetWeightKg: nil), as: .json)
+                    req.headers.bearerAuthorization = BearerAuthorization(token: expired)
 
                 }, afterResponse: { res in
 
                     // Assert : vérifier
-                    #expect(res.status == .created, "\(res.body.string)")
+                    #expect(res.status == .unauthorized)
 
                 })
+
+                // Assert : vérifier
+                let count = try await User.query(on: app.db).count()
+                #expect(count == 1)
 
             }
         }
@@ -212,7 +216,8 @@ extension DatabaseTests.ApiDeleteAccountTests {
         try await unit.save(on: db)
         let mealType = MealType()
         mealType.name = "meal-\(userID.uuidString.prefix(8))"
-        mealType.mealOrder = 1
+        // Ordre unique (1 à 4) : un type de repas par compte préparé
+        mealType.mealOrder = try await MealType.query(on: db).count() + 1
         try await mealType.save(on: db)
         let activityType = ActivityType()
         activityType.name = "sport-\(userID.uuidString.prefix(8))"

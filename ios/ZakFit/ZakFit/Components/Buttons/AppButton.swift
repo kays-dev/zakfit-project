@@ -20,6 +20,25 @@ struct AppButton: View {
     
     var body: some View {
         
+        // Danger texte : bouton sans fond ; les autres : bouton natif « prominent » en capsule
+        if style == .dangerText {
+            
+            button
+                .buttonStyle(.borderless)
+            
+        } else {
+            
+            button
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .tint(background)
+            
+        }
+        
+    }
+    
+    private var button: some View {
+        
         Button(action: action) {
             
             Group {
@@ -41,9 +60,6 @@ struct AppButton: View {
             .frame(maxWidth: .infinity, minHeight: Styles.height)
             
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(background)
         
     }
     
@@ -65,8 +81,7 @@ struct AppButton: View {
         switch style {
             
         case .primary : Styles.primaryBackground
-        case .secondary : Styles.secondaryBackground
-        case .dangerText : Styles.clearBackground
+        case .secondary, .dangerText : Styles.secondaryBackground
             
         }
         
@@ -84,7 +99,6 @@ fileprivate struct Styles {
     static let secondaryBackground = AppColor.Field.fill
     // Danger texte : texte rouge, sans fond
     static let dangerText = AppColor.Status.dangerText
-    static let clearBackground = Color.clear
     
 }
 
@@ -95,6 +109,7 @@ fileprivate struct Styles {
         AppButton(title: "Continuer") { }
         AppButton(title: "Continuer") { }.disabled(true)
         AppButton(title: "Se déconnecter", style: .secondary) { }
+        AppButton(title: "Supprimer mon compte", style: .dangerText) { }
         
     }
     .padding()

@@ -1,4 +1,4 @@
-// Profil de l'utilisateur connecté (F07) : toujours celui du jeton, jamais celui d'un autre.
+// Profil de l'utilisateur connecté (F07) et suppression du compte (F09) : toujours celui du jeton, jamais celui d'un autre.
 
 import Fluent
 import Vapor

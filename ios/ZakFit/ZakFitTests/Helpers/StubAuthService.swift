@@ -55,8 +55,6 @@ final class StubAuthService: AuthServicing {
         
         if let deleteError { throw deleteError }
         
-        try? tokens.deleteToken()
-        
     }
     
 }

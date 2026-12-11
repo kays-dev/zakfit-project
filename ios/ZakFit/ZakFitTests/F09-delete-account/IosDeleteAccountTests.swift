@@ -28,8 +28,8 @@ extension NetworkTests {
             
         }
         
-        @Test("Si l'API ne répond pas, la session reste ouverte et l'erreur remonte à l'écran")
-        func testFailedDeleteKeepsSession() async {
+        @Test("Si l'API ne répond pas, le Profil affiche le message et la session reste ouverte")
+        func testFailedDeleteShowsMessageAndKeepsSession() async {
             
             // Arrange : préparer
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
@@ -37,28 +37,20 @@ extension NetworkTests {
             auth.deleteError = APIError.unreachable
             let session = SessionStore(keychain: tokens, service: auth)
             await session.restoreSession(checkingWith: StubProfileService())
+            let viewModel = ProfileViewModel(service: StubProfileService())
             
             // Act : agir
-            var caught: APIError?
-            
-            do {
-                
-                try await session.deleteAccount()
-                
-            } catch let error as APIError {
-                
-                caught = error
-                
-            } catch { }
+            await viewModel.deleteAccount(using: session)
             
             // Assert : vérifier
-            #expect(caught?.message == "Une erreur est survenue. Vérifie ta connexion et réessaie.")
+            #expect(viewModel.deleteErrorMessage == "Une erreur est survenue. Vérifie ta connexion et réessaie.")
+            #expect(!viewModel.isDeleting)
             #expect(session.isLoggedIn)
             #expect(tokens.token == "jeton-de-kayla")
             
         }
         
-        @Test("Le vrai service envoie DELETE /main/me avec le jeton, puis oublie le jeton")
+        @Test("Le vrai service envoie DELETE /main/me avec le jeton")
         func testServiceSendsDeleteRequest() async throws {
             
             // Arrange : préparer
@@ -68,16 +60,20 @@ extension NetworkTests {
             StubURLProtocol.result = .success(204)
             StubURLProtocol.body = Data()
             
+            defer {
+                
+                StubURLProtocol.result = .success(200)
+                StubURLProtocol.body = Data("{}".utf8)
+                
+            }
+            
             // Act : agir
             try await service.deleteAccount()
-            StubURLProtocol.result = .success(200)
-            StubURLProtocol.body = Data("{}".utf8)
             
             // Assert : vérifier
             let request = try #require(StubURLProtocol.lastRequest)
             #expect(request.httpMethod == "DELETE" && request.url?.path == "/main/me")
             #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer jeton-de-kayla")
-            #expect(tokens.token == nil)
             
         }
         

@@ -29,12 +29,10 @@ struct AuthService: AuthServicing {
         
     }
     
-    // MARK: Suppression du compte : l'API efface tout, puis le jeton est oublié
+    // MARK: Suppression du compte : l'API efface tout (le jeton est oublié par la session, comme à la déconnexion)
     func deleteAccount() async throws {
         
         _ = try await apiClient.perform(path: "main/me", method: .delete)
-        
-        try? keychain.deleteToken()
         
     }
     

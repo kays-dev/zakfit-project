@@ -10,8 +10,6 @@ struct ProfileScreen: View {
     @State private var isAccountPresented = false
     @State private var isLogOutAlertPresented = false
     @State private var isDeleteAlertPresented = false
-    @State private var isDeleting = false
-    @State private var deleteErrorMessage: String?
     @State private var isGoalsPresented = false
     
     private let goalService: any GoalServicing
@@ -172,18 +170,18 @@ struct ProfileScreen: View {
                     }
                     
                     // Suppression du compte : confirmée par une alerte native (règle 2 du design system)
-                    if let message = deleteErrorMessage {
+                    if let message = viewModel.deleteErrorMessage {
                         
                         ErrorBanner(title: "Compte non supprimé", message: message)
                         
                     }
                     
-                    AppButton(title: "Supprimer mon compte", style: .dangerText, isLoading: isDeleting) {
+                    AppButton(title: "Supprimer mon compte", style: .dangerText, isLoading: viewModel.isDeleting) {
                         
                         isDeleteAlertPresented = true
                         
                     }
-                    .disabled(isDeleting)
+                    .disabled(viewModel.isDeleting)
                     
                 }
                 
@@ -208,7 +206,7 @@ struct ProfileScreen: View {
             
             Button("Supprimer", role: .destructive) {
                 
-                Task { await deleteAccount() }
+                Task { await viewModel.deleteAccount(using: sessionStore) }
                 
             }
             
@@ -223,30 +221,6 @@ struct ProfileScreen: View {
             
             // VoiceOver annonce la confirmation
             if let message { AccessibilityNotification.Announcement(message).post() }
-            
-        }
-        
-    }
-    
-    //Supprimer le compte : en cas de succès, la session se ferme et l'app revient à la connexion
-    private func deleteAccount() async {
-        
-        isDeleting = true
-        deleteErrorMessage = nil
-        
-        defer { isDeleting = false }
-        
-        do {
-            
-            try await sessionStore.deleteAccount()
-            
-        } catch let error as APIError {
-            
-            deleteErrorMessage = error.message
-            
-        } catch {
-            
-            deleteErrorMessage = APIError.invalidResponse.message
             
         }
         

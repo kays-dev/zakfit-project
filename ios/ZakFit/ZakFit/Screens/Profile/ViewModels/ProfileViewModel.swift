@@ -21,6 +21,8 @@ final class ProfileViewModel {
     private(set) var isSaving = false
     private(set) var failureMessage: String?
     private(set) var confirmationMessage: String?
+    private(set) var isDeleting = false
+    private(set) var deleteErrorMessage: String?
     
     // MARK: - Données
     private(set) var profile: UserResponse?
@@ -119,6 +121,32 @@ final class ProfileViewModel {
         } catch {
             
             loadState = .failed(APIError.invalidResponse.message)
+            
+        }
+        
+    }
+    
+    //Supprimer le compte (confirmé par l'alerte) : en cas de succès, la session se ferme ; sinon un message s'affiche
+    func deleteAccount(using sessionStore: SessionStore) async {
+        
+        guard !isDeleting else { return }
+        
+        isDeleting = true
+        deleteErrorMessage = nil
+        
+        defer { isDeleting = false }
+        
+        do {
+            
+            try await sessionStore.deleteAccount()
+            
+        } catch let error as APIError {
+            
+            deleteErrorMessage = error.message
+            
+        } catch {
+            
+            deleteErrorMessage = APIError.invalidResponse.message
             
         }
         

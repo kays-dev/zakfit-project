@@ -27,7 +27,7 @@ extension FoodController {
         
         let userID = try req.auth.require(UserPayload.self).id
         let mine = req.query[Bool.self, at: "mine"] ?? false
-        let search = req.query[String.self, at: "q"]?.trimmingCharacters(in: .whitespaces) ?? ""
+        let search = req.query[String.self, at: "q"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         
         // « Mes aliments » peut lister sans recherche ; sinon 2 caractères au moins
         if !mine || !search.isEmpty {

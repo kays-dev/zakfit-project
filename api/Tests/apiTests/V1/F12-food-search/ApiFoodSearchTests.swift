@@ -49,7 +49,7 @@ extension DatabaseTests {
                 let type = try await createType(on: app.db)
                 try await createFood("Pomme, crue", type: type, on: app.db)
                 try await createFood("Tarte aux pommes", type: type, on: app.db)
-                try await createFood("Ma pomme au four", type: type, owner: user, on: app.db)
+                try await createFood("Velouté pomme maison", type: type, owner: user, on: app.db)
                 let token = try makeToken(for: try user.requireID())
 
                 // Act : agir
@@ -61,7 +61,7 @@ extension DatabaseTests {
 
                     // Assert : vérifier
                     let page = try res.content.decode(Page<FoodResponseDTO>.self)
-                    #expect(page.items.map(\.name) == ["Ma pomme au four", "Pomme, crue", "Tarte aux pommes"])
+                    #expect(page.items.map(\.name) == ["Velouté pomme maison", "Pomme, crue", "Tarte aux pommes"])
                     #expect(page.items.first?.isMine == true && page.items.first?.source == .custom)
 
                 })
@@ -206,7 +206,7 @@ extension DatabaseTests.ApiFoodSearchTests {
         food.fat100g = 10
         food.source = owner == nil ? .ciqual : .custom
         // Un aliment Ciqual a son code (règle de la base)
-        food.ciqualCode = owner == nil ? String(abs(name.hashValue) % 100_000) : nil
+        food.ciqualCode = owner == nil ? String(name.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 100_000 }) : nil
         try await food.save(on: db)
 
     }

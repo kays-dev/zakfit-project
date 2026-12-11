@@ -9,7 +9,7 @@ extension NetworkTests {
     @Suite("F12 · ios-food-search : rechercher dans Ajouter un aliment", .serialized)
     struct IosFoodSearchTests {
         
-        @Test("Avec moins de 2 lettres, rien n'est demandé à l'API et l'écran invite à taper ; « Mes aliments » se liste sans texte")
+        @Test("Avec moins de 2 lettres, rien n'est demandé à l'API ; « Mes aliments » se liste sans texte ; une frappe rapide ne lance que la dernière recherche")
         func testNeedsTwoLetters() async {
             
             // Arrange : préparer
@@ -32,6 +32,19 @@ extension NetworkTests {
             // Assert : vérifier
             #expect(service.searches.count == 1 && service.searches[0].mine)
             #expect(viewModel.results.map(\.name) == ["Mes œufs brouillés"])
+            
+            // Act : agir
+            // Frappe rapide : la première recherche est annulée, seule la dernière part
+            viewModel.tab = .search
+            viewModel.searchText = "œu"
+            viewModel.scheduleSearch()
+            viewModel.searchText = "œuf"
+            viewModel.scheduleSearch()
+            try? await Task.sleep(for: .milliseconds(600))
+            
+            // Assert : vérifier
+            #expect(service.searches.count == 2 && service.searches[1].text == "œuf")
+            #expect(viewModel.loadState == .loaded)
             
         }
         

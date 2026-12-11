@@ -16,6 +16,16 @@ struct ZakFitApp: App {
         AppFont.registerFonts()
         
         let keychain = KeychainService()
+        
+        #if DEBUG
+        // Tests d'interface : session ouverte d'avance avec le jeton d'un compte de démo (jamais en Release)
+        if let token = ProcessInfo.processInfo.environment["ZAKFIT_UI_TEST_TOKEN"] {
+            
+            try? keychain.save(token: token)
+            
+        }
+        #endif
+        
         let apiClient = APIClient(
             baseURL: APIConfig.baseURL,
             keychain: keychain

@@ -16,6 +16,11 @@ Vidéo : https://youtu.be/AuURyPqe2uM (7 min) · compte de démo : kayla.stanfor
 | 10. Rechercher un aliment | 06:16 | Menu « + », recherche en direct |
 | 11. Ajouter une séance | 06:28 | Choix du sport, date, durée, calories, confirmation |
 
+## Documentation de l'API (Swagger)
+
+- Sans lancer l'API : [ouvrir `api/openapi.yaml` dans Swagger Editor](https://editor.swagger.io/?url=https://raw.githubusercontent.com/kays-dev/zakfit-project/develop/api/openapi.yaml).
+- API lancée : Swagger UI sur http://localhost:8080/docs, avec « Try it out » pour appeler chaque route.
+
 ## Vérifier la sécurité de l'API
 
 Avec l'API lancée sur les données de démo (voir le [README](../README.md#lancer-le-projet)). Les mêmes appels se font dans Swagger UI (http://localhost:8080/docs) : bouton « Authorize » pour le jeton, puis « Try it out ».

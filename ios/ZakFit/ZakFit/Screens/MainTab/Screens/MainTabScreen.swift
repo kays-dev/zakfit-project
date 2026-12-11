@@ -8,6 +8,7 @@ struct MainTabScreen: View {
     
     let profileService: any ProfileServicing
     let goalService: any GoalServicing
+    let activityService: any ActivityServicing
     
     var body: some View {
         
@@ -83,8 +84,43 @@ struct MainTabScreen: View {
         .animation(.easeOut(duration: Styles.animationDuration), value: viewModel.isAddMenuOpen)
         .sheet(item: $viewModel.presentedAction) { action in
             
-            ComingSoonScreen(action: action)
-                .presentationDragIndicator(.visible)
+            Group {
+                
+                switch action {
+                    
+                case .addActivity :
+                    AddActivityScreen(activityService: activityService) { activity in
+                        
+                        viewModel.showToast("\(activity.activityType.title) · \(activity.durationMin) min ajoutée")
+                        
+                    }
+                    
+                default :
+                    ComingSoonScreen(action: action)
+                    
+                }
+                
+            }
+            .presentationDragIndicator(.visible)
+            
+        }
+        // Confirmation d'un ajout, juste au-dessus de la barre d'onglets
+        .overlay(alignment: .bottom) {
+            
+            if let message = viewModel.toastMessage {
+                
+                Toast(message: message)
+                    .padding(.bottom, Styles.menuBottomPadding)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                
+            }
+            
+        }
+        .animation(.easeOut(duration: Styles.animationDuration), value: viewModel.toastMessage)
+        .onChange(of: viewModel.toastMessage) { _, message in
+            
+            // VoiceOver annonce la confirmation
+            if let message { AccessibilityNotification.Announcement(message).post() }
             
         }
         
@@ -120,7 +156,7 @@ fileprivate struct Styles {
 
 #Preview {
     
-    MainTabScreen(profileService: PreviewProfileService(), goalService: PreviewGoalService())
+    MainTabScreen(profileService: PreviewProfileService(), goalService: PreviewGoalService(), activityService: PreviewActivityService())
         .environment(SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()))
     
 }

@@ -88,6 +88,14 @@ final class SessionStore {
         
     }
     
+    // MARK: Suppression du compte : l'API efface tout, puis la session se ferme comme à la déconnexion
+    func deleteAccount() async throws {
+        
+        try await service.deleteAccount()
+        logout()
+        
+    }
+    
     // MARK: Déconnexion
     func logout() {
         

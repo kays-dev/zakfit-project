@@ -46,4 +46,15 @@ final class StubAuthService: AuthServicing {
         
     }
     
+    private(set) var deleteCalls = 0
+    var deleteError: (any Error)?
+    
+    func deleteAccount() async throws {
+        
+        deleteCalls += 1
+        
+        if let deleteError { throw deleteError }
+        
+    }
+    
 }

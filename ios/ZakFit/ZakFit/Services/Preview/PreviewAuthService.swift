@@ -16,4 +16,6 @@ struct PreviewAuthService: AuthServicing {
         
     }
     
+    func deleteAccount() async throws { }
+    
 }

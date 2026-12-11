@@ -4,11 +4,12 @@ import SwiftUI
 
 struct AppButton: View {
     
-    // Variantes « Style » du composant Figma (Texte et Danger arriveront avec leurs écrans)
+    // Variantes « Style » du composant Figma (Texte et Danger arriveront avec leurs écrans ; « Danger texte » pour supprimer le compte)
     enum Style {
         
         case primary
         case secondary
+        case dangerText
         
     }
     
@@ -18,6 +19,25 @@ struct AppButton: View {
     let action: () -> Void
     
     var body: some View {
+        
+        // Danger texte : bouton sans fond ; les autres : bouton natif « prominent » en capsule
+        if style == .dangerText {
+            
+            button
+                .buttonStyle(.borderless)
+            
+        } else {
+            
+            button
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .tint(background)
+            
+        }
+        
+    }
+    
+    private var button: some View {
         
         Button(action: action) {
             
@@ -40,9 +60,6 @@ struct AppButton: View {
             .frame(maxWidth: .infinity, minHeight: Styles.height)
             
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(background)
         
     }
     
@@ -53,6 +70,7 @@ struct AppButton: View {
             
         case .primary : Styles.primaryText
         case .secondary : Styles.secondaryText
+        case .dangerText : Styles.dangerText
             
         }
         
@@ -63,7 +81,7 @@ struct AppButton: View {
         switch style {
             
         case .primary : Styles.primaryBackground
-        case .secondary : Styles.secondaryBackground
+        case .secondary, .dangerText : Styles.secondaryBackground
             
         }
         
@@ -79,6 +97,8 @@ fileprivate struct Styles {
     static let primaryBackground = AppColor.Accent.graphic
     static let secondaryText = AppColor.Text.primary
     static let secondaryBackground = AppColor.Field.fill
+    // Danger texte : texte rouge, sans fond
+    static let dangerText = AppColor.Status.dangerText
     
 }
 
@@ -89,6 +109,7 @@ fileprivate struct Styles {
         AppButton(title: "Continuer") { }
         AppButton(title: "Continuer") { }.disabled(true)
         AppButton(title: "Se déconnecter", style: .secondary) { }
+        AppButton(title: "Supprimer mon compte", style: .dangerText) { }
         
     }
     .padding()

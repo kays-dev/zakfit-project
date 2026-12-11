@@ -24,6 +24,7 @@ func routes(_ app: Application) throws {
     try protectedMain.register(collection: UserController())
     
     try protectedMain.register(collection: FoodController())
+    try protectedMain.register(collection: ActivityController())
     
     
     // ROUTES PROPRES À L'APP IPHONE : réponses taillées pour un écran

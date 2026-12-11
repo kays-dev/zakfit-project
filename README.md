@@ -69,7 +69,7 @@ L'app iOS ne se compile que sur Mac (Xcode) ; l'API et la base peuvent aussi tou
 - Santé de l'API et de la base : `GET /health`.
 - Routes : celles de l'app sont sous `/main/` (communes à tous les clients) et `/iosapp/` (propres à l'app iPhone) ; `/health`, `/docs` et `/openapi.yaml` restent à la racine.
 - Les dates sont en UTC au format ISO 8601 ; les fractions de seconde sont acceptées en entrée.
-- Tests : créer une fois la base de test, puis lancer la suite depuis `api/` :
+- Tests : créer une fois la base de test, puis lancer la suite depuis `api/`. Les tests partent d'une base de test vide : si les données de démo y sont chargées (tests d'interface, partie App), les retirer avant avec `swift run api migrate --revert --env testing -y`.
 
 ```bash
 /Applications/XAMPP/xamppfiles/bin/mysql -u root -e "CREATE DATABASE IF NOT EXISTS zakfit_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"

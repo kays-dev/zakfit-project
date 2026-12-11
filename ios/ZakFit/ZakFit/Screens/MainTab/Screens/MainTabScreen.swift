@@ -8,6 +8,7 @@ struct MainTabScreen: View {
     
     let profileService: any ProfileServicing
     let goalService: any GoalServicing
+    let foodService: any FoodServicing
     let activityService: any ActivityServicing
     
     var body: some View {
@@ -88,6 +89,8 @@ struct MainTabScreen: View {
                 
                 switch action {
                     
+                case .searchFood :
+                    AddFoodScreen(foodService: foodService)
                 case .addActivity :
                     AddActivityScreen(activityService: activityService) { activity in
                         
@@ -156,7 +159,7 @@ fileprivate struct Styles {
 
 #Preview {
     
-    MainTabScreen(profileService: PreviewProfileService(), goalService: PreviewGoalService(), activityService: PreviewActivityService())
+    MainTabScreen(profileService: PreviewProfileService(), goalService: PreviewGoalService(), foodService: PreviewFoodService(), activityService: PreviewActivityService())
         .environment(SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()))
     
 }

@@ -10,6 +10,7 @@ struct ZakFitApp: App {
     private let apiClient: APIClient
     private let goalService: GoalService
     private let profileService: ProfileService
+    private let foodService: FoodService
     private let activityService: ActivityService
     
     init() {
@@ -47,6 +48,7 @@ struct ZakFitApp: App {
         self.apiClient = apiClient
         goalService = GoalService(apiClient: apiClient)
         profileService = ProfileService(apiClient: apiClient)
+        foodService = FoodService(apiClient: apiClient)
         activityService = ActivityService(apiClient: apiClient)
         _sessionStore = State(initialValue: sessionStore)
         
@@ -64,7 +66,7 @@ struct ZakFitApp: App {
                     
                 } else if sessionStore.isLoggedIn {
                     
-                    MainTabScreen(profileService: profileService, goalService: goalService, activityService: activityService)
+                    MainTabScreen(profileService: profileService, goalService: goalService, foodService: foodService, activityService: activityService)
                     
                 } else {
                     

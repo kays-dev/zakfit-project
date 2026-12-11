@@ -27,6 +27,8 @@ tags:
     description: Profil de l'utilisateur connecté (routes protégées)
   - name: Activités
     description: Types de sport et séances (routes protégées)
+  - name: Aliments
+    description: Recherche d'aliments (routes protégées)
   - name: Objectifs
     description: Objectif calorique (estimation publique), objectifs de l'utilisateur connecté
 paths:
@@ -376,6 +378,40 @@ paths:
                 reason: Erreur lors de l'enregistrement des données.
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /main/foods:
+    get:
+      tags: [Aliments]
+      summary: Rechercher un aliment
+      description: |
+        Cherche par nom (2 caractères au moins), sans tenir compte des accents ni de la casse, dans les aliments Ciqual
+        et les aliments personnalisés de l'utilisateur (jamais ceux des autres). Mes aliments d'abord, puis par nom.
+        `mine=true` liste « Mes aliments », avec ou sans recherche.
+      operationId: searchFoods
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string, minLength: 2, example: pomme } }
+        - { name: mine, in: query, required: false, schema: { type: boolean, default: false } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per, in: query, required: false, schema: { type: integer, minimum: 1, default: 10 } }
+      responses:
+        '200':
+          description: Page d'aliments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodPage'
+        '400':
+          description: Recherche de moins de 2 caractères
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Tape au moins 2 caractères pour chercher un aliment.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 components:
   securitySchemes:
     bearerAuth:
@@ -535,6 +571,36 @@ components:
         status:
           type: string
           example: ok
+    Food:
+      type: object
+      required: [id, name, foodType, kcal100g, protein100g, carbs100g, fat100g, source, isMine, typicalUnit, typicalGrams]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: 'Pomme, crue' }
+        foodType: { type: string, description: Famille (clé anglaise), example: fruits }
+        kcal100g: { type: number, example: 54.5 }
+        protein100g: { type: number }
+        carbs100g: { type: number }
+        fat100g: { type: number }
+        source: { type: string, enum: [ciqual, open_food_facts, custom] }
+        isMine: { type: boolean, description: Aliment personnalisé de l'utilisateur du jeton }
+        typicalUnit: { type: string, description: 'Unité de la mesure type (piece, serving, slice…), 100_g sans portion', example: piece }
+        typicalGrams: { type: number, description: Grammes de la mesure type, example: 55 }
+    FoodPage:
+      type: object
+      required: [items, metadata]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Food'
+        metadata:
+          type: object
+          properties:
+            page: { type: integer }
+            per: { type: integer }
+            total: { type: integer }
+            pageCount: { type: integer }
     ErrorResponse:
       type: object
       required: [error, reason]

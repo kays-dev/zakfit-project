@@ -63,5 +63,6 @@ fileprivate struct Styles {
 #Preview {
     
     NavigationStack { SummaryScreen(profileService: PreviewProfileService()) }
+        .environment(SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()))
     
 }

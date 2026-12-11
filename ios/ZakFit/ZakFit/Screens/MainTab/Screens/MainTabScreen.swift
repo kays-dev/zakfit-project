@@ -103,5 +103,6 @@ fileprivate struct Styles {
 #Preview {
     
     MainTabScreen(profileService: PreviewProfileService())
+        .environment(SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()))
     
 }

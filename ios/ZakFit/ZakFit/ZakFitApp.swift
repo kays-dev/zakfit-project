@@ -74,7 +74,7 @@ struct ZakFitApp: App {
             .environment(sessionStore)
             .task {
                 
-                sessionStore.restoreSession()
+                await sessionStore.restoreSession(checkingWith: profileService)
                 
             }
             

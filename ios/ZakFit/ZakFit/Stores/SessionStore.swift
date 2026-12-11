@@ -23,7 +23,7 @@ final class SessionStore {
         
     }
     
-    // MARK: Restaurer la session au lancement de l'app
+    // MARK: Restaurer la session au lancement de l'app (un token présent suffit, sans appel à l'API)
     func restoreSession() {
         
         defer {
@@ -32,8 +32,43 @@ final class SessionStore {
             
         }
         
-        // Le profil (F07) vérifiera le token auprès de l'API ; d'ici là, un token présent suffit
         isLoggedIn = (try? keychain.readToken()) != nil
+        
+    }
+    
+    // MARK: Restaurer la session au lancement en vérifiant le token auprès de l'API (lecture du profil), pendant l'écran de lancement
+    func restoreSession(checkingWith profileService: any ProfileServicing) async {
+        
+        defer {
+            
+            isRestoring = false
+            
+        }
+        
+        // Sans token : connexion, aucun appel
+        guard (try? keychain.readToken()) != nil else {
+            
+            isLoggedIn = false
+            return
+            
+        }
+        
+        do {
+            
+            _ = try await profileService.fetchProfile()
+            isLoggedIn = true
+            
+        } catch APIError.badStatus(401) {
+            
+            // Token refusé : APIClient l'a effacé ; retour à la connexion avec « session expirée »
+            expireSession()
+            
+        } catch {
+            
+            // API injoignable : on garde la session, le premier appel tranchera
+            isLoggedIn = true
+            
+        }
         
     }
     

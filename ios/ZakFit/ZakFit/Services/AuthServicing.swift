@@ -6,5 +6,6 @@ protocol AuthServicing {
     
     func register(_ request: RegisterRequest) async throws -> UserResponse
     func login(email: String, password: String) async throws -> UserResponse
+    func deleteAccount() async throws
     
 }

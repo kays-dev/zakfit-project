@@ -214,6 +214,20 @@ paths:
               example:
                 error: true
                 reason: Cet e-mail est déjà utilisé.
+    delete:
+      tags: [Profil]
+      summary: Supprimer son compte
+      description: |
+        Supprime le compte du jeton et toutes ses données (repas, activités, objectifs, pesées, aliments personnalisés),
+        en transaction : les repas d'abord, puis le compte. Irréversible ; l'app demande confirmation avant.
+      operationId: deleteAccount
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Compte supprimé
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /main/goals:
     post:
       tags: [Objectifs]

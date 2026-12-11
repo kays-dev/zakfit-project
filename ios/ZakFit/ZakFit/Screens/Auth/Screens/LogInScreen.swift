@@ -46,7 +46,7 @@ struct LogInScreen: View {
                     
                 }
                 
-                PrimaryButton(title: "Se connecter", isLoading: viewModel.isLoading) {
+                AppButton(title: "Se connecter", isLoading: viewModel.isLoading) {
                     
                     Task { await viewModel.submit() }
                     

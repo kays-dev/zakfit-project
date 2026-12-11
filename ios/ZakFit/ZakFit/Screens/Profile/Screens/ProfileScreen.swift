@@ -1,10 +1,11 @@
-// Profil (sheet plein écran, ouverte par l'avatar du Résumé) : identité, corps et activité, alimentation, puis « Enregistrer ».
+// Profil (sheet plein écran, ouverte par l'avatar du Résumé) : identité, corps et activité, alimentation, « Enregistrer » et « Se déconnecter ».
 
 import SwiftUI
 
 struct ProfileScreen: View {
     
     @Environment(\.dismiss) private var dismiss
+    @Environment(SessionStore.self) private var sessionStore
     @State private var viewModel: ProfileViewModel
     @State private var isAccountPresented = false
     
@@ -132,12 +133,19 @@ struct ProfileScreen: View {
                         
                     }
                     
-                    PrimaryButton(title: "Enregistrer", isLoading: viewModel.isSaving) {
+                    AppButton(title: "Enregistrer", isLoading: viewModel.isSaving) {
                         
                         Task { await viewModel.save() }
                         
                     }
                     .disabled(!viewModel.canSave)
+                    
+                    // Déconnexion : le jeton est effacé, aucune requête ; l'app revient à la connexion
+                    AppButton(title: "Se déconnecter", style: .secondary) {
+                        
+                        sessionStore.logout()
+                        
+                    }
                     
                 }
                 
@@ -264,6 +272,9 @@ fileprivate struct Styles {
 
 #Preview {
     
+    let session = SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService())
+    
     ProfileScreen(profileService: PreviewProfileService())
+        .environment(session)
     
 }

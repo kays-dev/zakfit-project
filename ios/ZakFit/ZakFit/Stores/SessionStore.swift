@@ -69,6 +69,8 @@ final class SessionStore {
     func logout() {
         
         try? keychain.deleteToken()
+        // Aucune réponse de l'API (profil…) ne reste en cache sur l'iPhone
+        URLCache.shared.removeAllCachedResponses()
         isLoggedIn = false
         errorMessage = nil
         

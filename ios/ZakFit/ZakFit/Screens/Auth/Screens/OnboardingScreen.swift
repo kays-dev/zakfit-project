@@ -60,7 +60,7 @@ struct OnboardingScreen: View {
                 .tint(Styles.backButtonColor)
                 .accessibilityLabel("Étape précédente")
                 
-                PrimaryButton(title: viewModel.primaryButtonTitle, isLoading: viewModel.isLoading) {
+                AppButton(title: viewModel.primaryButtonTitle, isLoading: viewModel.isLoading) {
                     
                     Task { await viewModel.next() }
                     

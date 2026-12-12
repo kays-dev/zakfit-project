@@ -15,8 +15,6 @@ enum AppToken {
         // Trait de l'anneau (composant ProgressRing de Figma)
         static let primitive10: CGFloat = 10
         static let primitive12: CGFloat = 12
-        // Icônes des macros de NutritionFacts (Figma : 14 pt)
-        static let primitive14: CGFloat = 14
         static let primitive16: CGFloat = 16
         static let primitive20: CGFloat = 20
         static let primitive24: CGFloat = 24
@@ -83,7 +81,8 @@ extension AppToken {
     enum Size {
         
         static let iconSmall = Scale.primitive20
-        static let iconMacro = Scale.primitive14
+        // Icônes des macros de NutritionFacts : 16 pt (multiple de 4)
+        static let iconMacro = Scale.primitive16
         // Tuile d'emoji d'un aliment choisi (FoodResult)
         static let emojiTile = Scale.primitive40
         static let icon = Scale.primitive24

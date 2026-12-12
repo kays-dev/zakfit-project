@@ -48,7 +48,7 @@ extension DatabaseTests {
             }
         }
         
-        @Test("Un même type le même jour rejoint le même repas ; la même unité additionne les quantités ; un autre jour crée un autre repas")
+        @Test("Un même type le même jour rejoint le même repas ; la même unité additionne les quantités (jamais au-delà de 99 999,9) ; un autre jour crée un autre repas")
         func testOneMealPerTypeAndDay() async throws {
             try await withTestApp { app in
                 
@@ -94,6 +94,21 @@ extension DatabaseTests {
                 #expect(responses.last?.id != twelfth.id)
                 #expect(try await Meal.query(on: app.db).count() == 2)
                 
+                // Une addition au-delà de 99 999,9 est refusée (400) : la quantité reste celle d'avant
+                try await app.testing().test(.POST, "/main/meals/items", beforeRequest: { req in
+                    
+                    req.headers.bearerAuthorization = BearerAuthorization(token: token)
+                    try req.content.encode(AddMealItemDTO(mealType: "breakfast", day: "2026-12-13", foodMeasureId: try piece.requireID(), quantity: 99_999.9))
+                    
+                }, afterResponse: { res in
+                    
+                    #expect(res.status == .badRequest)
+                    
+                })
+                let thirteenth = try #require(responses.last)
+                let item = try await MealItem.query(on: app.db).filter(\.$id.$meal.$id == thirteenth.id).first()
+                #expect(item?.quantity == 1)
+                
             }
         }
         
@@ -110,6 +125,8 @@ extension DatabaseTests {
                 let invalid = [
                     AddMealItemDTO(mealType: "lunch", day: "2026-12-12", foodMeasureId: measureID, quantity: 0),
                     AddMealItemDTO(mealType: "lunch", day: "2026-12-12", foodMeasureId: measureID, quantity: -1),
+                    // Arrondie à une décimale comme la base : 0
+                    AddMealItemDTO(mealType: "lunch", day: "2026-12-12", foodMeasureId: measureID, quantity: 0.04),
                     AddMealItemDTO(mealType: "lunch", day: "2026-12-12", foodMeasureId: measureID, quantity: 100_000),
                     AddMealItemDTO(mealType: "brunch", day: "2026-12-12", foodMeasureId: measureID, quantity: 100),
                     AddMealItemDTO(mealType: "lunch", day: "12/12/2026", foodMeasureId: measureID, quantity: 100)
@@ -153,7 +170,7 @@ extension DatabaseTests {
             }
         }
         
-        @Test("Une mesure d'un aliment personnalisé d'un autre utilisateur, ou une mesure inconnue, est introuvable (404) et rien n'est enregistré")
+        @Test("Une mesure d'un aliment personnalisé d'un autre utilisateur, ou une mesure inconnue, est introuvable (404) et rien n'est enregistré ; mon aliment personnalisé s'ajoute")
         func testOthersFoodIsNotFound() async throws {
             try await withTestApp { app in
                 
@@ -185,6 +202,21 @@ extension DatabaseTests {
                 }
                 
                 #expect(try await Meal.query(on: app.db).count() == 0)
+                
+                // Mon propre aliment personnalisé, lui, s'ajoute (201)
+                let mine = try await createFood("Ma compote", kcal: 80, owner: user, on: app.db)
+                let mineMeasureID = try await addMeasure("pot", grams: 100, to: mine, on: app.db).requireID()
+                
+                try await app.testing().test(.POST, "/main/meals/items", beforeRequest: { req in
+                    
+                    req.headers.bearerAuthorization = BearerAuthorization(token: token)
+                    try req.content.encode(AddMealItemDTO(mealType: "snack", day: "2026-12-12", foodMeasureId: mineMeasureID, quantity: 1))
+                    
+                }, afterResponse: { res in
+                    
+                    #expect(res.status == .created, "\(res.body.string)")
+                    
+                })
                 
             }
         }

@@ -48,7 +48,7 @@ extension MealController {
             
         }
         
-        let day = try dto.validate()
+        let (day, quantity) = try dto.validate()
         
         guard let type = try await MealType.query(on: req.db).filter(\.$name == dto.mealType).first() else {
             
@@ -96,7 +96,7 @@ extension MealController {
                 .filter(\.$id.$foodMeasure.$id == measureID)
                 .first() {
                 
-                item.quantity += dto.quantity
+                item.quantity += quantity
                 
                 guard item.quantity <= AddMealItemDTO.maxQuantity else { throw MealError.invalidData }
                 
@@ -107,7 +107,7 @@ extension MealController {
                 let item = MealItem()
                 item.$id.$meal.id = mealID
                 item.$id.$foodMeasure.id = measureID
-                item.quantity = dto.quantity
+                item.quantity = quantity
                 try await item.create(on: db)
                 
             }

@@ -14,15 +14,18 @@ struct AddMealItemDTO: Content {
     static let maxQuantity = 99_999.9
     
     // Bornes du dictionnaire ; un seul message générique pour toute saisie invalide (CDC 3.1)
-    func validate() throws -> Date {
+    // Quantité arrondie à une décimale comme la base : 0,04 devient 0 et est refusé (pas d'erreur 500)
+    func validate() throws -> (day: Date, quantity: Double) {
         
-        guard quantity > 0, quantity <= Self.maxQuantity, let date = try? GoalDay.day(from: day) else {
+        let rounded = (quantity * 10).rounded() / 10
+        
+        guard rounded > 0, rounded <= Self.maxQuantity, let date = try? GoalDay.day(from: day) else {
             
             throw MealError.invalidData
             
         }
         
-        return date
+        return (date, rounded)
         
     }
     

@@ -12,14 +12,22 @@ enum AppToken {
         static let primitive2: CGFloat = 2
         static let primitive4: CGFloat = 4
         static let primitive8: CGFloat = 8
+        // Trait de l'anneau (composant ProgressRing de Figma)
+        static let primitive10: CGFloat = 10
         static let primitive12: CGFloat = 12
+        // Icônes des macros de NutritionFacts (Figma : 14 pt)
+        static let primitive14: CGFloat = 14
         static let primitive16: CGFloat = 16
         static let primitive20: CGFloat = 20
         static let primitive24: CGFloat = 24
         static let primitive32: CGFloat = 32
+        static let primitive40: CGFloat = 40
         static let primitive44: CGFloat = 44
         static let primitive48: CGFloat = 48
         static let primitive56: CGFloat = 56
+        // Anneau M de Figma : disque en verre (88) et anneau (118)
+        static let primitive88: CGFloat = 88
+        static let primitive118: CGFloat = 118
         static let primitive120: CGFloat = 120
         static let primitive240: CGFloat = 240
         static let primitiveFull: CGFloat = 999
@@ -75,6 +83,9 @@ extension AppToken {
     enum Size {
         
         static let iconSmall = Scale.primitive20
+        static let iconMacro = Scale.primitive14
+        // Tuile d'emoji d'un aliment choisi (FoodResult)
+        static let emojiTile = Scale.primitive40
         static let icon = Scale.primitive24
         static let touchTarget = Scale.primitive44
         static let menuButton = Scale.primitive56
@@ -82,6 +93,10 @@ extension AppToken {
         static let tabBar = Scale.primitive56
         static let logoSmall = Scale.primitive120
         static let logoLarge = Scale.primitive240
+        // Anneau M (ProgressRing) : taille, disque, trait
+        static let ringM = Scale.primitive118
+        static let ringMDisc = Scale.primitive88
+        static let ringStroke = Scale.primitive10
         
     }
     

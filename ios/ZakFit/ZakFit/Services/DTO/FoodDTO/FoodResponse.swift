@@ -15,6 +15,8 @@ struct FoodResponse: Decodable, Identifiable, Hashable {
     let isMine: Bool
     let typicalUnit: String
     let typicalGrams: Double
+    // Unités prévues pour l'aliment (fiche : choix de la quantité)
+    let measures: [FoodMeasureResponse]
     
     // Emoji de la famille
     var emoji: String {
@@ -29,22 +31,24 @@ struct FoodResponse: Decodable, Identifiable, Hashable {
         let kcal = Int((kcal100g * typicalGrams / 100).rounded())
         let grams = Int(typicalGrams.rounded())
         
-        guard let unit = Self.unitTitles[typicalUnit] else { return "\(kcal) kcal · 100 g" }
+        guard typicalUnit != "100_g" else { return "\(kcal) kcal · 100 g" }
         
-        return "\(kcal) kcal · 1 \(unit) (\(grams) g)"
+        return "\(kcal) kcal · 1 \(FoodUnitName.title(for: typicalUnit)) (\(grams) g)"
         
     }
     
-    // Libellés français des unités de portion (table food_units)
-    private static let unitTitles = [
-        "piece": "pièce",
-        "serving": "portion",
-        "slice": "tranche",
-        "bowl": "bol",
-        "glass": "verre",
-        "cup": "tasse",
-        "tablespoon": "c. à soupe",
-        "teaspoon": "c. à café"
-    ]
+    // Fiche : « 134 kcal pour 100 g · Œufs »
+    var per100gText: String {
+        
+        "\(Int(kcal100g.rounded())) kcal pour 100 g · \(FoodTypeName.title(for: foodType))"
+        
+    }
+    
+    //Apport d'un poids en grammes : valeur pour 100 g × grammes / 100
+    func nutrients(forGrams grams: Double) -> Nutrients {
+        
+        Nutrients(kcal: kcal100g * grams / 100, protein: protein100g * grams / 100, carbs: carbs100g * grams / 100, fat: fat100g * grams / 100)
+        
+    }
     
 }

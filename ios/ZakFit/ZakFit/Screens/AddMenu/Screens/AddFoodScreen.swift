@@ -1,4 +1,4 @@
-// Ajouter un aliment (modale .sheet, depuis le menu « + ») : onglets en puces Rechercher / Mes aliments, aliments sélectionnés ; la quantité et le repas arrivent avec F14.
+// Ajouter un aliment (modale .sheet, depuis le menu « + ») : onglets en puces Rechercher / Mes aliments, fiche de l'aliment, cadre des aliments choisis, « Terminé · n aliments ».
 
 import SwiftUI
 
@@ -8,9 +8,13 @@ struct AddFoodScreen: View {
     @State private var viewModel: AddFoodViewModel
     @FocusState private var isSearchFocused: Bool
     
-    init(foodService: any FoodServicing) {
+    // Nombre d'aliments enregistrés, pour le toast de la barre d'onglets
+    let onAdded: (Int) -> Void
+    
+    init(foodService: any FoodServicing, mealService: any MealServicing, goalService: any GoalServicing, onAdded: @escaping (Int) -> Void) {
         
-        _viewModel = State(initialValue: AddFoodViewModel(service: foodService))
+        _viewModel = State(initialValue: AddFoodViewModel(service: foodService, mealService: mealService, goalService: goalService))
+        self.onAdded = onAdded
         
     }
     
@@ -46,6 +50,7 @@ struct AddFoodScreen: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background { Styles.background.ignoresSafeArea() }
+            .safeAreaInset(edge: .bottom) { bottomBar }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 
@@ -63,7 +68,8 @@ struct AddFoodScreen: View {
                 // Fermeture native (croix système, verre d'iOS 26)
                 ToolbarItem(placement: .topBarTrailing) {
                     
-                    Button(role: .close) { dismiss() }
+                    // Des aliments choisis : confirmation avant de les perdre
+                    Button(role: .close) { if viewModel.requestClose() { dismiss() } }
                         .accessibilityLabel("Fermer")
                         .tint(Styles.toolbarButtonColor)
                     
@@ -74,6 +80,76 @@ struct AddFoodScreen: View {
         }
         .onChange(of: viewModel.searchText) { _, _ in viewModel.scheduleSearch() }
         .onChange(of: viewModel.tab) { _, _ in viewModel.tabChanged() }
+        .task { await viewModel.loadGoal() }
+        // Glisser vers le bas ne ferme pas la modale tant que des aliments attendent
+        .interactiveDismissDisabled(!viewModel.selection.isEmpty)
+        .sheet(item: $viewModel.presentedFood) { food in
+            
+            FoodDetailScreen(food: food, mealType: viewModel.mealType, dailyCalories: viewModel.dailyCalories) { selected in
+                
+                viewModel.add(selected)
+                
+            }
+            .presentationDragIndicator(.visible)
+            
+        }
+        .alert("Arrêter l'ajout ?", isPresented: $viewModel.isCloseConfirmationPresented) {
+            
+            Button("Arrêter", role: .destructive) { dismiss() }
+            Button("Continuer", role: .cancel) { }
+            
+        } message: {
+            
+            Text(viewModel.closeMessage)
+            
+        }
+        
+    }
+    
+    // Bas de la modale : toast du dernier ajout, erreur d'envoi, « Terminé · n aliments »
+    @ViewBuilder
+    private var bottomBar: some View {
+        
+        if !viewModel.selection.isEmpty || viewModel.toastMessage != nil {
+            
+            VStack(spacing: Styles.innerSpacing) {
+                
+                if let message = viewModel.toastMessage {
+                    
+                    Toast(message: message, actionTitle: "Annuler") { viewModel.undoLastAdd() }
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    
+                }
+                
+                if let error = viewModel.saveError {
+                    
+                    ErrorBanner(title: "Ajout impossible", message: error)
+                    
+                }
+                
+                if !viewModel.selection.isEmpty {
+                    
+                    AppButton(title: viewModel.finishTitle, isLoading: viewModel.isSaving) {
+                        
+                        Task {
+                            
+                            guard let added = await viewModel.finish() else { return }
+                            
+                            onAdded(added)
+                            dismiss()
+                            
+                        }
+                        
+                    }
+                    
+                }
+                
+            }
+            .padding(.horizontal, Styles.padding)
+            .padding(.bottom, Styles.innerSpacing)
+            .animation(.easeOut(duration: Styles.animationDuration), value: viewModel.toastMessage)
+            
+        }
         
     }
     
@@ -141,14 +217,46 @@ struct AddFoodScreen: View {
         
     }
     
-    // Cadre en pointillés des aliments sélectionnés : vide ici ; F14 le remplit (quantité, repas, total des kcal)
+    // Cadre en pointillés des aliments choisis : nombre, total des kcal, puis chaque aliment avec son repas
+    @ViewBuilder
     private var selectionTray: some View {
         
-        Text("Aucun aliment sélectionné")
-            .zakfitFont(Styles.trayFont)
-            .foregroundStyle(Styles.secondaryColor)
-            .frame(maxWidth: .infinity, minHeight: Styles.fieldHeight)
-            .overlay(RoundedRectangle(cornerRadius: Styles.fieldRadius).stroke(Styles.fieldBorder, style: StrokeStyle(lineWidth: AppToken.Border.thin, dash: [Styles.dash, Styles.dashGap])))
+        Group {
+            
+            if viewModel.selection.isEmpty {
+                
+                Text("Aucun aliment sélectionné")
+                    .zakfitFont(Styles.trayFont)
+                    .foregroundStyle(Styles.secondaryColor)
+                    .frame(maxWidth: .infinity, minHeight: Styles.fieldHeight)
+                
+            } else {
+                
+                VStack(spacing: Styles.innerSpacing) {
+                    
+                    HStack {
+                        
+                        Text(viewModel.selectionTitle)
+                        Spacer()
+                        Text(viewModel.selectionKcalText)
+                        
+                    }
+                    .zakfitFont(Styles.noteFont)
+                    .foregroundStyle(Styles.secondaryColor)
+                    
+                    ForEach(viewModel.selection) { food in
+                        
+                        SelectedFoodRow(food: food)
+                        
+                    }
+                    
+                }
+                .padding(Styles.fieldPadding)
+                
+            }
+            
+        }
+        .overlay(RoundedRectangle(cornerRadius: Styles.fieldRadius).stroke(Styles.fieldBorder, style: StrokeStyle(lineWidth: AppToken.Border.thin, dash: [Styles.dash, Styles.dashGap])))
         
     }
     
@@ -198,8 +306,14 @@ struct AddFoodScreen: View {
                         
                         ForEach(viewModel.results) { food in
                             
-                            // Toucher un aliment ouvrira sa fiche (quantité, repas) avec F14
-                            FoodRow(food: food)
+                            // Toucher un aliment (ou son « + ») ouvre sa fiche
+                            Button { viewModel.open(food) } label: {
+                                
+                                FoodRow(food: food)
+                                    .contentShape(Rectangle())
+                                
+                            }
+                            .buttonStyle(.plain)
                             
                         }
                         
@@ -249,6 +363,6 @@ fileprivate struct Styles {
 
 #Preview {
     
-    AddFoodScreen(foodService: PreviewFoodService())
+    AddFoodScreen(foodService: PreviewFoodService(), mealService: PreviewMealService(), goalService: PreviewGoalService()) { _ in }
     
 }

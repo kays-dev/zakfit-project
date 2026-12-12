@@ -1,4 +1,4 @@
-// Ligne d'aliment (composant FoodResult) : emoji de la famille, nom, kcal d'une portion type, badge « À moi », « + » (la fiche arrive avec F14).
+// Ligne d'aliment (composant FoodResult) : emoji de la famille, nom, kcal d'une portion type, badge « À moi », « + » ; toucher la ligne ouvre la fiche.
 
 import SwiftUI
 

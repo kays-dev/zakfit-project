@@ -59,6 +59,9 @@ enum AppColor {
         static let softFill = Color("Food/softFill")
         static let softText = Color("Food/softText")
         static let text = Color("Food/text")
+        // Puce « Aliment » choisie (verre vert)
+        static let chipFill = Color("Food/chipFill")
+        static let chipStroke = Color("Food/chipStroke")
         
     }
     
@@ -123,6 +126,15 @@ enum AppColor {
         static let onMenuButton = Color("Component/onMenuButton")
         static let toastIcon = Color("Component/toastIcon")
         static let toggleKnob = Color("Component/toggleKnob")
+        
+    }
+    
+    // MARK: Verre (disque de l'anneau, reflet)
+    enum Glass {
+        
+        static let discFill = Color("Glass/discFill")
+        static let discStroke = Color("Glass/discStroke")
+        static let shine = Color("Glass/shine")
         
     }
     

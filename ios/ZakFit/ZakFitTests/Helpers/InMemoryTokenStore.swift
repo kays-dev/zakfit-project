@@ -6,6 +6,9 @@ final class InMemoryTokenStore: TokenStoring {
     
     var token: String?
     
+    // Erreur renvoyée à la lecture, pour simuler un Keychain illisible
+    var readError: (any Error)?
+    
     init(token: String? = nil) {
         
         self.token = token
@@ -20,6 +23,7 @@ final class InMemoryTokenStore: TokenStoring {
     
     func readToken() throws -> String {
         
+        if let readError { throw readError }
         guard let token else { throw KeychainError.notFound }
         
         return token

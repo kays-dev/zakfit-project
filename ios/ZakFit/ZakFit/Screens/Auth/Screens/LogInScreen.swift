@@ -26,10 +26,10 @@ struct LogInScreen: View {
                 
                 ScreenTitle(title: "Bon retour")
                 
-                // Session expirée (401 sur un appel protégé)
+                // Session expirée ou illisible (401 sur un appel protégé)
                 if let message = viewModel.sessionMessage, viewModel.failure == nil {
                     
-                    ErrorBanner(title: "Session expirée", message: message)
+                    ErrorBanner(title: viewModel.sessionTitle, message: message)
                     
                 }
                 

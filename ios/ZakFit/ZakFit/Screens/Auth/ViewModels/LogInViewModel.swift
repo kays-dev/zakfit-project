@@ -63,7 +63,13 @@ final class LogInViewModel {
         
     }
     
-    // Session expirée : message transmis par la session
+    // Session expirée ou illisible : titre et message transmis par la session
+    var sessionTitle: String {
+        
+        sessionStore.endReason == .unreadable ? "Session fermée" : "Session expirée"
+        
+    }
+    
     var sessionMessage: String? {
         
         sessionStore.errorMessage

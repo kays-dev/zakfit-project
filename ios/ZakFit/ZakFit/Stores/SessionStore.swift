@@ -10,8 +10,28 @@ final class SessionStore {
     private(set) var isRestoring = true
     private(set) var isLoggedIn = false
     
-    // Message à afficher sur l'écran de connexion (session expirée)
-    private(set) var errorMessage: String?
+    // Raison de la fermeture, affichée sur l'écran de connexion
+    enum EndReason {
+        
+        case expired
+        case unreadable
+        
+    }
+    
+    private(set) var endReason: EndReason?
+    
+    // Message à afficher sur l'écran de connexion (session expirée ou illisible)
+    var errorMessage: String? {
+        
+        switch endReason {
+            
+        case .expired : APIError.badStatus(401).message
+        case .unreadable : APIError.sessionUnreadable.message
+        case nil : nil
+            
+        }
+        
+    }
     
     private let keychain: any TokenStoring
     private let service: any AuthServicing
@@ -48,8 +68,8 @@ final class SessionStore {
             
         } catch APIError.badStatus(401) {
             
-            // Token refusé : APIClient l'a effacé et a déjà expiré la session ; ce catch empêche le catch suivant de la garder
-            expireSession()
+            // Token refusé : APIClient a déjà fermé la session avec sa raison ; ce catch empêche le catch suivant de la garder
+            if endReason == nil { expireSession() }
             
         } catch {
             
@@ -65,7 +85,7 @@ final class SessionStore {
         
         _ = try await service.register(request)
         
-        errorMessage = nil
+        endReason = nil
         isLoggedIn = true
         
     }
@@ -75,7 +95,7 @@ final class SessionStore {
         
         _ = try await service.login(email: email, password: password)
         
-        errorMessage = nil
+        endReason = nil
         isLoggedIn = true
         
     }
@@ -84,7 +104,15 @@ final class SessionStore {
     func expireSession() {
         
         isLoggedIn = false
-        errorMessage = APIError.badStatus(401).message
+        endReason = .expired
+        
+    }
+    
+    // MARK: Session illisible (Keychain en erreur pendant un 401) : retour à la connexion
+    func closeUnreadableSession() {
+        
+        isLoggedIn = false
+        endReason = .unreadable
         
     }
     
@@ -103,7 +131,7 @@ final class SessionStore {
         // Aucune réponse de l'API (profil…) ne reste en cache sur l'iPhone
         URLCache.shared.removeAllCachedResponses()
         isLoggedIn = false
-        errorMessage = nil
+        endReason = nil
         
     }
     

@@ -25,6 +25,10 @@ enum APIError: Error {
     // La route login n'a pas renvoyé de token lisible
     case invalidToken
     
+    // Le Keychain n'a pas pu être lu pendant un refus de l'API : la session ne peut pas être vérifiée
+    // (jamais levée : porte seulement le message de l'écran de connexion)
+    case sessionUnreadable
+    
 }
 
 extension APIError {
@@ -37,6 +41,7 @@ extension APIError {
         case .badStatus(401) : "Ta session a expiré. Reconnecte-toi."
         case .rejected(_, let reason) : reason
         case .unreachable : "Une erreur est survenue. Vérifie ta connexion et réessaie."
+        case .sessionUnreadable : "Ta session n'a pas pu être vérifiée. Vérifie ta connexion et reconnecte-toi."
         default : "Une erreur est survenue. Réessaie plus tard."
             
         }

@@ -13,6 +13,9 @@ nonisolated final class StubURLProtocol: URLProtocol {
     // Dernière requête reçue, pour vérifier ses en-têtes
     nonisolated(unsafe) static var lastRequest: URLRequest?
     
+    // Action jouée pendant que la requête est « en route » (ex. déconnexion avant la réponse)
+    nonisolated(unsafe) static var whileLoading: (() -> Void)?
+    
     //Créer une URLSession qui passe par ce faux réseau
     static func makeSession() -> URLSession {
         
@@ -30,6 +33,7 @@ nonisolated final class StubURLProtocol: URLProtocol {
     override func startLoading() {
         
         StubURLProtocol.lastRequest = request
+        StubURLProtocol.whileLoading?()
         
         switch StubURLProtocol.result {
             

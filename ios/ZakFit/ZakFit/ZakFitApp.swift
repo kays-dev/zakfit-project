@@ -45,6 +45,13 @@ struct ZakFitApp: App {
             
         }
         
+        // Keychain illisible pendant un 401 : même retour, avec son propre message
+        apiClient.onSessionUnreadable = { [sessionStore] in
+            
+            sessionStore.closeUnreadableSession()
+            
+        }
+        
         self.apiClient = apiClient
         goalService = GoalService(apiClient: apiClient)
         profileService = ProfileService(apiClient: apiClient)

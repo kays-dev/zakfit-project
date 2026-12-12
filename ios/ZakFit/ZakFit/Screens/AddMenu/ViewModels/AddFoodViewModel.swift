@@ -24,6 +24,18 @@ final class AddFoodViewModel {
             
         }
         
+        // Icône de la puce (maquettes : loupe, étoile)
+        var icon: AppImage.Icon {
+            
+            switch self {
+                
+            case .search : .search
+            case .mine : .star
+                
+            }
+            
+        }
+        
     }
     
     // États de la liste : rien à chercher, chargement, erreur, résultats

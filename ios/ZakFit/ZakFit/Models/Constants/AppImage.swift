@@ -17,6 +17,7 @@ enum AppImage {
         case close = "Icon/x"
         case user = "Icon/user"
         case search = "Icon/search"
+        case star = "Icon/star"
         case pencil = "Icon/pencil"
         case dumbbell = "Icon/dumbbell"
         case wifiOff = "Icon/wifi-off"

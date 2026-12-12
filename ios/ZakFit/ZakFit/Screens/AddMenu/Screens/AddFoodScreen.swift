@@ -1,4 +1,4 @@
-// Ajouter un aliment (modale .sheet, depuis le menu « + ») : Rechercher / Mes aliments, aliments sélectionnés ; la quantité et le repas arrivent avec F14.
+// Ajouter un aliment (modale .sheet, depuis le menu « + ») : onglets en puces Rechercher / Mes aliments, aliments sélectionnés ; la quantité et le repas arrivent avec F14.
 
 import SwiftUI
 
@@ -22,17 +22,16 @@ struct AddFoodScreen: View {
                 
                 VStack(alignment: .leading, spacing: Styles.spacing) {
                     
-                    // Onglets natifs Rechercher / Mes aliments
-                    Picker("Liste", selection: $viewModel.tab) {
+                    // Onglets Rechercher / Mes aliments : puces du design system (maquettes)
+                    HStack(spacing: Styles.chipSpacing) {
                         
                         ForEach(AddFoodViewModel.Tab.allCases) { tab in
                             
-                            Text(tab.title).tag(tab)
+                            Chip(title: tab.title, icon: tab.icon, isSelected: viewModel.tab == tab) { viewModel.tab = tab }
                             
                         }
                         
                     }
-                    .pickerStyle(.segmented)
                     
                     searchBar
                     
@@ -220,6 +219,7 @@ fileprivate struct Styles {
     
     static let spacing = AppToken.Spacing.l
     static let innerSpacing = AppToken.Spacing.s
+    static let chipSpacing = AppToken.Spacing.xs
     static let padding = AppToken.Spacing.xl3
     static let fieldPadding = AppToken.Spacing.l
     static let fieldHeight = AppToken.Size.field

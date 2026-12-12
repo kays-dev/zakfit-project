@@ -13,6 +13,9 @@ final class APIClient {
     // Appelé quand l'API refuse le token (401) : la session revient à l'écran de connexion
     var onUnauthorized: (() -> Void)?
     
+    // Appelé quand un 401 arrive et que le Keychain est illisible : la session ne peut pas être vérifiée
+    var onSessionUnreadable: (() -> Void)?
+    
     init(baseURL: URL, keychain: any TokenStoring, session: URLSession = .shared) {
         
         self.baseURL = baseURL
@@ -69,8 +72,10 @@ final class APIClient {
         urlRequest.httpMethod = method.value
         urlRequest.setValue("application/json", forHTTPHeaderField: "Accept")
         
-        // Ajoute le token s'il existe (routes protégées seulement)
-        if isAuthenticated, let token = try? keychain.readToken() {
+        // Ajoute le token s'il existe (routes protégées seulement) ; on le garde pour lire un éventuel 401
+        let sentToken = isAuthenticated ? readToken() : .missing
+        
+        if case .found(let token) = sentToken {
             
             urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             
@@ -105,11 +110,30 @@ final class APIClient {
             
         }
         
-        // Route protégée refusée (token absent, expiré ou falsifié) : on l'oublie et on revient à la connexion
+        // Route protégée refusée : on compare le token envoyé à celui de la session
         if http.statusCode == 401, isAuthenticated {
             
-            try? keychain.deleteToken()
-            onUnauthorized?()
+            switch (sentToken, readToken()) {
+                
+            // Même token : expiré ou falsifié, on l'oublie et on revient à la connexion
+            case (.found(let sent), .found(let current)) where sent == current :
+                try? keychain.deleteToken()
+                onUnauthorized?()
+                
+            // Requête partie sans token : la session était déjà fermée, rien à faire
+            case (.missing, _) :
+                break
+                
+            // Keychain illisible : la session ne peut pas être vérifiée, retour à la connexion
+            case (.unreadable, _), (_, .unreadable) :
+                try? keychain.deleteToken()
+                onSessionUnreadable?()
+                
+            // Plus de token, ou un autre : réponse en retard d'une session déjà fermée (déconnexion, suppression du compte)
+            default :
+                break
+                
+            }
             
             throw APIError.badStatus(401)
             
@@ -144,6 +168,38 @@ final class APIClient {
         } catch {
             
             throw APIError.decoding(error)
+            
+        }
+        
+    }
+    
+}
+
+// Aides privées du client : lecture du token
+private extension APIClient {
+    
+    // MARK: -- Fonction readToken() -- Lit le token : trouvé, absent (session fermée) ou illisible (Keychain en erreur)
+    enum TokenRead {
+        
+        case found(String)
+        case missing
+        case unreadable
+        
+    }
+    
+    func readToken() -> TokenRead {
+        
+        do {
+            
+            return .found(try keychain.readToken())
+            
+        } catch KeychainError.notFound {
+            
+            return .missing
+            
+        } catch {
+            
+            return .unreadable
             
         }
         

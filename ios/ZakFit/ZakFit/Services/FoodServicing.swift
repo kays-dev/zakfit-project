@@ -5,5 +5,7 @@ import Foundation
 protocol FoodServicing {
     
     func search(_ text: String, mine: Bool) async throws -> [FoodResponse]
+    func fetchTypes() async throws -> [FoodListItemResponse]
+    func createFood(_ request: CreateFoodRequest) async throws -> FoodResponse
     
 }

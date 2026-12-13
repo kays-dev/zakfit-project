@@ -60,6 +60,9 @@ final class AddFoodViewModel {
     var isCloseConfirmationPresented = false
     private(set) var isSaving = false
     private(set) var saveError: String?
+    // Créer un aliment ouvert ; l'aliment créé attend la fermeture de la modale pour ouvrir sa fiche
+    var isCreatePresented: Bool
+    private(set) var createdFood: FoodResponse?
     
     // MARK: - Données
     var tab: Tab = .search
@@ -76,8 +79,9 @@ final class AddFoodViewModel {
     private let mealService: any MealServicing
     private let goalService: any GoalServicing
     
-    init(service: any FoodServicing, mealService: any MealServicing, goalService: any GoalServicing, mealType: MealType = .suggested()) {
+    init(service: any FoodServicing, mealService: any MealServicing, goalService: any GoalServicing, mealType: MealType = .suggested(), isCreatePresented: Bool = false) {
         
+        self.isCreatePresented = isCreatePresented
         self.service = service
         self.mealService = mealService
         self.goalService = goalService
@@ -237,6 +241,33 @@ final class AddFoodViewModel {
     func open(_ food: FoodResponse) {
         
         presentedFood = food
+        
+    }
+    
+    //Ouvrir Créer un aliment
+    func startCreate() {
+        
+        isCreatePresented = true
+        
+    }
+    
+    //Aliment créé : la modale se ferme, sa fiche s'ouvrira ensuite
+    func created(_ food: FoodResponse) {
+        
+        createdFood = food
+        isCreatePresented = false
+        
+    }
+    
+    //Modale Créer un aliment fermée : ouvrir la fiche de l'aliment créé, et le montrer dans Mes aliments
+    func openCreatedFood() {
+        
+        guard let createdFood else { return }
+        
+        self.createdFood = nil
+        presentedFood = createdFood
+        
+        if tab == .mine { tabChanged() }
         
     }
     

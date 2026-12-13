@@ -19,4 +19,16 @@ struct PreviewFoodService: FoodServicing {
         
     }
     
+    func fetchTypes() async throws -> [FoodListItemResponse] {
+        
+        ["breakfast_cereals", "eggs", "fruits"].map { FoodListItemResponse(id: UUID(), name: $0) }
+        
+    }
+    
+    func createFood(_ request: CreateFoodRequest) async throws -> FoodResponse {
+        
+        FoodResponse(id: UUID(), name: request.name, foodType: request.foodType, kcal100g: request.kcal100g, protein100g: request.protein100g, carbs100g: request.carbs100g, fat100g: request.fat100g, source: "custom", isMine: true, typicalUnit: "100_g", typicalGrams: 100, measures: [Self.grams])
+        
+    }
+    
 }

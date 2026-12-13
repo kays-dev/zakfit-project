@@ -5,7 +5,7 @@ import SwiftUI
 struct FormField: View {
     
     let label: String
-    let icon: AppImage.Icon
+    var icon: AppImage.Icon?
     let placeholder: String
     @Binding var text: String
     var isSecure = false
@@ -30,12 +30,16 @@ struct FormField: View {
             
             HStack(spacing: Styles.innerSpacing) {
                 
-                icon.image
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: iconSize, height: iconSize)
-                    .foregroundStyle(Styles.iconColor)
-                    .accessibilityHidden(true)
+                if let icon {
+                    
+                    icon.image
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: iconSize, height: iconSize)
+                        .foregroundStyle(Styles.iconColor)
+                        .accessibilityHidden(true)
+                    
+                }
                 
                 Group {
                     

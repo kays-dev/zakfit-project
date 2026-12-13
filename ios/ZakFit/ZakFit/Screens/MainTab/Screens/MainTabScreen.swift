@@ -90,8 +90,9 @@ struct MainTabScreen: View {
                 
                 switch action {
                     
-                case .searchFood :
-                    AddFoodScreen(foodService: foodService, mealService: mealService, goalService: goalService) { added in
+                case .searchFood, .createFood :
+                    // « Créer un aliment » ouvre Ajouter un aliment avec la création par-dessus : la fiche et le cadre suivent
+                    AddFoodScreen(foodService: foodService, mealService: mealService, goalService: goalService, startsWithCreate: action == .createFood) { added in
                         
                         viewModel.showToast(added > 1 ? "\(added) aliments ajoutés" : "1 aliment ajouté")
                         

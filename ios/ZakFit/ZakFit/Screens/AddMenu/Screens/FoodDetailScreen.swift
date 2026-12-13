@@ -1,4 +1,5 @@
 // Fiche d'un aliment (2ᵉ modale .sheet, par-dessus Ajouter un aliment) : informations nutritionnelles, quantité, repas, « Ajouter au déjeuner ».
+// En mode ingrédient (Créer un aliment) : sans repas, « Ajouter l'ingrédient ».
 // « Personnaliser » arrive avec F13 (aliment personnalisé).
 
 import SwiftUI
@@ -9,14 +10,17 @@ struct FoodDetailScreen: View {
     @State private var viewModel: FoodDetailViewModel
     @FocusState private var isQuantityFocused: Bool
     
+    // Ingrédient d'un aliment à créer : pas de choix du repas
+    let isIngredient: Bool
     let onAdd: (SelectedFood) -> Void
     
     @ScaledMetric(relativeTo: .largeTitle) private var emojiSize = AppToken.Scale.primitive56
     @ScaledMetric(relativeTo: .body) private var iconSize = AppToken.Size.iconSmall
     
-    init(food: FoodResponse, mealType: MealType, dailyCalories: Int?, onAdd: @escaping (SelectedFood) -> Void) {
+    init(food: FoodResponse, mealType: MealType, dailyCalories: Int?, isIngredient: Bool = false, onAdd: @escaping (SelectedFood) -> Void) {
         
         _viewModel = State(initialValue: FoodDetailViewModel(food: food, mealType: mealType, dailyCalories: dailyCalories))
+        self.isIngredient = isIngredient
         self.onAdd = onAdd
         
     }
@@ -39,13 +43,17 @@ struct FoodDetailScreen: View {
                     
                     section("Quantité") { quantity }
                     
-                    section("Repas") {
+                    if !isIngredient {
                         
-                        HStack(spacing: Styles.chipSpacing) {
+                        section("Repas") {
                             
-                            ForEach(MealType.allCases) { type in
+                            HStack(spacing: Styles.chipSpacing) {
                                 
-                                Chip(title: type.title, isSelected: viewModel.mealType == type, tone: .food) { viewModel.mealType = type }
+                                ForEach(MealType.allCases) { type in
+                                    
+                                    Chip(title: type.title, isSelected: viewModel.mealType == type, tone: .food) { viewModel.mealType = type }
+                                    
+                                }
                                 
                             }
                             
@@ -62,7 +70,7 @@ struct FoodDetailScreen: View {
             .background { Styles.background.ignoresSafeArea() }
             .safeAreaInset(edge: .bottom) {
                 
-                AppButton(title: viewModel.addTitle) {
+                AppButton(title: isIngredient ? "Ajouter l'ingrédient" : viewModel.addTitle) {
                     
                     guard let selected = viewModel.makeSelection() else { return }
                     

@@ -7,7 +7,8 @@ struct NutritionFacts: View {
     let nutrients: Nutrients
     let ringProgress: Double
     let kcalText: String
-    let portionLine: String
+    // Ligne de la portion sous les valeurs (fiche) ; absente dans Créer un aliment
+    var portionLine: String?
     
     @ScaledMetric(relativeTo: .caption) private var iconSize = AppToken.Size.iconMini
     
@@ -29,9 +30,13 @@ struct NutritionFacts: View {
                 
             }
             
-            Text(portionLine)
-                .zakfitFont(Styles.captionFont)
-                .foregroundStyle(Styles.secondaryColor)
+            if let portionLine {
+                
+                Text(portionLine)
+                    .zakfitFont(Styles.captionFont)
+                    .foregroundStyle(Styles.secondaryColor)
+                
+            }
             
         }
         

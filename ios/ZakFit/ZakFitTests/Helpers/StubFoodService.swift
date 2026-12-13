@@ -8,6 +8,8 @@ final class StubFoodService: FoodServicing {
     var foods: [FoodResponse] = PreviewFoodService.foods
     var error: (any Error)?
     private(set) var searches: [(text: String, mine: Bool)] = []
+    var createError: (any Error)?
+    private(set) var createCalls: [CreateFoodRequest] = []
     
     func search(_ text: String, mine: Bool) async throws -> [FoodResponse] {
         
@@ -16,6 +18,25 @@ final class StubFoodService: FoodServicing {
         if let error { throw error }
         
         return mine ? foods.filter(\.isMine) : foods
+        
+    }
+    
+    func fetchTypes() async throws -> [FoodListItemResponse] {
+        
+        ["breakfast_cereals", "eggs", "fruits"].map { FoodListItemResponse(id: UUID(), name: $0) }
+        
+    }
+    
+    // Comme l'API : l'aliment créé revient avec « g » et l'unité « portion » choisie
+    func createFood(_ request: CreateFoodRequest) async throws -> FoodResponse {
+        
+        createCalls.append(request)
+        
+        if let createError { throw createError }
+        
+        let measures = [PreviewFoodService.grams] + request.measures.map { FoodMeasureResponse(id: UUID(), unit: $0.unit, grams: $0.grams) }
+        
+        return FoodResponse(id: UUID(), name: request.name, foodType: request.foodType, kcal100g: request.kcal100g, protein100g: request.protein100g, carbs100g: request.carbs100g, fat100g: request.fat100g, source: "custom", isMine: true, typicalUnit: request.measures.first?.unit ?? "100_g", typicalGrams: request.measures.first?.grams ?? 100, measures: measures)
         
     }
     

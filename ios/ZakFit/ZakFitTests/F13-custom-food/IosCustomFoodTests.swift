@@ -1,4 +1,4 @@
-// Tests de la story ios-custom-food (F13) : accès et fiche après création, calcul pour 100 g, total des macros, nom déjà utilisé, session expirée.
+// Tests de la story ios-custom-food (F13) : accès (Créer un aliment, Personnaliser), calcul pour 100 g et aliment personnalisé, total des macros, nom déjà utilisé, session expirée.
 
 import Foundation
 import Testing
@@ -9,7 +9,7 @@ extension NetworkTests {
     @Suite("F13 · ios-custom-food : créer un aliment", .serialized)
     struct IosCustomFoodTests {
         
-        @Test("« Créer un aliment » s'ouvre ; une fois l'aliment créé, la modale se ferme et sa fiche s'ouvre pour choisir la quantité")
+        @Test("« Créer un aliment » s'ouvre, puis la fiche de l'aliment créé ; « Personnaliser » ferme la fiche et ouvre Aliment personnalisé")
         func testCreatedFoodOpensItsDetail() async throws {
             
             // Arrange : préparer
@@ -32,9 +32,26 @@ extension NetworkTests {
             // Assert : vérifier
             #expect(viewModel.presentedFood == created)
             
+            // Act : agir
+            // « Personnaliser » sur la fiche d'un aliment Ciqual, puis la fiche se ferme
+            let egg = PreviewFoodService.foods[1]
+            viewModel.customize(egg)
+            #expect(viewModel.presentedFood == nil && viewModel.customFood == nil)
+            viewModel.openCustomFood()
+            
+            // Assert : vérifier
+            #expect(viewModel.customFood == egg)
+            
+            // Act : agir
+            // L'aliment personnalisé rejoint le cadre, la modale se ferme
+            viewModel.add(SelectedFood(food: created, measure: PreviewFoodService.grams, quantity: 100, mealType: .lunch))
+            
+            // Assert : vérifier
+            #expect(viewModel.customFood == nil && viewModel.selection.count == 1)
+            
         }
         
-        @Test("Les valeurs sont ramenées à 100 g : depuis une étiquette (énergie calculée) et à partir d'ingrédients (portion = poids ÷ portions)")
+        @Test("Les valeurs sont ramenées à 100 g (étiquette, ingrédients) ; l'aliment personnalisé reprend les valeurs et les portions de l'origine")
         func testValuesArePer100g() async throws {
             
             // Arrange : préparer
@@ -74,6 +91,23 @@ extension NetworkTests {
             #expect(abs((recipe.per100g?.kcal ?? 0) - 230.0 / 3) < 0.01)
             #expect(recipe.portionGrams == 60)
             #expect(recipe.ingredients.first?.detailText == "100 g · 134 kcal")
+            
+            // Arrange : préparer
+            // Aliment personnalisé pré-rempli avec l'œuf : 2 pièces au dîner, lipides corrigés
+            let custom = CustomFoodViewModel(food: egg, mealType: .dinner, dailyCalories: nil, service: service)
+            #expect(custom.name == egg.name && custom.kcalText == "134" && custom.carbsText == "0,5")
+            custom.name = "Mon œuf dur"
+            custom.fatText = "9,6"
+            custom.portion.select(try #require(egg.measures.first { $0.unit == "piece" }))
+            custom.portion.quantityText = "2"
+            
+            // Act : agir
+            let selected = await custom.add()
+            
+            // Assert : vérifier
+            // Même famille, la portion « pièce » de l'origine ; l'aliment choisi garde l'unité, la quantité et le repas
+            #expect(service.createCalls.last == CreateFoodRequest(name: "Mon œuf dur", foodType: "eggs", kcal100g: 134, protein100g: 13, carbs100g: 0.5, fat100g: 9.6, measures: [CreateFoodMeasure(unit: "piece", grams: 60)]))
+            #expect(selected?.food.name == "Mon œuf dur" && selected?.measure.unit == "piece" && selected?.quantity == 2 && selected?.mealType == .dinner)
             
         }
         

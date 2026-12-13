@@ -8,6 +8,8 @@ struct AddFoodScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: AddFoodViewModel
     @FocusState private var isSearchFocused: Bool
+    // Ingrédient choisi : renvoyé une fois la fiche fermée (deux modales ne se ferment pas d'un coup)
+    @State private var pickedIngredient: Ingredient?
     
     private let foodService: any FoodServicing
     private let mealService: any MealServicing
@@ -106,19 +108,42 @@ struct AddFoodScreen: View {
         .task { await viewModel.loadGoal() }
         // Glisser vers le bas ne ferme pas la modale tant que des aliments attendent
         .interactiveDismissDisabled(!viewModel.selection.isEmpty)
-        .sheet(item: $viewModel.presentedFood) { food in
+        .sheet(item: $viewModel.presentedFood, onDismiss: {
             
-            FoodDetailScreen(food: food, mealType: viewModel.mealType, dailyCalories: viewModel.dailyCalories, isIngredient: isIngredientMode) { selected in
+            viewModel.openCustomFood()
+            
+            if let pickedIngredient {
                 
-                if let onPickIngredient {
+                self.pickedIngredient = nil
+                onPickIngredient?(pickedIngredient)
+                
+            }
+            
+        }) { food in
+            
+            FoodDetailScreen(food: food, mealType: viewModel.mealType, dailyCalories: viewModel.dailyCalories, isIngredient: isIngredientMode, onCustomize: isIngredientMode ? nil : { viewModel.customize(food) }) { selected in
+                
+                if isIngredientMode {
                     
-                    onPickIngredient(Ingredient(food: selected.food, measure: selected.measure, quantity: selected.quantity))
+                    pickedIngredient = Ingredient(food: selected.food, measure: selected.measure, quantity: selected.quantity)
+                    viewModel.presentedFood = nil
                     
                 } else {
                     
                     viewModel.add(selected)
                     
                 }
+                
+            }
+            .presentationDragIndicator(.visible)
+            
+        }
+        // Aliment personnalisé : s'ouvre une fois la fiche fermée ; l'aliment créé rejoint le cadre
+        .sheet(item: $viewModel.customFood) { food in
+            
+            CustomFoodScreen(food: food, mealType: viewModel.mealType, dailyCalories: viewModel.dailyCalories, foodService: foodService) { selected in
+                
+                viewModel.add(selected)
                 
             }
             .presentationDragIndicator(.visible)

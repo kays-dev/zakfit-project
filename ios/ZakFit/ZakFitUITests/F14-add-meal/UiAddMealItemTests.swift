@@ -24,7 +24,8 @@ final class UiAddMealItemTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("oeuf")
-        let egg = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Oeuf, cru'")).firstMatch
+        // « Oeuf, cru » exactement (le libellé de la ligne continue par ses kcal), pas un aliment perso qui commence pareil
+        let egg = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Oeuf, cru, '")).firstMatch
         XCTAssertTrue(egg.waitForExistence(timeout: 10))
         
         // Act : agir

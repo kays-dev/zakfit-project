@@ -55,8 +55,11 @@ struct AppButton: View {
                     
                 } else {
                     
+                    // Une ligne : un titre long (« Ajouter au petit-déjeuner ») rétrécit un peu au lieu de passer à la ligne
                     Text(title)
                         .zakfitFont(Styles.font)
+                        .lineLimit(1)
+                        .minimumScaleFactor(Styles.minimumScale)
                     
                 }
                 
@@ -98,6 +101,7 @@ fileprivate struct Styles {
     
     static let font = AppFont.Text.callout
     static let height = AppToken.Size.touchTarget
+    static let minimumScale = 0.8
     static let primaryText = AppColor.Accent.on
     static let primaryBackground = AppColor.Accent.graphic
     static let secondaryText = AppColor.Text.primary

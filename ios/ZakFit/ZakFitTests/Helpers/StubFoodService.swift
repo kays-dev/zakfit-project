@@ -27,14 +27,14 @@ final class StubFoodService: FoodServicing {
         
     }
     
-    // Comme l'API : l'aliment créé revient avec « g » et l'unité « portion » choisie
+    // Comme l'API : l'aliment créé revient avec « g », « 100 g » et les unités choisies
     func createFood(_ request: CreateFoodRequest) async throws -> FoodResponse {
         
         createCalls.append(request)
         
         if let createError { throw createError }
         
-        let measures = [PreviewFoodService.grams] + request.measures.map { FoodMeasureResponse(id: UUID(), unit: $0.unit, grams: $0.grams) }
+        let measures = [PreviewFoodService.grams, FoodMeasureResponse(id: UUID(), unit: "100_g", grams: 100)] + request.measures.map { FoodMeasureResponse(id: UUID(), unit: $0.unit, grams: $0.grams) }
         
         return FoodResponse(id: UUID(), name: request.name, foodType: request.foodType, kcal100g: request.kcal100g, protein100g: request.protein100g, carbs100g: request.carbs100g, fat100g: request.fat100g, source: "custom", isMine: true, typicalUnit: request.measures.first?.unit ?? "100_g", typicalGrams: request.measures.first?.grams ?? 100, measures: measures)
         

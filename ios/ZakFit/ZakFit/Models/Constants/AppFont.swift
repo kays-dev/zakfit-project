@@ -83,6 +83,8 @@ extension AppFont {
         static let numberM = AppFont(name: .dotoBlack, size: 16, weight: .black, uppercase: false, relativeTo: .body, letterSpacing: 2)
         // Chiffre de l'anneau M (ProgressRing)
         static let ringM = AppFont(name: .dotoBlack, size: 22, weight: .black, uppercase: false, relativeTo: .title2, letterSpacing: 2)
+        // Chiffre de l'anneau L (résumé du jour)
+        static let ringL = AppFont(name: .dotoBlack, size: 26, weight: .black, uppercase: false, relativeTo: .title, letterSpacing: 2)
         static let label = AppFont(name: .dotoBold, size: 12, weight: .bold, uppercase: true, relativeTo: .caption, letterSpacing: 8)
         
     }
@@ -96,6 +98,9 @@ extension AppFont {
         static let subhead = AppFont(name: nil, size: 13, weight: .semibold, uppercase: false, relativeTo: .subheadline, letterSpacing: 0)
         static let footnote = AppFont(name: nil, size: 13, weight: .regular, uppercase: false, relativeTo: .footnote, letterSpacing: 0)
         static let caption = AppFont(name: nil, size: 12, weight: .regular, uppercase: false, relativeTo: .caption, letterSpacing: 0)
+        static let caption2 = AppFont(name: nil, size: 11, weight: .regular, uppercase: false, relativeTo: .caption2, letterSpacing: 0)
+        // Initiales des jours du calendrier, axes des graphiques (Text/axis)
+        static let axis = AppFont(name: nil, size: 11, weight: .medium, uppercase: false, relativeTo: .caption2, letterSpacing: 0)
         // Emoji de la fiche d'un aliment (Text/emojiL)
         static let emojiLarge = AppFont(name: nil, size: 32, weight: .regular, uppercase: false, relativeTo: .largeTitle, letterSpacing: 0)
         

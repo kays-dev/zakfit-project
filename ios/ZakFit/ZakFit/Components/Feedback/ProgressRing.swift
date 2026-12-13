@@ -1,14 +1,24 @@
-// Anneau de progression (composant ProgressRing, taille M) : piste, arc aux bouts arrondis depuis le haut, disque central en verre avec la valeur et son unité.
+// Anneau de progression (composant ProgressRing, tailles M et L) : piste, arc aux bouts arrondis depuis le haut, disque central en verre avec la valeur et son unité.
 
 import SwiftUI
 
 struct ProgressRing: View {
     
+    // M : fiche d'un aliment ; L : résumé du jour (écran Repas)
+    enum Size {
+        
+        case medium
+        case large
+        
+    }
+    
     // Part remplie, de 0 à 1
     let progress: Double
     let value: String
+    // Une ou deux lignes sous le chiffre (« kcal », « kcal restantes\nsur 1920 »)
     let unit: String
     var color: Color = AppColor.Food.graphic
+    var size: Size = .medium
     
     var body: some View {
         
@@ -26,15 +36,16 @@ struct ProgressRing: View {
             VStack(spacing: Styles.spacing) {
                 
                 Text(value)
-                    .zakfitFont(Styles.valueFont)
+                    .zakfitFont(size == .large ? Styles.largeValueFont : Styles.valueFont)
                     .foregroundStyle(Styles.valueColor)
                 
                 Text(unit)
                     .zakfitFont(Styles.unitFont)
                     .foregroundStyle(Styles.unitColor)
+                    .multilineTextAlignment(.center)
                 
             }
-            .frame(width: Styles.disc, height: Styles.disc)
+            .frame(width: discSize, height: discSize)
             .background {
                 
                 Circle()
@@ -46,10 +57,22 @@ struct ProgressRing: View {
             
         }
         .padding(Styles.stroke / 2)
-        .frame(width: Styles.size, height: Styles.size)
+        .frame(width: ringSize, height: ringSize)
         .animation(.easeOut(duration: Styles.animationDuration), value: progress)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(value) \(unit)")
+        
+    }
+    
+    private var ringSize: CGFloat {
+        
+        size == .large ? Styles.largeSize : Styles.size
+        
+    }
+    
+    private var discSize: CGFloat {
+        
+        size == .large ? Styles.largeDisc : Styles.disc
         
     }
     
@@ -59,6 +82,8 @@ fileprivate struct Styles {
     
     static let size = AppToken.Size.ringM
     static let disc = AppToken.Size.ringMDisc
+    static let largeSize = AppToken.Size.ringL
+    static let largeDisc = AppToken.Size.ringLDisc
     static let stroke = AppToken.Size.ringStroke
     static let spacing = AppToken.Spacing.none
     static let track = AppColor.Field.track
@@ -68,6 +93,7 @@ fileprivate struct Styles {
     static let shine = AppColor.Glass.shine
     static let shineOffset = AppToken.Border.thin
     static let valueFont = AppFont.Number.ringM
+    static let largeValueFont = AppFont.Number.ringL
     static let valueColor = AppColor.Text.primary
     static let unitFont = AppFont.Text.caption
     static let unitColor = AppColor.Text.secondary

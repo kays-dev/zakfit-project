@@ -34,4 +34,23 @@ enum GoalDay {
         
     }
     
+    // Calendrier en UTC : le jour stocké des repas et des objectifs
+    static var utcCalendar: Calendar {
+        
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        
+        return calendar
+        
+    }
+    
+    //Jour au format AAAA-MM-JJ, compté dans le fuseau du calendrier donné
+    static func text(from date: Date, in calendar: Calendar) -> String {
+        
+        let day = calendar.dateComponents([.year, .month, .day], from: date)
+        
+        return String(format: "%04d-%02d-%02d", day.year ?? 0, day.month ?? 0, day.day ?? 0)
+        
+    }
+    
 }

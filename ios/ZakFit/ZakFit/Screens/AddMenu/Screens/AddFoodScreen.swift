@@ -19,9 +19,9 @@ struct AddFoodScreen: View {
     // Nombre d'aliments enregistrés, pour le toast de la barre d'onglets
     let onAdded: (Int) -> Void
     
-    init(foodService: any FoodServicing, mealService: any MealServicing, goalService: any GoalServicing, startsWithCreate: Bool = false, onPickIngredient: ((Ingredient) -> Void)? = nil, onAdded: @escaping (Int) -> Void = { _ in }) {
+    init(foodService: any FoodServicing, mealService: any MealServicing, goalService: any GoalServicing, mealType: MealType = .suggested(), startsWithCreate: Bool = false, onPickIngredient: ((Ingredient) -> Void)? = nil, onAdded: @escaping (Int) -> Void = { _ in }) {
         
-        _viewModel = State(initialValue: AddFoodViewModel(service: foodService, mealService: mealService, goalService: goalService, isCreatePresented: startsWithCreate))
+        _viewModel = State(initialValue: AddFoodViewModel(service: foodService, mealService: mealService, goalService: goalService, mealType: mealType, isCreatePresented: startsWithCreate))
         self.foodService = foodService
         self.mealService = mealService
         self.goalService = goalService

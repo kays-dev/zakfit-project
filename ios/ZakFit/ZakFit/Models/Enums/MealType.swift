@@ -25,6 +25,20 @@ enum MealType : String, Codable, CaseIterable, Identifiable {
         
     }
     
+    // Titre d'une carte de l'écran Repas (maquettes)
+    var name: String {
+        
+        switch self {
+            
+        case .breakfast : "Petit-déjeuner"
+        case .lunch : "Déjeuner"
+        case .dinner : "Dîner"
+        case .snack : "Collation"
+            
+        }
+        
+    }
+    
     // Icône du repas (maquettes : cartes de repas, étiquette du cadre)
     var icon: AppImage.Icon {
         

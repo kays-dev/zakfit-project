@@ -13,6 +13,10 @@ final class MainTabViewModel {
     var presentedAction: AddMenuAction?
     // Confirmation affichée après un ajout (toast)
     private(set) var toastMessage: String?
+    // Repas choisi depuis une carte de l'écran Repas (sinon celui de l'heure)
+    private(set) var addMealType: MealType?
+    // Change à chaque ajout : l'écran Repas se recharge sans relancer l'app
+    private(set) var dataVersion = 0
     
     // MARK: - Données
     private var lastContentTab: MainTab = .summary
@@ -68,7 +72,25 @@ final class MainTabViewModel {
     func open(_ action: AddMenuAction) {
         
         isAddMenuOpen = false
+        addMealType = nil
         presentedAction = action
+        
+    }
+    
+    //« + Ajouter un aliment » d'une carte de repas : Ajouter un aliment s'ouvre sur ce repas
+    func addFood(to mealType: MealType) {
+        
+        isAddMenuOpen = false
+        addMealType = mealType
+        presentedAction = .searchFood
+        
+    }
+    
+    //Un repas ou une activité vient d'être ajouté : confirmation et données à recharger
+    func didAdd(_ message: String) {
+        
+        dataVersion += 1
+        showToast(message)
         
     }
     

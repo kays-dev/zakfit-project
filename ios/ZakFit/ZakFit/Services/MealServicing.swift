@@ -5,5 +5,6 @@ import Foundation
 protocol MealServicing {
     
     func addItem(_ request: AddMealItemRequest) async throws -> MealResponse
+    func fetchDay(_ day: Date, mealType: MealType?, minKcal: Int?) async throws -> DayMealsResponse
     
 }

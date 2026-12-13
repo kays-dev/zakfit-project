@@ -24,7 +24,15 @@ struct MainTabScreen: View {
             
             Tab("Repas", image: AppImage.Icon.utensils.rawValue, value: MainTab.meals) {
                 
-                NavigationStack { MealsScreen() }
+                NavigationStack {
+                    
+                    MealsScreen(mealService: mealService, dataVersion: viewModel.dataVersion) { mealType in
+                        
+                        viewModel.addFood(to: mealType)
+                        
+                    }
+                    
+                }
                 
             }
             
@@ -92,15 +100,15 @@ struct MainTabScreen: View {
                     
                 case .searchFood, .createFood :
                     // « Créer un aliment » ouvre Ajouter un aliment avec la création par-dessus : la fiche et le cadre suivent
-                    AddFoodScreen(foodService: foodService, mealService: mealService, goalService: goalService, startsWithCreate: action == .createFood) { added in
+                    AddFoodScreen(foodService: foodService, mealService: mealService, goalService: goalService, mealType: viewModel.addMealType ?? .suggested(), startsWithCreate: action == .createFood) { added in
                         
-                        viewModel.showToast(added > 1 ? "\(added) aliments ajoutés" : "1 aliment ajouté")
+                        viewModel.didAdd(added > 1 ? "\(added) aliments ajoutés" : "1 aliment ajouté")
                         
                     }
                 case .addActivity :
                     AddActivityScreen(activityService: activityService) { activity in
                         
-                        viewModel.showToast("Séance ajoutée · \(activity.activityType.title), \(activity.durationMin) min")
+                        viewModel.didAdd("Séance ajoutée · \(activity.activityType.title), \(activity.durationMin) min")
                         
                     }
                     

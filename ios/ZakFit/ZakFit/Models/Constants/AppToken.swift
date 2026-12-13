@@ -18,6 +18,7 @@ enum AppToken {
         static let primitive16: CGFloat = 16
         static let primitive20: CGFloat = 20
         static let primitive24: CGFloat = 24
+        static let primitive28: CGFloat = 28
         static let primitive32: CGFloat = 32
         static let primitive40: CGFloat = 40
         static let primitive44: CGFloat = 44
@@ -27,7 +28,11 @@ enum AppToken {
         static let primitive88: CGFloat = 88
         static let primitive118: CGFloat = 118
         static let primitive120: CGFloat = 120
+        // Anneau L de Figma (résumé du jour) : disque en verre (110) et anneau (140)
+        static let primitive110: CGFloat = 110
+        static let primitive140: CGFloat = 140
         static let primitive240: CGFloat = 240
+        static let primitive320: CGFloat = 320
         static let primitiveFull: CGFloat = 999
         
     }
@@ -78,13 +83,14 @@ extension AppToken {
     }
     
     // MARK: Size (cibles tactiles, icônes, logo, barre d'onglets)
-    // Icônes : multiples de 4, 16 pt au minimum (16, 20, 24)
+    // Icônes : multiples de 4, 16 pt au minimum (16, 20, 24, 32)
     enum Size {
 
         // Petites icônes (macros, coche du badge, croix d'un champ)
         static let iconMini = Scale.primitive16
         static let iconSmall = Scale.primitive20
         static let icon = Scale.primitive24
+        static let iconLarge = Scale.primitive32
         // Tuile d'emoji d'un aliment choisi (FoodResult)
         static let emojiTile = Scale.primitive40
         static let touchTarget = Scale.primitive44
@@ -97,6 +103,16 @@ extension AppToken {
         static let ringM = Scale.primitive118
         static let ringMDisc = Scale.primitive88
         static let ringStroke = Scale.primitive10
+        // Anneau L (résumé du jour) : taille, disque
+        static let ringL = Scale.primitive140
+        static let ringLDisc = Scale.primitive110
+        // Tube des macros (MacroBar)
+        static let macroBar = Scale.primitive10
+        // Pastille d'icône (IconChip) : devant un titre de repas, et en grand dans un état vide
+        static let iconChip = Scale.primitive32
+        static let iconChipLarge = Scale.primitive48
+        // Calendrier en bulle (écran Repas) : largeur du calendrier natif
+        static let calendar = Scale.primitive320
         
     }
     

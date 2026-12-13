@@ -133,14 +133,20 @@ extension DatabaseTests {
                 let serving = CreateFoodMeasureDTO(unit: "serving", grams: 60)
                 let cases: [(CreateFoodDTO, String)] = [
                     (food(protein: 50, carbs: 40, fat: 20), "Protéines, glucides et lipides : 100 g au total au maximum"),
+                    // Arrondis comme la base : 50 + 50 + 0,1 = 100,1
+                    (food(protein: 49.96, carbs: 49.96, fat: 0.08), "Protéines, glucides et lipides : 100 g au total au maximum"),
                     (food(kcal: 950), "Énergie entre 0 et 900 kcal pour 100 g"),
                     (food(protein: -1), "Protéines entre 0 et 100 g pour 100 g"),
                     (food(name: String(repeating: "a", count: 151)), "Nom obligatoire (150 caractères au maximum)"),
+                    // 31 emojis « famille » : 31 caractères pour Swift, 155 pour la base
+                    (food(name: String(repeating: "👨‍👩‍👧", count: 31)), "Nom obligatoire (150 caractères au maximum)"),
                     (food(foodType: "spaceship"), "Famille à choisir dans la liste"),
                     (food(measures: [CreateFoodMeasureDTO(unit: "wheelbarrow", grams: 10)]), "Unités à choisir dans la liste, une fois chacune (hors g et 100 g), avec un poids supérieur à 0"),
                     (food(measures: [CreateFoodMeasureDTO(unit: "g", grams: 1)]), "Unités à choisir dans la liste, une fois chacune (hors g et 100 g), avec un poids supérieur à 0"),
                     (food(measures: [serving, serving]), "Unités à choisir dans la liste, une fois chacune (hors g et 100 g), avec un poids supérieur à 0"),
-                    (food(measures: [CreateFoodMeasureDTO(unit: "piece", grams: 0)]), "Unités à choisir dans la liste, une fois chacune (hors g et 100 g), avec un poids supérieur à 0")
+                    (food(measures: [CreateFoodMeasureDTO(unit: "piece", grams: 0)]), "Unités à choisir dans la liste, une fois chacune (hors g et 100 g), avec un poids supérieur à 0"),
+                    // 0,04 g s'arrondit à 0
+                    (food(measures: [CreateFoodMeasureDTO(unit: "piece", grams: 0.04)]), "Unités à choisir dans la liste, une fois chacune (hors g et 100 g), avec un poids supérieur à 0")
                 ]
                 
                 for (body, message) in cases {

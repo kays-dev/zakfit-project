@@ -116,7 +116,7 @@ extension FoodController {
         let userID = try req.auth.require(UserPayload.self).id
         
         try CreateFoodDTO.validate(content: req)
-        let dto = try req.content.decode(CreateFoodDTO.self)
+        let dto = try req.content.decode(CreateFoodDTO.self).rounded
         try dto.validateRules()
         
         guard let type = try await FoodType.query(on: req.db).filter(\.$name == dto.foodType).first() else {

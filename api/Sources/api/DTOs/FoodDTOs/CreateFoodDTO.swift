@@ -22,7 +22,7 @@ struct CreateFoodDTO: Content, Validatable {
     // Règles de chaque champ : chaque message nomme le champ à corriger (ADR-0017)
     static func validations(_ validations: inout Validations) {
         
-        validations.add("name", as: String.self, is: .notBlank && .count(...150), customFailureDescription: "Nom obligatoire (150 caractères au maximum)")
+        validations.add("name", as: String.self, is: .notBlank, customFailureDescription: "Nom obligatoire (150 caractères au maximum)")
         validations.add("foodType", as: String.self, is: .notBlank, customFailureDescription: "Famille à choisir dans la liste")
         validations.add("kcal100g", as: Double.self, is: .range(0...900), customFailureDescription: "Énergie entre 0 et 900 kcal pour 100 g")
         validations.add("protein100g", as: Double.self, is: .range(0...100), customFailureDescription: "Protéines entre 0 et 100 g pour 100 g")
@@ -38,9 +38,25 @@ struct CreateFoodDTO: Content, Validatable {
         
     }
     
-    // Règles entre les champs : total des macros, unités en double ou déjà créées d'office, poids
+    // Valeurs arrondies à une décimale, comme la base (DECIMAL) : les règles se vérifient sur ce qui sera enregistré
+    var rounded: CreateFoodDTO {
+        
+        var copy = self
+        copy.kcal100g = Self.round(kcal100g)
+        copy.protein100g = Self.round(protein100g)
+        copy.carbs100g = Self.round(carbs100g)
+        copy.fat100g = Self.round(fat100g)
+        copy.measures = measures?.map { CreateFoodMeasureDTO(unit: $0.unit, grams: Self.round($0.grams)) }
+        
+        return copy
+        
+    }
+    
+    // Règles entre les champs (sur les valeurs arrondies) : longueur du nom sans les espaces autour, total des macros, unités en double ou déjà créées d'office, poids
     func validateRules() throws {
         
+        // La base compte les caractères Unicode un par un (un emoji composé en vaut plusieurs)
+        guard trimmedName.unicodeScalars.count <= 150 else { throw FoodError.invalidName }
         guard protein100g + carbs100g + fat100g <= 100 else { throw FoodError.macrosOverLimit }
         
         let units = (measures ?? []).map(\.unit)
@@ -53,6 +69,12 @@ struct CreateFoodDTO: Content, Validatable {
             throw FoodError.invalidMeasures
             
         }
+        
+    }
+    
+    private static func round(_ value: Double) -> Double {
+        
+        (value * 10).rounded() / 10
         
     }
     

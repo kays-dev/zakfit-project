@@ -514,6 +514,41 @@ paths:
                   $ref: '#/components/schemas/MealType'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /main/meals:
+    get:
+      tags: [Repas]
+      summary: Repas d'une journée et totaux
+      description: |
+        Repas du jour de l'iPhone avec leurs lignes et leurs totaux, dans l'ordre de la journée.
+        Les filtres (type de repas, calories minimales) réduisent seulement la liste : le total du jour, les kcal brûlées et le restant comptent toute la journée.
+        Kcal brûlées = somme des calories des activités entre minuit et minuit dans le fuseau `tz` (une activité sans calories compte 0).
+        Restant = objectif − consommé + brûlé. Seuls les repas de l'utilisateur du jeton sont renvoyés.
+      operationId: getDayMeals
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: date, in: query, required: false, description: Jour au format AAAA-MM-JJ (par défaut aujourd'hui dans le fuseau tz), schema: { type: string, example: '2026-12-12' } }
+        - { name: tz, in: query, required: false, description: Fuseau de l'iPhone (UTC par défaut), schema: { type: string, example: Europe/Paris } }
+        - { name: mealType, in: query, required: false, schema: { type: string, enum: [breakfast, lunch, dinner, snack] } }
+        - { name: minKcal, in: query, required: false, description: Repas de plus de minKcal kcal, schema: { type: number, minimum: 0, example: 500 } }
+      responses:
+        '200':
+          description: Journée de repas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayMealsResponse'
+        '400':
+          description: Date mal formée, fuseau inconnu, type de repas inconnu ou calories minimales négatives ou illisibles ; le message nomme le champ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Fuseau horaire inconnu
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /main/meals/items:
     post:
       tags: [Repas]
@@ -817,6 +852,31 @@ components:
             $ref: '#/components/schemas/MealItem'
         total:
           $ref: '#/components/schemas/Nutrients'
+    DayGoal:
+      type: object
+      required: [dailyCalories]
+      properties:
+        dailyCalories: { type: integer, example: 1920 }
+        proteinG: { type: integer, nullable: true, example: 130 }
+        carbsG: { type: integer, nullable: true, example: 200 }
+        fatG: { type: integer, nullable: true, example: 60 }
+    DayMealsResponse:
+      type: object
+      required: [date, meals, total, burnedKcal]
+      properties:
+        date: { type: string, format: date-time, description: Jour demandé (minuit UTC du jour de l'iPhone) }
+        meals:
+          type: array
+          items:
+            $ref: '#/components/schemas/MealResponse'
+        total:
+          $ref: '#/components/schemas/Nutrients'
+        burnedKcal: { type: integer, example: 410 }
+        goal:
+          allOf:
+            - $ref: '#/components/schemas/DayGoal'
+          nullable: true
+        remainingKcal: { type: number, nullable: true, description: Objectif − consommé + brûlé, example: 1270 }
     FoodPage:
       type: object
       required: [items, metadata]

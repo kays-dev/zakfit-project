@@ -7,7 +7,7 @@ struct Badge: View {
     let title: String
     var icon: AppImage.Icon? = .check
     
-    @ScaledMetric(relativeTo: .caption) private var iconSize = AppToken.Spacing.s
+    @ScaledMetric(relativeTo: .caption) private var iconSize = AppToken.Size.iconMini
     
     var body: some View {
         

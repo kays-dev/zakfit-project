@@ -342,7 +342,7 @@ fileprivate struct Styles {
     static let fieldBorder = AppColor.Border.field
     static let dash = AppToken.Scale.primitive4 + AppToken.Scale.primitive2
     static let dashGap = AppToken.Scale.primitive4
-    static let clearIconSize = AppToken.Spacing.s
+    static let clearIconSize = AppToken.Size.iconMini
     static let clearFill = AppColor.Border.field
     static let iconSize = AppToken.Size.iconSmall
     static let stateHeight = AppToken.Scale.primitive240

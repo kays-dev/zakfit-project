@@ -1,4 +1,4 @@
-// Badge (composant Badge, ton Aliment) : icône et mot en capitales Doto, couleurs pastel ; ex. « ✓ DÉJEUNER » dans le cadre des aliments choisis.
+// Badge (composant Badge, ton Aliment) : icône et mot en capitales Doto, couleurs pastel ; ex. « ☀ DÉJEUNER » (icône du repas) dans le cadre des aliments choisis.
 
 import SwiftUI
 

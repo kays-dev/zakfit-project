@@ -20,6 +20,11 @@ enum AppImage {
         case star = "Icon/star"
         case check = "Icon/check"
         case minus = "Icon/minus"
+        // Icônes des repas (cartes de repas, étiquette du cadre)
+        case sunrise = "Icon/sunrise"
+        case sun = "Icon/sun"
+        case moonStar = "Icon/moon-star"
+        case cookie = "Icon/cookie"
         case pencil = "Icon/pencil"
         case dumbbell = "Icon/dumbbell"
         case wifiOff = "Icon/wifi-off"

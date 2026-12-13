@@ -32,7 +32,7 @@ struct SelectedFoodRow: View {
             
             Spacer(minLength: Styles.textSpacing)
             
-            Badge(title: food.mealType.title)
+            Badge(title: food.mealType.title, icon: food.mealType.icon)
             
         }
         .padding(.vertical, Styles.verticalPadding)

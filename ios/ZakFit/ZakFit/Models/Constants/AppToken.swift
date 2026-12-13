@@ -78,14 +78,15 @@ extension AppToken {
     }
     
     // MARK: Size (cibles tactiles, icônes, logo, barre d'onglets)
+    // Icônes : multiples de 4, 16 pt au minimum (16, 20, 24)
     enum Size {
-        
+
+        // Petites icônes (macros, coche du badge, croix d'un champ)
+        static let iconMini = Scale.primitive16
         static let iconSmall = Scale.primitive20
-        // Icônes des macros de NutritionFacts : 16 pt (multiple de 4)
-        static let iconMacro = Scale.primitive16
+        static let icon = Scale.primitive24
         // Tuile d'emoji d'un aliment choisi (FoodResult)
         static let emojiTile = Scale.primitive40
-        static let icon = Scale.primitive24
         static let touchTarget = Scale.primitive44
         static let menuButton = Scale.primitive56
         static let field = Scale.primitive48

@@ -25,6 +25,20 @@ enum MealType : String, Codable, CaseIterable, Identifiable {
         
     }
     
+    // Icône du repas (maquettes : cartes de repas, étiquette du cadre)
+    var icon: AppImage.Icon {
+        
+        switch self {
+            
+        case .breakfast : .sunrise
+        case .lunch : .sun
+        case .dinner : .moonStar
+        case .snack : .cookie
+            
+        }
+        
+    }
+    
     // « Ajouter au déjeuner », « … ajouté à la collation »
     var destination: String {
         

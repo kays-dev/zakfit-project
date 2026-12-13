@@ -9,7 +9,7 @@ struct NutritionFacts: View {
     let kcalText: String
     let portionLine: String
     
-    @ScaledMetric(relativeTo: .caption) private var iconSize = AppToken.Size.iconMacro
+    @ScaledMetric(relativeTo: .caption) private var iconSize = AppToken.Size.iconMini
     
     var body: some View {
         

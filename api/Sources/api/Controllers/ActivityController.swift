@@ -15,9 +15,12 @@ struct ActivityController: RouteCollection {
         
         //POST /main/activities
         activities.post(use: create)
-        
+
+        //GET /main/activities?date=&period=&tz=&type=&minDuration=&sort=
+        activities.get(use: history)
+
     }
-    
+
 }
 
 extension ActivityController {
@@ -66,6 +69,139 @@ extension ActivityController {
         try await activity.save(on: req.db)
         
         return try await activity.toDTO(type: type).encodeResponse(status: .created, for: req)
+        
+    }
+    
+}
+
+extension ActivityController {
+    
+    //MARK: F18(consulter l'historique des activités) methods
+    
+    //Séances d'une période (jour, semaine ou mois du jour de référence) filtrées et triées, semaine du jour de référence et types déjà enregistrés
+    @Sendable
+    func history(req: Request) async throws -> ActivityHistoryResponseDTO {
+        
+        let userID = try req.auth.require(UserPayload.self).id
+        
+        guard let query = try? req.query.decode(ActivityHistoryQueryDTO.self) else {
+            
+            throw ActivityError.invalidQuery("Paramètres de l'historique invalides")
+            
+        }
+        
+        let (day, start, end, weekStart, weekEnd, phoneCalendar, typeID, minDuration, sort) = try query.validate()
+        
+        if let typeID, try await ActivityType.find(typeID, on: req.db) == nil {
+            
+            throw ActivityError.invalidQuery("Type d'activité à choisir dans la liste")
+            
+        }
+        
+        // Séances de la période et de sa semaine en une requête, avec leur type
+        let activities = try await Activity.query(on: req.db)
+            .filter(\.$user.$id == userID)
+            .filter(\.$performedAt >= min(start, weekStart))
+            .filter(\.$performedAt < max(end, weekEnd))
+            .with(\.$activityType)
+            .all()
+        
+        let listed = sorted(activities.filter { activity in
+            
+            activity.performedAt >= start && activity.performedAt < end
+                && (typeID.map { activity.$activityType.id == $0 } ?? true)
+                && (minDuration.map { activity.durationMin >= $0 } ?? true)
+            
+        }, by: sort)
+        
+        let week = activities.filter { $0.performedAt >= weekStart && $0.performedAt < weekEnd }
+        
+        // Objectif du jour de référence : le dernier dont la date de début est antérieure ou égale
+        let goal = try await Goal.query(on: req.db)
+            .filter(\.$user.$id == userID)
+            .filter(\.$startDate <= day)
+            .sort(\.$startDate, .descending)
+            .first()
+        
+        return ActivityHistoryResponseDTO(
+            activities: try listed.map { try $0.toDTO(type: $0.activityType) },
+            summary: total(of: listed),
+            week: ActivityWeekDTO(
+                start: GoalDay.text(from: weekStart, in: phoneCalendar),
+                days: weekDays(week, from: weekStart, in: phoneCalendar),
+                total: total(of: week),
+                goal: goal?.toWeekDTO()
+            ),
+            usedTypes: try await usedTypes(userID: userID, on: req.db)
+        )
+        
+    }
+    
+}
+
+extension ActivityController {
+    
+    //MARK: F18(consulter l'historique des activités) helpers
+    
+    //Trier les séances ; à égalité, les plus récentes d'abord
+    private func sorted(_ activities: [Activity], by sort: ActivityHistoryQueryDTO.Sort) -> [Activity] {
+        
+        activities.sorted { first, second in
+            
+            switch sort {
+                
+            case .dateDesc : first.performedAt > second.performedAt
+            case .dateAsc : first.performedAt < second.performedAt
+            case .type : first.activityType.name == second.activityType.name ? first.performedAt > second.performedAt : first.activityType.name < second.activityType.name
+            case .duration : first.durationMin == second.durationMin ? first.performedAt > second.performedAt : first.durationMin > second.durationMin
+                
+            }
+            
+        }
+        
+    }
+    
+    //Nombre de séances et minutes
+    private func total(of activities: [Activity]) -> ActivityTotalDTO {
+        
+        ActivityTotalDTO(sessions: activities.count, minutes: activities.map(\.durationMin).reduce(0, +))
+        
+    }
+    
+    //Minutes de chaque jour de la semaine, du lundi au dimanche, comptées dans le fuseau de l'iPhone
+    private func weekDays(_ activities: [Activity], from weekStart: Date, in calendar: Calendar) -> [ActivityDayMinutesDTO] {
+        
+        let minutes = Dictionary(grouping: activities) { GoalDay.text(from: $0.performedAt, in: calendar) }
+            .mapValues { $0.map(\.durationMin).reduce(0, +) }
+        
+        return (0..<7).compactMap { offset in
+            
+            calendar.date(byAdding: .day, value: offset, to: weekStart).map { date in
+                
+                let text = GoalDay.text(from: date, in: calendar)
+                
+                return ActivityDayMinutesDTO(date: text, minutes: minutes[text] ?? 0)
+                
+            }
+            
+        }
+        
+    }
+    
+    //Types des séances déjà enregistrées par l'utilisateur, sans doublon, par nom
+    private func usedTypes(userID: UUID, on db: any Database) async throws -> [ActivityTypeResponseDTO] {
+        
+        let typeIDs = try await Activity.query(on: db)
+            .filter(\.$user.$id == userID)
+            .all(\.$activityType.$id)
+        
+        guard !typeIDs.isEmpty else { return [] }
+        
+        return try await ActivityType.query(on: db)
+            .filter(\.$id ~~ Set(typeIDs))
+            .sort(\.$name)
+            .all()
+            .map { try $0.toDTO() }
         
     }
     

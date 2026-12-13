@@ -347,6 +347,42 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
   /main/activities:
+    get:
+      tags: [Activités]
+      summary: Séances d'une période, filtrées et triées
+      description: |
+        Séances de l'utilisateur du jeton pendant le jour, la semaine (du lundi au dimanche) ou le mois du jour de référence,
+        comptés dans le fuseau `tz`. Les filtres (type, durée minimale) et le tri ne touchent que la liste et son résumé.
+        `week` donne la semaine du jour de référence (minutes par jour, total, objectifs hebdomadaires), sans les filtres.
+        `usedTypes` liste les types de toutes les séances déjà enregistrées, sans doublon, par nom (puces de filtre).
+      operationId: getActivityHistory
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: date, in: query, required: false, description: Jour de référence au format AAAA-MM-JJ (par défaut aujourd'hui dans le fuseau tz), schema: { type: string, example: '2026-12-16' } }
+        - { name: period, in: query, required: false, schema: { type: string, enum: [day, week, month], default: week } }
+        - { name: tz, in: query, required: false, description: Fuseau de l'iPhone (UTC par défaut), schema: { type: string, example: Europe/Paris } }
+        - { name: type, in: query, required: false, description: Identifiant du type d'activité, schema: { type: string, format: uuid } }
+        - { name: minDuration, in: query, required: false, description: Durée minimale en minutes, schema: { type: integer, minimum: 1, example: 30 } }
+        - { name: sort, in: query, required: false, description: À égalité, les plus récentes d'abord, schema: { type: string, enum: [date_desc, date_asc, type, duration], default: date_desc } }
+      responses:
+        '200':
+          description: Séances de la période
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityHistoryResponse'
+        '400':
+          description: Période, tri, date, fuseau, type ou durée minimale inconnus ou mal formés ; le message nomme le champ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: 'Période : jour, semaine ou mois'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [Activités]
       summary: Enregistrer une séance
@@ -778,6 +814,51 @@ components:
         performedAt: { type: string, format: date-time }
         durationMin: { type: integer }
         burnedCalories: { type: integer, nullable: true }
+    ActivityTotal:
+      type: object
+      required: [sessions, minutes]
+      properties:
+        sessions: { type: integer, example: 3 }
+        minutes: { type: integer, example: 135 }
+    ActivityWeek:
+      type: object
+      required: [start, days, total]
+      properties:
+        start: { type: string, example: '2026-12-14', description: Lundi de la semaine (AAAA-MM-JJ) }
+        days:
+          type: array
+          description: Du lundi au dimanche
+          items:
+            type: object
+            required: [date, minutes]
+            properties:
+              date: { type: string, example: '2026-12-14' }
+              minutes: { type: integer, example: 50 }
+        total:
+          $ref: '#/components/schemas/ActivityTotal'
+        goal:
+          type: object
+          nullable: true
+          description: Objectifs hebdomadaires (F10) ; absent sans objectif hebdomadaire
+          properties:
+            sessions: { type: integer, nullable: true, example: 4 }
+            activeMinutes: { type: integer, nullable: true, example: 180 }
+    ActivityHistoryResponse:
+      type: object
+      required: [activities, summary, week, usedTypes]
+      properties:
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityResponse'
+        summary:
+          $ref: '#/components/schemas/ActivityTotal'
+        week:
+          $ref: '#/components/schemas/ActivityWeek'
+        usedTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityType'
     HealthResponse:
       type: object
       required: [status]

@@ -38,6 +38,9 @@ extension DatabaseTests {
                     // Mesure type : la portion si l'aliment en a une, sinon 100 g
                     #expect(page.items.first?.typicalUnit == "serving" && page.items.first?.typicalGrams == 125)
                     #expect(page.items.last?.typicalUnit == "100_g" && page.items.last?.typicalGrams == 100)
+                    // Unités prévues pour l'aliment (choix de la quantité, F14)
+                    #expect(page.items.first?.measures.map(\.unit) == ["serving"] && page.items.first?.measures.first?.grams == 125)
+                    #expect(page.items.last?.measures.isEmpty == true)
 
                 })
 

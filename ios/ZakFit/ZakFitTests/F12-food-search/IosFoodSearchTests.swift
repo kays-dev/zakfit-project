@@ -14,7 +14,7 @@ extension NetworkTests {
             
             // Arrange : préparer
             let service = StubFoodService()
-            let viewModel = AddFoodViewModel(service: service)
+            let viewModel = AddFoodViewModel(service: service, mealService: StubMealService(), goalService: StubGoalService())
             
             // Act : agir
             viewModel.searchText = "o"
@@ -53,7 +53,7 @@ extension NetworkTests {
             
             // Arrange : préparer
             let service = StubFoodService()
-            let viewModel = AddFoodViewModel(service: service)
+            let viewModel = AddFoodViewModel(service: service, mealService: StubMealService(), goalService: StubGoalService())
             
             // Act : agir
             viewModel.searchText = " œuf "
@@ -73,7 +73,7 @@ extension NetworkTests {
             // Arrange : préparer
             let service = StubFoodService()
             service.foods = []
-            let viewModel = AddFoodViewModel(service: service)
+            let viewModel = AddFoodViewModel(service: service, mealService: StubMealService(), goalService: StubGoalService())
             
             // Act : agir
             viewModel.searchText = "curling"
@@ -89,7 +89,7 @@ extension NetworkTests {
         func testRowShowsTypicalPortion() async {
             
             // Arrange : préparer
-            let viewModel = AddFoodViewModel(service: StubFoodService())
+            let viewModel = AddFoodViewModel(service: StubFoodService(), mealService: StubMealService(), goalService: StubGoalService())
             
             // Act : agir
             viewModel.searchText = "œuf"
@@ -110,7 +110,7 @@ extension NetworkTests {
             await session.restoreSession(checkingWith: StubProfileService())
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             client.onUnauthorized = { session.expireSession() }
-            let viewModel = AddFoodViewModel(service: FoodService(apiClient: client))
+            let viewModel = AddFoodViewModel(service: FoodService(apiClient: client), mealService: StubMealService(), goalService: StubGoalService())
             StubURLProtocol.result = .success(401)
             StubURLProtocol.body = Data("{}".utf8)
             

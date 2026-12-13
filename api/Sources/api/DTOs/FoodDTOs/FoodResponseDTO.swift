@@ -17,6 +17,16 @@ struct FoodResponseDTO: Content {
     // Mesure affichée sous le nom : une portion type de l'aliment, sinon 100 g
     var typicalUnit: String
     var typicalGrams: Double
+    // Unités prévues pour l'aliment (choix de la quantité sur la fiche)
+    var measures: [FoodMeasureResponseDTO]
+    
+}
+
+struct FoodMeasureResponseDTO: Content {
+    
+    var id: UUID
+    var unit: String
+    var grams: Double
     
 }
 
@@ -48,7 +58,8 @@ extension Food {
             source: source,
             isMine: $user.id == userID,
             typicalUnit: typicalMeasure?.foodUnit.name ?? "100_g",
-            typicalGrams: typicalMeasure?.gramsPerUnit ?? 100
+            typicalGrams: typicalMeasure?.gramsPerUnit ?? 100,
+            measures: try ($measures.value ?? []).map { FoodMeasureResponseDTO(id: try $0.requireID(), unit: $0.foodUnit.name, grams: $0.gramsPerUnit) }
         )
         
     }

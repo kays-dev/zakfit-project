@@ -1,4 +1,4 @@
-// Ajouter un aliment : onglets Rechercher / Mes aliments, recherche en direct (2 lettres au moins) ; le choix de l'aliment (quantité, repas) arrive avec F14.
+// Ajouter un aliment : onglets Rechercher / Mes aliments, recherche en direct (2 lettres au moins), fiche de l'aliment, cadre des aliments choisis envoyés sur « Terminé ».
 
 import Foundation
 import Observation
@@ -24,6 +24,18 @@ final class AddFoodViewModel {
             
         }
         
+        // Icône de la puce (maquettes : loupe, étoile)
+        var icon: AppImage.Icon {
+            
+            switch self {
+                
+            case .search : .search
+            case .mine : .star
+                
+            }
+            
+        }
+        
     }
     
     // États de la liste : rien à chercher, chargement, erreur, résultats
@@ -41,17 +53,35 @@ final class AddFoodViewModel {
     // MARK: - État
     private(set) var loadState: LoadState = .idle
     private var searchTask: Task<Void, Never>?
+    // Fiche ouverte (2ᵉ modale)
+    var presentedFood: FoodResponse?
+    // Dernier ajout au cadre : toast « … ajouté au déjeuner · Annuler »
+    private(set) var lastAdded: SelectedFood?
+    var isCloseConfirmationPresented = false
+    private(set) var isSaving = false
+    private(set) var saveError: String?
     
     // MARK: - Données
     var tab: Tab = .search
     var searchText = ""
     private(set) var results: [FoodResponse] = []
+    // Aliments choisis, envoyés à l'API sur « Terminé »
+    private(set) var selection: [SelectedFood] = []
+    // Objectif du jour : arc de l'anneau des kcal sur la fiche
+    private(set) var dailyCalories: Int?
+    // Repas proposé sur la fiche : celui de la carte (F16), sinon selon l'heure
+    private(set) var mealType: MealType
     
     private let service: any FoodServicing
+    private let mealService: any MealServicing
+    private let goalService: any GoalServicing
     
-    init(service: any FoodServicing) {
+    init(service: any FoodServicing, mealService: any MealServicing, goalService: any GoalServicing, mealType: MealType = .suggested()) {
         
         self.service = service
+        self.mealService = mealService
+        self.goalService = goalService
+        self.mealType = mealType
         
     }
     
@@ -86,6 +116,46 @@ final class AddFoodViewModel {
     var sectionTitle: String {
         
         tab == .mine ? "Mes aliments" : "Aliments"
+        
+    }
+    
+    // En-tête du cadre : « 1 aliment sélectionné », « 2 aliments sélectionnés »
+    var selectionTitle: String {
+        
+        selection.count > 1 ? "\(selection.count) aliments sélectionnés" : "1 aliment sélectionné"
+        
+    }
+    
+    var selectionKcalText: String {
+        
+        "\(Int(selection.map(\.nutrients).reduce(.zero, +).kcal.rounded())) kcal"
+        
+    }
+    
+    // « Terminé · 2 aliments »
+    var finishTitle: String {
+        
+        "Terminé · \(selection.count) \(selection.count > 1 ? "aliments" : "aliment")"
+        
+    }
+    
+    // Toast après un ajout au cadre
+    var toastMessage: String? {
+        
+        lastAdded.map { "\($0.food.name) ajouté \($0.mealType.destination)" }
+        
+    }
+    
+    // Confirmation de la croix : ce qui sera perdu
+    var closeMessage: String {
+        
+        guard selection.count > 1 else {
+            
+            return "L'aliment sélectionné ne sera pas ajouté \(selection.first?.mealType.destination ?? mealType.destination)."
+            
+        }
+        
+        return "Les \(selection.count) aliments sélectionnés ne seront pas ajoutés."
         
     }
     
@@ -153,6 +223,110 @@ final class AddFoodViewModel {
         
         searchText = ""
         scheduleSearch()
+        
+    }
+    
+    //Lire l'objectif du jour (anneau de la fiche) ; sans objectif, l'anneau reste vide
+    func loadGoal() async {
+        
+        dailyCalories = try? await goalService.fetchCurrentGoal().dailyCalories
+        
+    }
+    
+    //Ouvrir la fiche d'un aliment
+    func open(_ food: FoodResponse) {
+        
+        presentedFood = food
+        
+    }
+    
+    //Aliment choisi sur la fiche : il rejoint le cadre, la fiche se ferme, le toast propose « Annuler » (4 s)
+    func add(_ food: SelectedFood) {
+        
+        selection.append(food)
+        mealType = food.mealType
+        lastAdded = food
+        presentedFood = nil
+        
+        Task { [weak self] in
+            
+            try? await Task.sleep(for: .seconds(4))
+            if self?.lastAdded == food { self?.lastAdded = nil }
+            
+        }
+        
+    }
+    
+    //« Annuler » du toast : le dernier aliment quitte le cadre, sans appel à l'API
+    func undoLastAdd() {
+        
+        guard let lastAdded else { return }
+        
+        selection.removeAll { $0.id == lastAdded.id }
+        self.lastAdded = nil
+        
+    }
+    
+    //Croix : fermer tout de suite si le cadre est vide, sinon demander confirmation
+    func requestClose() -> Bool {
+        
+        guard selection.isEmpty else {
+            
+            isCloseConfirmationPresented = true
+            return false
+            
+        }
+        
+        return true
+        
+    }
+    
+    //« Terminé » : envoyer chaque aliment au repas du jour ; une erreur garde dans le cadre ceux qui ne sont pas partis
+    func finish(on date: Date = Date()) async -> Int? {
+        
+        guard !isSaving, !selection.isEmpty else { return nil }
+        
+        isSaving = true
+        saveError = nil
+        lastAdded = nil
+        
+        defer { isSaving = false }
+        
+        let day = Self.dayText(for: date)
+        var added = 0
+        
+        for food in selection {
+            
+            do {
+                
+                _ = try await mealService.addItem(food.request(day: day))
+                selection.removeAll { $0.id == food.id }
+                added += 1
+                
+            } catch {
+                
+                let message = (error as? APIError)?.message ?? APIError.invalidResponse.message
+                // Échec en cours de route : dire ce qui est déjà parti
+                saveError = added == 0 ? message : "\(added) \(added > 1 ? "aliments ajoutés" : "aliment ajouté"), le reste n'a pas été envoyé. \(message)"
+                return nil
+                
+            }
+            
+        }
+        
+        return added
+        
+    }
+    
+    //Jour de l'iPhone au format de l'API (ADR-0010)
+    private static func dayText(for date: Date) -> String {
+        
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        
+        return formatter.string(from: date)
         
     }
     

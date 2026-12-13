@@ -29,6 +29,8 @@ tags:
     description: Types de sport et séances (routes protégées)
   - name: Aliments
     description: Recherche d'aliments (routes protégées)
+  - name: Repas
+    description: Types de repas et ajout d'un aliment au repas du jour (routes protégées)
   - name: Objectifs
     description: Objectif calorique (estimation publique), objectifs de l'utilisateur connecté
 paths:
@@ -412,6 +414,69 @@ paths:
                 reason: Tape au moins 2 caractères pour chercher un aliment.
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /main/meal-types:
+    get:
+      tags: [Repas]
+      summary: Lister les types de repas
+      description: Liste fixe, dans l'ordre de la journée (clé anglaise, traduite par l'app).
+      operationId: listMealTypes
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Types de repas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MealType'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /main/meals/items:
+    post:
+      tags: [Repas]
+      summary: Ajouter un aliment au repas du jour
+      description: |
+        Un seul repas par type et par jour (jour de l'iPhone) : le repas est retrouvé, ou créé au premier aliment.
+        La même mesure déjà dans le repas additionne les quantités. Apport = valeur pour 100 g × quantité × grammes par unité / 100.
+        Le repas est celui de l'utilisateur du jeton ; la mesure doit être celle d'un aliment Ciqual ou d'un aliment de cet utilisateur.
+      operationId: addMealItem
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddMealItemRequest'
+      responses:
+        '201':
+          description: Repas avec ses lignes et ses totaux
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealResponse'
+        '400':
+          description: Quantité hors 0–99 999,9, type de repas inconnu, jour mal formé ou corps mal formé ; rien n'est enregistré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Erreur lors de l'enregistrement des données.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Mesure inconnue, ou aliment personnalisé d'un autre utilisateur ; rien n'est enregistré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Aliment introuvable.
 components:
   securitySchemes:
     bearerAuth:
@@ -573,7 +638,7 @@ components:
           example: ok
     Food:
       type: object
-      required: [id, name, foodType, kcal100g, protein100g, carbs100g, fat100g, source, isMine, typicalUnit, typicalGrams]
+      required: [id, name, foodType, kcal100g, protein100g, carbs100g, fat100g, source, isMine, typicalUnit, typicalGrams, measures]
       properties:
         id: { type: string, format: uuid }
         name: { type: string, example: 'Pomme, crue' }
@@ -586,6 +651,66 @@ components:
         isMine: { type: boolean, description: Aliment personnalisé de l'utilisateur du jeton }
         typicalUnit: { type: string, description: 'Unité de la mesure type (piece, serving, slice…), 100_g sans portion', example: piece }
         typicalGrams: { type: number, description: Grammes de la mesure type, example: 55 }
+        measures:
+          type: array
+          description: Unités prévues pour l'aliment (choix de la quantité)
+          items:
+            $ref: '#/components/schemas/FoodMeasure'
+    FoodMeasure:
+      type: object
+      required: [id, unit, grams]
+      properties:
+        id: { type: string, format: uuid, description: Identifiant de la mesure (envoyé à l'ajout) }
+        unit: { type: string, description: Unité (clé anglaise), example: piece }
+        grams: { type: number, description: Grammes par unité, example: 60 }
+    MealType:
+      type: object
+      required: [id, name, mealOrder]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, enum: [breakfast, lunch, dinner, snack] }
+        mealOrder: { type: integer, minimum: 1, maximum: 4 }
+    AddMealItemRequest:
+      type: object
+      required: [mealType, day, foodMeasureId, quantity]
+      properties:
+        mealType: { type: string, enum: [breakfast, lunch, dinner, snack], example: lunch }
+        day: { type: string, format: date, description: Jour de l'iPhone (AAAA-MM-JJ), example: '2026-12-12' }
+        foodMeasureId: { type: string, format: uuid }
+        quantity: { type: number, minimum: 0, exclusiveMinimum: true, maximum: 99999.9, description: Nombre d'unités de la mesure, example: 150 }
+    Nutrients:
+      type: object
+      required: [kcal, protein, carbs, fat]
+      properties:
+        kcal: { type: number, example: 78 }
+        protein: { type: number, description: Grammes, example: 0.5 }
+        carbs: { type: number, description: Grammes, example: 15 }
+        fat: { type: number, description: Grammes, example: 0.3 }
+    MealItem:
+      type: object
+      required: [foodMeasureId, foodId, foodName, unit, gramsPerUnit, quantity, nutrients]
+      properties:
+        foodMeasureId: { type: string, format: uuid }
+        foodId: { type: string, format: uuid }
+        foodName: { type: string, example: 'Pomme, crue' }
+        unit: { type: string, example: g }
+        gramsPerUnit: { type: number, example: 1 }
+        quantity: { type: number, example: 150 }
+        nutrients:
+          $ref: '#/components/schemas/Nutrients'
+    MealResponse:
+      type: object
+      required: [id, mealType, date, items, total]
+      properties:
+        id: { type: string, format: uuid }
+        mealType: { type: string, enum: [breakfast, lunch, dinner, snack] }
+        date: { type: string, format: date-time, description: Jour du repas (minuit UTC du jour de l'iPhone) }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MealItem'
+        total:
+          $ref: '#/components/schemas/Nutrients'
     FoodPage:
       type: object
       required: [items, metadata]

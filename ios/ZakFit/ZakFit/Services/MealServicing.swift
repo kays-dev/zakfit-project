@@ -1,0 +1,9 @@
+// Ce que l'app attend du service des repas : le vrai service dans l'app, un double dans les tests.
+
+import Foundation
+
+protocol MealServicing {
+    
+    func addItem(_ request: AddMealItemRequest) async throws -> MealResponse
+    
+}

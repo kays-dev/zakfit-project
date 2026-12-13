@@ -28,7 +28,7 @@ tags:
   - name: Activités
     description: Types de sport et séances (routes protégées)
   - name: Aliments
-    description: Recherche d'aliments (routes protégées)
+    description: Recherche d'aliments et aliments personnalisés (routes protégées)
   - name: Repas
     description: Types de repas et ajout d'un aliment au repas du jour (routes protégées)
   - name: Objectifs
@@ -414,6 +414,87 @@ paths:
                 reason: Tape au moins 2 caractères pour chercher un aliment.
         '401':
           $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Aliments]
+      summary: Créer un aliment personnalisé
+      description: |
+        L'aliment est créé au nom de l'utilisateur du jeton (un identifiant d'utilisateur dans le corps est ignoré), avec la source « custom ».
+        Les mesures « g » (1 g) et « 100 g » sont créées d'office ; les unités choisies s'ajoutent avec leur poids.
+        Le nom est unique pour chaque créateur.
+      operationId: createFood
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFoodRequest'
+      responses:
+        '201':
+          description: Aliment créé, au format de la recherche (avec ses mesures)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Food'
+        '400':
+          description: Valeur hors bornes, total des macros au-delà de 100 g, famille ou unité hors liste, unité en double ou déjà créée d'office, poids ≤ 0 ; le message nomme le champ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: 'Protéines, glucides et lipides : 100 g au total au maximum'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: J'ai déjà un aliment de ce nom ; rien n'est créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Tu as déjà un aliment avec ce nom.
+  /main/food-types:
+    get:
+      tags: [Aliments]
+      summary: Lister les familles d'aliments
+      description: Liste fixe, triée par nom (clé anglaise, traduite par l'app).
+      operationId: listFoodTypes
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Familles d'aliments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FoodListItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /main/food-units:
+    get:
+      tags: [Aliments]
+      summary: Lister les unités
+      description: Liste fixe, triée par nom (clé anglaise, traduite par l'app).
+      operationId: listFoodUnits
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Unités
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FoodListItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /main/meal-types:
     get:
       tags: [Repas]
@@ -663,6 +744,31 @@ components:
         id: { type: string, format: uuid, description: Identifiant de la mesure (envoyé à l'ajout) }
         unit: { type: string, description: Unité (clé anglaise), example: piece }
         grams: { type: number, description: Grammes par unité, example: 60 }
+    FoodListItem:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, description: Clé anglaise, example: breakfast_cereals }
+    CreateFoodRequest:
+      type: object
+      required: [name, foodType, kcal100g, protein100g, carbs100g, fat100g]
+      properties:
+        name: { type: string, maxLength: 150, example: Muesli matin }
+        foodType: { type: string, description: Famille (clé de /main/food-types), example: breakfast_cereals }
+        kcal100g: { type: number, minimum: 0, maximum: 900, example: 380 }
+        protein100g: { type: number, minimum: 0, maximum: 100, example: 10 }
+        carbs100g: { type: number, minimum: 0, maximum: 100, example: 60 }
+        fat100g: { type: number, minimum: 0, maximum: 100, description: 'Protéines + glucides + lipides ≤ 100', example: 8 }
+        measures:
+          type: array
+          description: Unités en plus de g et 100 g (clés de /main/food-units), une fois chacune
+          items:
+            type: object
+            required: [unit, grams]
+            properties:
+              unit: { type: string, example: serving }
+              grams: { type: number, minimum: 0, exclusiveMinimum: true, maximum: 99999.9, example: 60 }
     MealType:
       type: object
       required: [id, name, mealOrder]

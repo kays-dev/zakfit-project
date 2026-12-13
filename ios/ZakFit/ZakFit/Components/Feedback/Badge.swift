@@ -23,8 +23,11 @@ struct Badge: View {
                 
             }
             
+            // Toujours sur une ligne (« PETIT-DÉJ. »)
             Text(title)
                 .zakfitFont(Styles.font)
+                .lineLimit(1)
+                .fixedSize()
             
         }
         .foregroundStyle(Styles.text)

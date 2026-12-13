@@ -60,6 +60,12 @@ final class AddFoodViewModel {
     var isCloseConfirmationPresented = false
     private(set) var isSaving = false
     private(set) var saveError: String?
+    // Créer un aliment ouvert ; l'aliment créé attend la fermeture de la modale pour ouvrir sa fiche
+    var isCreatePresented: Bool
+    private(set) var createdFood: FoodResponse?
+    // Aliment personnalisé ouvert ; l'aliment à personnaliser attend la fermeture de la fiche
+    var customFood: FoodResponse?
+    private(set) var foodToCustomize: FoodResponse?
     
     // MARK: - Données
     var tab: Tab = .search
@@ -76,8 +82,9 @@ final class AddFoodViewModel {
     private let mealService: any MealServicing
     private let goalService: any GoalServicing
     
-    init(service: any FoodServicing, mealService: any MealServicing, goalService: any GoalServicing, mealType: MealType = .suggested()) {
+    init(service: any FoodServicing, mealService: any MealServicing, goalService: any GoalServicing, mealType: MealType = .suggested(), isCreatePresented: Bool = false) {
         
+        self.isCreatePresented = isCreatePresented
         self.service = service
         self.mealService = mealService
         self.goalService = goalService
@@ -240,13 +247,64 @@ final class AddFoodViewModel {
         
     }
     
+    //« Personnaliser » : la fiche se ferme, Aliment personnalisé s'ouvrira ensuite
+    func customize(_ food: FoodResponse) {
+        
+        foodToCustomize = food
+        presentedFood = nil
+        
+    }
+    
+    //Fiche fermée : ouvrir Aliment personnalisé si on l'a demandé
+    func openCustomFood() {
+        
+        guard let foodToCustomize else { return }
+        
+        self.foodToCustomize = nil
+        customFood = foodToCustomize
+        
+    }
+    
+    //Ouvrir Créer un aliment
+    func startCreate() {
+        
+        isCreatePresented = true
+        
+    }
+    
+    //Aliment créé : la modale se ferme, sa fiche s'ouvrira ensuite
+    func created(_ food: FoodResponse) {
+        
+        createdFood = food
+        isCreatePresented = false
+        
+    }
+    
+    //Modale Créer un aliment fermée : ouvrir la fiche de l'aliment créé, et le montrer dans Mes aliments
+    func openCreatedFood() {
+        
+        guard let createdFood else { return }
+        
+        self.createdFood = nil
+        presentedFood = createdFood
+        
+        if tab == .mine { tabChanged() }
+        
+    }
+    
     //Aliment choisi sur la fiche : il rejoint le cadre, la fiche se ferme, le toast propose « Annuler » (4 s)
     func add(_ food: SelectedFood) {
+        
+        // Un aliment personnalisé vient d'être créé : Mes aliments le montre
+        let isNewCustomFood = customFood != nil
         
         selection.append(food)
         mealType = food.mealType
         lastAdded = food
         presentedFood = nil
+        customFood = nil
+        
+        if isNewCustomFood, tab == .mine { tabChanged() }
         
         Task { [weak self] in
             

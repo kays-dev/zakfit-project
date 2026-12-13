@@ -1,5 +1,6 @@
 // Fiche d'un aliment (2ᵉ modale .sheet, par-dessus Ajouter un aliment) : informations nutritionnelles, quantité, repas, « Ajouter au déjeuner ».
-// « Personnaliser » arrive avec F13 (aliment personnalisé).
+// En mode ingrédient (Créer un aliment) : sans repas, « Ajouter l'ingrédient ».
+// « Personnaliser » (aliment Ciqual) ouvre Aliment personnalisé, pré-rempli avec cet aliment.
 
 import SwiftUI
 
@@ -9,14 +10,19 @@ struct FoodDetailScreen: View {
     @State private var viewModel: FoodDetailViewModel
     @FocusState private var isQuantityFocused: Bool
     
+    // Ingrédient d'un aliment à créer : pas de choix du repas
+    let isIngredient: Bool
+    // « Personnaliser » : absent en mode ingrédient et pour mes propres aliments
+    let onCustomize: (() -> Void)?
     let onAdd: (SelectedFood) -> Void
     
     @ScaledMetric(relativeTo: .largeTitle) private var emojiSize = AppToken.Scale.primitive56
-    @ScaledMetric(relativeTo: .body) private var iconSize = AppToken.Size.iconSmall
     
-    init(food: FoodResponse, mealType: MealType, dailyCalories: Int?, onAdd: @escaping (SelectedFood) -> Void) {
+    init(food: FoodResponse, mealType: MealType, dailyCalories: Int?, isIngredient: Bool = false, onCustomize: (() -> Void)? = nil, onAdd: @escaping (SelectedFood) -> Void) {
         
         _viewModel = State(initialValue: FoodDetailViewModel(food: food, mealType: mealType, dailyCalories: dailyCalories))
+        self.isIngredient = isIngredient
+        self.onCustomize = onCustomize
         self.onAdd = onAdd
         
     }
@@ -37,15 +43,19 @@ struct FoodDetailScreen: View {
                         
                     }
                     
-                    section("Quantité") { quantity }
+                    section("Quantité") { QuantityPicker(viewModel: viewModel, isFocused: $isQuantityFocused) }
                     
-                    section("Repas") {
+                    if !isIngredient {
                         
-                        HStack(spacing: Styles.chipSpacing) {
+                        section("Repas") {
                             
-                            ForEach(MealType.allCases) { type in
+                            HStack(spacing: Styles.chipSpacing) {
                                 
-                                Chip(title: type.title, isSelected: viewModel.mealType == type, tone: .food) { viewModel.mealType = type }
+                                ForEach(MealType.allCases) { type in
+                                    
+                                    Chip(title: type.title, isSelected: viewModel.mealType == type, tone: .food) { viewModel.mealType = type }
+                                    
+                                }
                                 
                             }
                             
@@ -62,14 +72,25 @@ struct FoodDetailScreen: View {
             .background { Styles.background.ignoresSafeArea() }
             .safeAreaInset(edge: .bottom) {
                 
-                AppButton(title: viewModel.addTitle) {
+                // « Personnaliser » à gauche (maquettes), le bouton principal à droite
+                HStack(spacing: Styles.innerSpacing) {
                     
-                    guard let selected = viewModel.makeSelection() else { return }
+                    if let onCustomize, !viewModel.food.isMine {
+                        
+                        AppButton(title: "Personnaliser", style: .secondary, action: onCustomize)
+                        
+                    }
                     
-                    onAdd(selected)
+                    AppButton(title: isIngredient ? "Ajouter l'ingrédient" : viewModel.addTitle) {
+                        
+                        guard let selected = viewModel.makeSelection() else { return }
+                        
+                        onAdd(selected)
+                        
+                    }
+                    .disabled(!viewModel.canAdd)
                     
                 }
-                .disabled(!viewModel.canAdd)
                 .padding(.horizontal, Styles.padding)
                 .padding(.bottom, Styles.buttonPadding)
                 
@@ -126,112 +147,6 @@ struct FoodDetailScreen: View {
         
     }
     
-    // Quantité : [champ] × [menu des unités] (−) (+), le message dessous
-    private var quantity: some View {
-        
-        VStack(alignment: .leading, spacing: Styles.textSpacing) {
-            
-            HStack(spacing: Styles.innerSpacing) {
-                
-                HStack(spacing: Styles.chipSpacing) {
-                    
-                    // Champ à la largeur de la saisie (texte indicatif court)
-                    TextField("0", text: $viewModel.quantityText)
-                        .keyboardType(.decimalPad)
-                        .focused($isQuantityFocused)
-                        .fixedSize()
-                        .accessibilityLabel("Quantité")
-                    
-                    if !viewModel.measure.isGrams {
-                        
-                        Text("×")
-                            .foregroundStyle(Styles.secondaryColor)
-                            .accessibilityHidden(true)
-                        
-                    }
-                    
-                    // Menu natif des unités prévues pour l'aliment
-                    Menu {
-                        
-                        Picker("Unité", selection: Binding(get: { viewModel.measure }, set: { viewModel.select($0) })) {
-                            
-                            ForEach(viewModel.measures) { measure in
-                                
-                                Text(measure.title).tag(measure)
-                                
-                            }
-                            
-                        }
-                        
-                    } label: {
-                        
-                        HStack {
-                            
-                            Text(viewModel.measure.title)
-                                .lineLimit(1)
-                            
-                            Spacer(minLength: Styles.textSpacing)
-                            
-                            AppImage.Icon.chevronsUpDown.image
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: iconSize, height: iconSize)
-                                .foregroundStyle(Styles.secondaryColor)
-                                .accessibilityHidden(true)
-                            
-                        }
-                        .contentShape(Rectangle())
-                        
-                    }
-                    .accessibilityLabel("Unité")
-                    .accessibilityValue(viewModel.measure.title)
-                    
-                }
-                .zakfitFont(Styles.valueFont)
-                .foregroundStyle(Styles.primaryColor)
-                .padding(.horizontal, Styles.fieldPadding)
-                .frame(minHeight: Styles.fieldHeight)
-                .background(Styles.fieldFill, in: RoundedRectangle(cornerRadius: Styles.fieldRadius))
-                .overlay(RoundedRectangle(cornerRadius: Styles.fieldRadius).stroke(viewModel.quantityError == nil ? Styles.fieldBorder : Styles.errorColor, lineWidth: AppToken.Border.thin))
-                
-                roundButton(.minus, label: "Diminuer la quantité") { viewModel.decrement() }
-                    .disabled(!viewModel.canDecrement)
-                
-                roundButton(.plus, label: "Augmenter la quantité") { viewModel.increment() }
-                
-            }
-            
-            if let error = viewModel.quantityError {
-                
-                Text(error)
-                    .zakfitFont(Styles.errorFont)
-                    .foregroundStyle(Styles.errorColor)
-                
-            }
-            
-        }
-        
-    }
-    
-    // Bouton rond 44 pt (composant IconButton, Flat)
-    private func roundButton(_ icon: AppImage.Icon, label: String, action: @escaping () -> Void) -> some View {
-        
-        Button(action: action) {
-            
-            icon.image
-                .resizable()
-                .scaledToFit()
-                .frame(width: iconSize, height: iconSize)
-                .foregroundStyle(Styles.primaryColor)
-                .frame(width: Styles.touchTarget, height: Styles.touchTarget)
-                .background(Styles.raisedFill, in: Circle())
-            
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        
-    }
-    
     // Section : libellé en capitales Doto, puis le contenu
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         
@@ -258,12 +173,6 @@ fileprivate struct Styles {
     static let textSpacing = AppToken.Spacing.xs3
     static let padding = AppToken.Spacing.xl3
     static let buttonPadding = AppToken.Spacing.l
-    static let fieldPadding = AppToken.Spacing.l
-    static let fieldHeight = AppToken.Size.field
-    static let fieldRadius = AppToken.Radius.field
-    static let fieldFill = AppColor.Field.fill
-    static let fieldBorder = AppColor.Border.field
-    static let touchTarget = AppToken.Size.touchTarget
     static let emojiRadius = AppToken.Radius.m
     static let raisedFill = AppColor.Background.raised
     static let background = AppColor.Background.surface
@@ -271,12 +180,9 @@ fileprivate struct Styles {
     static let titleFont = AppFont.Title.title1
     static let subtitleFont = AppFont.Text.footnote
     static let labelFont = AppFont.Number.label
-    static let valueFont = AppFont.Text.body
-    static let errorFont = AppFont.Text.footnote
     static let primaryColor = AppColor.Text.primary
     static let secondaryColor = AppColor.Text.secondary
     static let tertiaryColor = AppColor.Text.tertiary
-    static let errorColor = AppColor.Status.dangerText
     // Boutons de la barre du haut : couleur de base, jamais l'orange de l'app
     static let toolbarButtonColor = AppColor.Text.primary
     

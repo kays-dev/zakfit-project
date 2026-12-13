@@ -1,4 +1,4 @@
-// Service des aliments : recherche dans Ciqual et dans « Mes aliments » (route protégée).
+// Service des aliments : recherche dans Ciqual et dans « Mes aliments », familles, création d'un aliment personnalisé (routes protégées).
 
 import Foundation
 
@@ -20,6 +20,20 @@ struct FoodService: FoodServicing {
         let page: FoodPage = try await apiClient.request(path: "main/foods", query: query)
         
         return page.items
+        
+    }
+    
+    // MARK: Lister les familles d'aliments (clés anglaises, traduites par l'app)
+    func fetchTypes() async throws -> [FoodListItemResponse] {
+        
+        try await apiClient.request(path: "main/food-types")
+        
+    }
+    
+    // MARK: Créer un aliment personnalisé (« g » et « 100 g » créés d'office par l'API)
+    func createFood(_ request: CreateFoodRequest) async throws -> FoodResponse {
+        
+        try await apiClient.request(path: "main/foods", method: .post, body: request)
         
     }
     

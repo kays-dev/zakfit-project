@@ -1,4 +1,5 @@
 // Ajouter un aliment (modale .sheet, depuis le menu « + ») : onglets en puces Rechercher / Mes aliments, fiche de l'aliment, cadre des aliments choisis, « Terminé · n aliments ».
+// « Créer un aliment » s'ouvre depuis Mes aliments ou une recherche vide ; en mode ingrédient (Créer un aliment), l'aliment choisi revient à l'appelant.
 
 import SwiftUI
 
@@ -7,14 +8,31 @@ struct AddFoodScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: AddFoodViewModel
     @FocusState private var isSearchFocused: Bool
+    // Ingrédient choisi : renvoyé une fois la fiche fermée (deux modales ne se ferment pas d'un coup)
+    @State private var pickedIngredient: Ingredient?
     
+    private let foodService: any FoodServicing
+    private let mealService: any MealServicing
+    private let goalService: any GoalServicing
+    // Mode ingrédient : l'aliment choisi sur la fiche revient à Créer un aliment, sans repas ni cadre
+    private let onPickIngredient: ((Ingredient) -> Void)?
     // Nombre d'aliments enregistrés, pour le toast de la barre d'onglets
     let onAdded: (Int) -> Void
     
-    init(foodService: any FoodServicing, mealService: any MealServicing, goalService: any GoalServicing, onAdded: @escaping (Int) -> Void) {
+    init(foodService: any FoodServicing, mealService: any MealServicing, goalService: any GoalServicing, startsWithCreate: Bool = false, onPickIngredient: ((Ingredient) -> Void)? = nil, onAdded: @escaping (Int) -> Void = { _ in }) {
         
-        _viewModel = State(initialValue: AddFoodViewModel(service: foodService, mealService: mealService, goalService: goalService))
+        _viewModel = State(initialValue: AddFoodViewModel(service: foodService, mealService: mealService, goalService: goalService, isCreatePresented: startsWithCreate))
+        self.foodService = foodService
+        self.mealService = mealService
+        self.goalService = goalService
+        self.onPickIngredient = onPickIngredient
         self.onAdded = onAdded
+        
+    }
+    
+    private var isIngredientMode: Bool {
+        
+        onPickIngredient != nil
         
     }
     
@@ -39,7 +57,14 @@ struct AddFoodScreen: View {
                     
                     searchBar
                     
-                    selectionTray
+                    if !isIngredientMode {
+                        
+                        selectionTray
+                        
+                        // Mes aliments : créer le sien, en tête de liste
+                        if viewModel.tab == .mine { createFoodButton }
+                        
+                    }
                     
                     results
                     
@@ -56,7 +81,7 @@ struct AddFoodScreen: View {
                 
                 ToolbarItem(placement: .topBarLeading) {
                     
-                    Text("Ajouter un aliment")
+                    Text(isIngredientMode ? "Ajouter un ingrédient" : "Ajouter un aliment")
                         .zakfitFont(Styles.titleFont)
                         .foregroundStyle(Styles.titleColor)
                         .fixedSize()
@@ -83,11 +108,53 @@ struct AddFoodScreen: View {
         .task { await viewModel.loadGoal() }
         // Glisser vers le bas ne ferme pas la modale tant que des aliments attendent
         .interactiveDismissDisabled(!viewModel.selection.isEmpty)
-        .sheet(item: $viewModel.presentedFood) { food in
+        .sheet(item: $viewModel.presentedFood, onDismiss: {
             
-            FoodDetailScreen(food: food, mealType: viewModel.mealType, dailyCalories: viewModel.dailyCalories) { selected in
+            viewModel.openCustomFood()
+            
+            if let pickedIngredient {
+                
+                self.pickedIngredient = nil
+                onPickIngredient?(pickedIngredient)
+                
+            }
+            
+        }) { food in
+            
+            FoodDetailScreen(food: food, mealType: viewModel.mealType, dailyCalories: viewModel.dailyCalories, isIngredient: isIngredientMode, onCustomize: isIngredientMode ? nil : { viewModel.customize(food) }) { selected in
+                
+                if isIngredientMode {
+                    
+                    pickedIngredient = Ingredient(food: selected.food, measure: selected.measure, quantity: selected.quantity)
+                    viewModel.presentedFood = nil
+                    
+                } else {
+                    
+                    viewModel.add(selected)
+                    
+                }
+                
+            }
+            .presentationDragIndicator(.visible)
+            
+        }
+        // Aliment personnalisé : s'ouvre une fois la fiche fermée ; l'aliment créé rejoint le cadre
+        .sheet(item: $viewModel.customFood) { food in
+            
+            CustomFoodScreen(food: food, mealType: viewModel.mealType, dailyCalories: viewModel.dailyCalories, foodService: foodService) { selected in
                 
                 viewModel.add(selected)
+                
+            }
+            .presentationDragIndicator(.visible)
+            
+        }
+        // Créer un aliment : une fois créé, sa fiche s'ouvre pour choisir la quantité
+        .sheet(isPresented: $viewModel.isCreatePresented, onDismiss: { viewModel.openCreatedFood() }) {
+            
+            CreateFoodScreen(foodService: foodService, mealService: mealService, goalService: goalService, dailyCalories: viewModel.dailyCalories) { food in
+                
+                viewModel.created(food)
                 
             }
             .presentationDragIndicator(.visible)
@@ -260,6 +327,23 @@ struct AddFoodScreen: View {
         
     }
     
+    // « + Créer un aliment » : cadre en pointillés, comme « + Ajouter un ingrédient »
+    private var createFoodButton: some View {
+        
+        Button { viewModel.startCreate() } label: {
+            
+            Text("+ Créer un aliment")
+                .zakfitFont(Styles.trayFont)
+                .foregroundStyle(Styles.secondaryColor)
+                .frame(maxWidth: .infinity, minHeight: Styles.fieldHeight)
+                .overlay(RoundedRectangle(cornerRadius: Styles.fieldRadius).stroke(Styles.fieldBorder, style: StrokeStyle(lineWidth: AppToken.Border.thin, dash: [Styles.dash, Styles.dashGap])))
+                .contentShape(Rectangle())
+            
+        }
+        .buttonStyle(.plain)
+        
+    }
+    
     // Liste selon l'état : invitation, chargement, erreur, vide, résultats
     @ViewBuilder
     private var results: some View {
@@ -301,6 +385,9 @@ struct AddFoodScreen: View {
                         Text(viewModel.emptyMessage)
                             .zakfitFont(Styles.noteFont)
                             .foregroundStyle(Styles.secondaryColor)
+                        
+                        // Rien trouvé : créer l'aliment est mis en avant (Mes aliments l'a déjà en tête)
+                        if !isIngredientMode, viewModel.tab == .search { createFoodButton }
                         
                     } else {
                         

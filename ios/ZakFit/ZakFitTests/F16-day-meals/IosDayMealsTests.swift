@@ -33,7 +33,7 @@ extension NetworkTests {
             
         }
         
-        @Test("La journée affiche consommé, restant « sur 1920 », brûlé, l'anneau (part de l'objectif consommée) et les macros (sans cible : valeur seule, barre vide) ; sans objectif ce jour-là : « — »")
+        @Test("La journée affiche consommé, restant « sur 1920 », brûlé, l'anneau (part de l'objectif consommée) et les macros (sans cible : valeur seule, barre vide) ; dépassé : « kcal en trop » ; sans objectif ce jour-là : « — »")
         func testDaySummary() async throws {
             
             // Arrange : préparer
@@ -55,6 +55,14 @@ extension NetworkTests {
             #expect(viewModel.macros.map(\.text) == ["56 / 130 g", "139 g", "18 / 60 g"])
             #expect(viewModel.macros[1].progress == 0 && viewModel.macros[2].progress == 0.3)
             #expect(viewModel.dayTitle == nil && viewModel.canAdd)
+            
+            // Act : agir
+            // Objectif dépassé de 150 kcal
+            service.day = DayMealsResponse(date: now, meals: [], total: Nutrients(kcal: 2070, protein: 0, carbs: 0, fat: 0), burnedKcal: 0, goal: .init(dailyCalories: 1920, proteinG: nil, carbsG: nil, fatG: nil), remainingKcal: -150)
+            await viewModel.load()
+            
+            // Assert : vérifier
+            #expect(viewModel.remainingText == "150" && viewModel.ringCaption == "kcal en trop\nsur 1920" && viewModel.ringProgress == 1)
             
             // Act : agir
             // Un jour antérieur au premier objectif
@@ -120,7 +128,7 @@ extension NetworkTests {
             
         }
         
-        @Test("Journée vide : une carte « Aucun repas aujourd'hui » ; un autre jour s'affiche sous le titre, sans ajout ; jamais de jour futur ; « Aujourd'hui » revient ; après minuit, l'écran passe au nouveau jour")
+        @Test("Journée vide : une carte « Aucun repas aujourd'hui » ; un autre jour s'affiche sous le titre, sans ajout ; jamais de jour futur ; « Aujourd'hui » revient ; après minuit, l'écran passe au nouveau jour ; la modale « Choisir un jour » montre le mois, ses points et l'aperçu (« 1er »)")
         func testEmptyDayAndOtherDay() async throws {
             
             // Arrange : préparer
@@ -163,6 +171,40 @@ extension NetworkTests {
             // Assert : vérifier
             #expect(viewModel.isToday && viewModel.canAdd)
             #expect(service.dayCalls.last?.day == calendar.date(from: DateComponents(year: 2026, month: 12, day: 13)))
+            
+            // Arrange : préparer
+            // Modale « Choisir un jour » le 12 décembre 2026 (un samedi) ; le 1er (un mardi) a des repas et une activité
+            service.calendarDays = [CalendarDayResponse(date: "2026-12-01", hasMeals: true, hasActivity: true)]
+            let picker = DayPickerViewModel(service: service, day: now, calendar: calendar, now: { now })
+            
+            // Act : agir
+            await picker.load()
+            
+            // Assert : vérifier
+            // Semaines du lundi : une case vide avant le mardi 1er ; jours futurs indisponibles ; pas de mois suivant
+            let first = try #require(picker.weeks.first)
+            #expect(first.first == .some(nil) && first[1]?.number == 1 && first[1]?.hasMeals == true && first[1]?.hasActivity == true)
+            #expect(first[1]?.accessibilityLabel == "Mardi 1er décembre, repas saisis, activité")
+            let days = picker.weeks.flatMap { $0 }.compactMap { $0 }
+            #expect(days.count == 31 && days.first { $0.number == 12 }?.isToday == true && days.first { $0.number == 13 }?.isDisabled == true)
+            #expect(picker.monthTitle == "Décembre" && !picker.canGoNext && service.calendarCalls.count == 1)
+            
+            // Act : agir
+            // Un jour futur ne se choisit pas ; le 1er charge son aperçu
+            let calls = service.dayCalls.count
+            await picker.select(now.addingTimeInterval(86_400))
+            await picker.select(try #require(first[1]?.date))
+            
+            // Assert : vérifier
+            #expect(picker.previewTitle == "Mardi 1er décembre")
+            #expect(service.dayCalls.count == calls + 1 && service.dayCalls.last?.day == calendar.date(from: DateComponents(year: 2026, month: 12, day: 1)))
+            #expect(picker.previewKcalText == "0 kcal" && picker.previewMeals.isEmpty)
+            
+            // Act : agir
+            await picker.showMonth(offset: -1)
+            
+            // Assert : vérifier
+            #expect(picker.monthTitle == "Novembre" && picker.canGoNext && service.calendarCalls.count == 2)
             
         }
         

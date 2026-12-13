@@ -80,21 +80,10 @@ final class MealsViewModel {
         
     }
     
-    // Dernier jour du calendrier : aujourd'hui (pas de jour futur)
-    var lastDay: Date {
-        
-        now()
-        
-    }
-    
-    // Sous-titre sous « Repas » : « Jeudi 11 décembre » (dans le fuseau du calendrier) ; rien pour aujourd'hui
+    // Sous-titre sous « Repas » : « Jeudi 11 décembre », « Lundi 1er décembre » (dans le fuseau du calendrier) ; rien pour aujourd'hui
     var dayTitle: String? {
         
-        guard !isToday else { return nil }
-        
-        let style = Date.FormatStyle(date: .omitted, time: .omitted, locale: Locale(identifier: "fr_FR"), calendar: calendar, timeZone: calendar.timeZone)
-        
-        return day.formatted(style.weekday(.wide).day().month(.wide)).capitalizedSentence
+        isToday ? nil : DayTitle.text(for: day, calendar: calendar)
         
     }
     
@@ -110,10 +99,10 @@ final class MealsViewModel {
         
     }
     
-    // Chiffre de l'anneau : le restant (objectif − consommé + brûlé) ; « — » sans objectif ce jour-là
+    // Chiffre de l'anneau : le restant (objectif − consommé + brûlé), jamais négatif (dépassé : « kcal en trop ») ; « — » sans objectif ce jour-là
     var remainingText: String {
         
-        response?.remainingKcal.map { "\(Int($0.rounded()))" } ?? "—"
+        response?.remainingKcal.map { "\(abs(Int($0.rounded())))" } ?? "—"
         
     }
     
@@ -121,7 +110,9 @@ final class MealsViewModel {
         
         guard let goal = response?.goal else { return "pas d'objectif\nce jour-là" }
         
-        return "kcal restantes\nsur \(goal.dailyCalories)"
+        let isOver = (response?.remainingKcal ?? 0).rounded() < 0
+        
+        return "\(isOver ? "kcal en trop" : "kcal restantes")\nsur \(goal.dailyCalories)"
         
     }
     
@@ -234,17 +225,6 @@ final class MealsViewModel {
     func goToToday() async {
         
         await select(day: now())
-        
-    }
-    
-}
-
-private extension String {
-    
-    // « jeudi 11 décembre » → « Jeudi 11 décembre »
-    var capitalizedSentence: String {
-        
-        prefix(1).uppercased() + dropFirst()
         
     }
     

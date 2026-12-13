@@ -16,6 +16,9 @@ final class StubMealService: MealServicing {
     // Réponse selon les filtres (sinon `day`), et attente avant chaque réponse, par numéro d'appel (réseau lent)
     var dayFor: ((MealType?, Int?) -> DayMealsResponse)?
     var delays: [Duration] = []
+    // Jours notés renvoyés par fetchCalendar, et mois demandés
+    var calendarDays: [CalendarDayResponse] = []
+    private(set) var calendarCalls: [Date] = []
     
     func addItem(_ request: AddMealItemRequest) async throws -> MealResponse {
         
@@ -37,6 +40,16 @@ final class StubMealService: MealServicing {
         if let dayError { throw dayError }
         
         return dayFor?(mealType, minKcal) ?? self.day
+        
+    }
+    
+    func fetchCalendar(month: Date) async throws -> [CalendarDayResponse] {
+        
+        calendarCalls.append(month)
+        
+        if let dayError { throw dayError }
+        
+        return calendarDays
         
     }
     

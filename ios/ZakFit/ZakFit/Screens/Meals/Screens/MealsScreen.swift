@@ -1,5 +1,5 @@
 // Repas (onglet 2) : journal du jour choisi, résumé (consommé, restant, brûlé, macros), filtres, une carte par repas.
-// Le bouton calendrier ouvre un petit calendrier en bulle ; un autre jour qu'aujourd'hui s'affiche sous le titre.
+// Le bouton calendrier ouvre la modale « Choisir un jour » ; un autre jour qu'aujourd'hui s'affiche sous le titre.
 
 import SwiftUI
 
@@ -8,6 +8,7 @@ struct MealsScreen: View {
     @State private var viewModel: MealsViewModel
     @State private var isCalendarPresented = false
     
+    let mealService: any MealServicing
     // Change après chaque ajout (menu « + » ou carte) : la journée se recharge
     let dataVersion: Int
     // « + Ajouter un aliment » : Ajouter un aliment s'ouvre sur ce repas
@@ -16,6 +17,7 @@ struct MealsScreen: View {
     init(mealService: any MealServicing, dataVersion: Int = 0, onAddFood: @escaping (MealType) -> Void = { _ in }) {
         
         _viewModel = State(initialValue: MealsViewModel(service: mealService))
+        self.mealService = mealService
         self.dataVersion = dataVersion
         self.onAddFood = onAddFood
         
@@ -44,7 +46,7 @@ struct MealsScreen: View {
         .screenTitle("Repas")
         .toolbar {
             
-            // Bouton natif de la barre du haut (verre d'iOS 26) : petit calendrier en bulle
+            // Bouton natif de la barre du haut (verre d'iOS 26) : modale « Choisir un jour »
             ToolbarItem(placement: .topBarTrailing) {
                 
                 Button {
@@ -58,14 +60,18 @@ struct MealsScreen: View {
                 }
                 .accessibilityLabel("Choisir un jour")
                 .tint(Styles.toolbarButtonColor)
-                .popover(isPresented: $isCalendarPresented) {
-                    
-                    calendar
-                        .presentationCompactAdaptation(.popover)
-                    
-                }
+
+            }
+            
+        }
+        .sheet(isPresented: $isCalendarPresented) {
+            
+            DayPickerScreen(day: viewModel.day, mealService: mealService) { day in
+                
+                Task { await viewModel.select(day: day) }
                 
             }
+            .presentationDragIndicator(.visible)
             
         }
         // À l'ouverture de l'onglet, puis après chaque ajout
@@ -188,24 +194,6 @@ struct MealsScreen: View {
         
     }
     
-    // Calendrier natif : jours futurs indisponibles ; un jour choisi ferme la bulle
-    private var calendar: some View {
-        
-        DatePicker("Jour", selection: Binding(get: { viewModel.day }, set: { date in
-            
-            isCalendarPresented = false
-            Task { await viewModel.select(day: date) }
-            
-        }), in: ...viewModel.lastDay, displayedComponents: .date)
-        .datePickerStyle(.graphical)
-        .labelsHidden()
-        .tint(Styles.accentColor)
-        .environment(\.locale, Locale(identifier: "fr_FR"))
-        .frame(width: Styles.calendarWidth)
-        .padding(Styles.calendarPadding)
-        
-    }
-    
 }
 
 fileprivate struct Styles {
@@ -222,8 +210,6 @@ fileprivate struct Styles {
     static let cardHorizontalPadding = AppToken.Spacing.xl3
     static let emptyVerticalPadding = AppToken.Scale.primitive28
     static let radius = AppToken.Radius.card
-    static let calendarWidth = AppToken.Size.calendar
-    static let calendarPadding = AppToken.Spacing.s
     static let background = AppColor.Background.base
     static let cardBackground = AppColor.Background.surface
     static let dayFont = AppFont.Text.footnote

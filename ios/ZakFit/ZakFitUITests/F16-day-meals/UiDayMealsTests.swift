@@ -36,24 +36,29 @@ final class UiDayMealsTests: XCTestCase {
         XCTAssertTrue(app.buttons["Tous"].waitForSelection(timeout: 5))
         
         // Act : agir
-        // Calendrier en bulle : la veille, puis « Aujourd'hui »
+        // Modale « Choisir un jour » : la veille, « Voir ce jour », puis « Aujourd'hui »
         app.buttons["Choisir un jour"].tap()
+        XCTAssertTrue(app.buttons["Voir ce jour"].waitForExistence(timeout: 5))
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
         let dayNumber = Calendar.current.component(.day, from: yesterday)
         
         // Le 1er du mois, la veille est dans le mois précédent
         if Calendar.current.component(.day, from: Date()) == 1 {
             
-            app.datePickers.firstMatch.buttons.containing(NSPredicate(format: "label CONTAINS[c] 'précédent'")).firstMatch.tap()
+            app.buttons["Mois précédent"].tap()
             
         }
-        let dayButton = app.datePickers.firstMatch.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", " \(dayNumber) ")).firstMatch
+        
+        // « Vendredi 11 décembre, … » ou « Lundi 1er décembre, … »
+        let dayButton = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^\\S+ \(dayNumber)(er)? .*")).firstMatch
         XCTAssertTrue(dayButton.waitForExistence(timeout: 5))
-        attach(app, name: "Repas · calendrier")
         dayButton.tap()
+        attach(app, name: "Repas · choisir un jour")
+        app.buttons["Voir ce jour"].tap()
         
         // Assert : vérifier
-        // Le jour choisi s'affiche sous le titre, avec « Aujourd'hui » pour revenir
+        // La modale se ferme ; le jour choisi s'affiche sous le titre, avec « Aujourd'hui » pour revenir
+        XCTAssertTrue(app.buttons["Voir ce jour"].waitForNonExistence(timeout: 5))
         let today = app.buttons["Aujourd'hui"]
         XCTAssertTrue(today.waitForExistence(timeout: 10))
         attach(app, name: "Repas · la veille")

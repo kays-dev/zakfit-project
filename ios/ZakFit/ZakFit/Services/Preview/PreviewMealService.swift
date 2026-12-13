@@ -18,6 +18,18 @@ struct PreviewMealService: MealServicing {
         
     }
     
+    // Le 1er : repas et activité ; aujourd'hui : repas
+    func fetchCalendar(month: Date) async throws -> [CalendarDayResponse] {
+        
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        let first = Calendar.current.dateInterval(of: .month, for: month)?.start ?? month
+        
+        return [CalendarDayResponse(date: formatter.string(from: first), hasMeals: true, hasActivity: true), CalendarDayResponse(date: formatter.string(from: Date()), hasMeals: true, hasActivity: false)]
+        
+    }
+    
     // Petit-déjeuner et déjeuner des maquettes
     static let meals = [
         MealResponse(id: UUID(), mealType: .breakfast, items: [

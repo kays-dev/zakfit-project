@@ -1,4 +1,4 @@
-// Service des repas : ajout d'un aliment au repas du jour, repas d'une journée (routes protégées).
+// Service des repas : ajout d'un aliment au repas du jour, repas d'une journée, jours notés d'un mois (routes protégées).
 
 import Foundation
 
@@ -27,6 +27,18 @@ struct MealService: MealServicing {
             "mealType": mealType?.rawValue,
             "minKcal": minKcal.map(String.init)
         ])
+        
+    }
+    
+    // MARK: Lire les jours notés d'un mois (points du calendrier), dans le fuseau de l'iPhone
+    func fetchCalendar(month: Date) async throws -> [CalendarDayResponse] {
+        
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM"
+        
+        return try await apiClient.request(path: "main/meals/calendar", query: ["month": formatter.string(from: month), "tz": TimeZone.current.identifier])
         
     }
     

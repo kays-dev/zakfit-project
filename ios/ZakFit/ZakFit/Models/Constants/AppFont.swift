@@ -99,6 +99,8 @@ extension AppFont {
         static let footnote = AppFont(name: nil, size: 13, weight: .regular, uppercase: false, relativeTo: .footnote, letterSpacing: 0)
         static let caption = AppFont(name: nil, size: 12, weight: .regular, uppercase: false, relativeTo: .caption, letterSpacing: 0)
         static let caption2 = AppFont(name: nil, size: 11, weight: .regular, uppercase: false, relativeTo: .caption2, letterSpacing: 0)
+        // Initiales des jours du calendrier, axes des graphiques (Text/axis)
+        static let axis = AppFont(name: nil, size: 11, weight: .medium, uppercase: false, relativeTo: .caption2, letterSpacing: 0)
         // Emoji de la fiche d'un aliment (Text/emojiL)
         static let emojiLarge = AppFont(name: nil, size: 32, weight: .regular, uppercase: false, relativeTo: .largeTitle, letterSpacing: 0)
         

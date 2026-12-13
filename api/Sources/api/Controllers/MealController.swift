@@ -17,6 +17,9 @@ struct MealController: RouteCollection {
         //GET /main/meals?date=&tz=&mealType=&minKcal=
         meals.get(use: day)
         
+        //GET /main/meals/calendar?month=&tz=
+        meals.get("calendar", use: calendar)
+        
         //POST /main/meals/items
         meals.post("items", use: addItem)
         
@@ -175,6 +178,55 @@ extension MealController {
             goal: goal?.toDayDTO(),
             remainingKcal: goal.map { ((Double($0.dailyCalories) - total.kcal + Double(burned)) * 10).rounded() / 10 }
         )
+        
+    }
+    
+}
+
+extension MealController {
+    
+    //Jours notés d'un mois (points du calendrier) : un repas avec au moins un aliment, une activité ce jour-là dans le fuseau de l'iPhone
+    @Sendable
+    func calendar(req: Request) async throws -> [CalendarDayResponseDTO] {
+        
+        let userID = try req.auth.require(UserPayload.self).id
+        
+        guard let query = try? req.query.decode(CalendarQueryDTO.self) else {
+            
+            throw MealError.invalidQuery("Mois au format AAAA-MM")
+            
+        }
+        
+        let (utcStart, utcEnd, localStart, localEnd, phoneCalendar) = try query.validate()
+        
+        let meals = try await Meal.query(on: req.db)
+            .filter(\.$user.$id == userID)
+            .filter(\.$date >= utcStart)
+            .filter(\.$date < utcEnd)
+            .all()
+        
+        // Repas vidés de leurs aliments : pas de point
+        let filledMealIDs = meals.isEmpty ? [] : Set(try await MealItem.query(on: req.db)
+            .filter(\.$id.$meal.$id ~~ meals.compactMap(\.id))
+            .all()
+            .compactMap { $0.id?.$meal.id })
+        
+        let activities = try await Activity.query(on: req.db)
+            .filter(\.$user.$id == userID)
+            .filter(\.$performedAt >= localStart)
+            .filter(\.$performedAt < localEnd)
+            .all()
+        
+        // Les repas sont au jour de l'iPhone (minuit UTC) ; les activités à leur heure, ramenée au jour dans le fuseau de l'iPhone
+        let filledMeals = meals.filter { $0.id.map(filledMealIDs.contains) ?? false }
+        let mealDays = Set(filledMeals.map { GoalDay.text(from: $0.date, in: GoalDay.utcCalendar) })
+        let activityDays = Set(activities.map { GoalDay.text(from: $0.performedAt, in: phoneCalendar) })
+        
+        return mealDays.union(activityDays).sorted().map { day in
+            
+            CalendarDayResponseDTO(date: day, hasMeals: mealDays.contains(day), hasActivity: activityDays.contains(day))
+            
+        }
         
     }
     

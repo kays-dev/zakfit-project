@@ -1,4 +1,4 @@
-// Tests de la story api-day-meals (F16) : journée et totaux, filtres, journée vide, paramètres invalides, accès.
+// Tests de la story api-day-meals (F16) : journée et totaux (et jours notés du calendrier), filtres, journée vide, paramètres invalides, accès.
 
 @testable import api
 import Fluent
@@ -25,6 +25,11 @@ extension DatabaseTests {
                 try await createActivity(for: user, at: "2026-12-11T23:30:00Z", calories: 300, on: app.db)
                 try await createActivity(for: user, at: "2026-12-12T10:00:00Z", calories: nil, on: app.db)
                 try await createActivity(for: user, at: "2026-12-12T23:30:00Z", calories: 999, on: app.db)
+                // Bornes du mois à Paris : 30/11 23:30 UTC = 1er décembre ; 31/12 23:30 UTC = 1er janvier
+                try await createActivity(for: user, at: "2026-11-30T23:30:00Z", calories: 100, on: app.db)
+                try await createActivity(for: user, at: "2026-12-31T23:30:00Z", calories: 100, on: app.db)
+                // Un repas vidé de ses aliments ne donne pas de point
+                try await createEmptyMeal(to: "dinner", day: "2026-12-05", for: user, on: app.db)
                 let token = try makeToken(for: try user.requireID())
                 
                 // Act : agir
@@ -45,6 +50,23 @@ extension DatabaseTests {
                     #expect(day.goal?.dailyCalories == 2000 && day.goal?.proteinG == 120 && day.goal?.fatG == nil)
                     // 2000 − 130 + 300
                     #expect(day.remainingKcal == 2170)
+                    
+                })
+                
+                // Act : agir
+                // Jours notés de décembre : activité le 1er ; repas le 12 ; activités le 12 et le 13 (heure de Paris) ; rien le 5 ni en janvier
+                try await app.testing().test(.GET, "/main/meals/calendar?month=2026-12&tz=Europe/Paris", beforeRequest: { req in
+                    
+                    req.headers.bearerAuthorization = BearerAuthorization(token: token)
+                    
+                }, afterResponse: { res in
+                    
+                    // Assert : vérifier
+                    #expect(res.status == .ok, "\(res.body.string)")
+                    let days = try res.content.decode([CalendarDayResponseDTO].self)
+                    #expect(days.map(\.date) == ["2026-12-01", "2026-12-12", "2026-12-13"])
+                    #expect(days.first?.hasMeals == false && days[1].hasMeals == true && days[1].hasActivity == true)
+                    #expect(days.last?.hasMeals == false && days.last?.hasActivity == true)
                     
                 })
                 
@@ -119,7 +141,7 @@ extension DatabaseTests {
             }
         }
         
-        @Test("Date mal formée, fuseau inconnu, type de repas inconnu ou calories minimales négatives ou illisibles : 400, le message nomme le champ")
+        @Test("Date ou mois mal formés, fuseau inconnu, type de repas inconnu ou calories minimales négatives ou illisibles : 400, le message nomme le champ")
         func testInvalidQueryIsRefused() async throws {
             try await withTestApp { app in
                 
@@ -128,17 +150,19 @@ extension DatabaseTests {
                 try await createMealTypes(on: app.db)
                 let token = try makeToken(for: try user.requireID())
                 let cases = [
-                    ("date=12/12/2026", "Date au format AAAA-MM-JJ"),
-                    ("date=2026-12-12&tz=Mars/Olympus", "Fuseau horaire inconnu"),
-                    ("date=2026-12-12&mealType=brunch", "Type de repas à choisir dans la liste"),
-                    ("date=2026-12-12&minKcal=-1", "Calories minimales : un nombre positif"),
-                    ("date=2026-12-12&minKcal=beaucoup", "Calories minimales : un nombre positif")
+                    ("/main/meals?date=12/12/2026", "Date au format AAAA-MM-JJ"),
+                    ("/main/meals?date=2026-12-12&tz=Mars/Olympus", "Fuseau horaire inconnu"),
+                    ("/main/meals?date=2026-12-12&mealType=brunch", "Type de repas à choisir dans la liste"),
+                    ("/main/meals?date=2026-12-12&minKcal=-1", "Calories minimales : un nombre positif"),
+                    ("/main/meals?date=2026-12-12&minKcal=beaucoup", "Calories minimales : un nombre positif"),
+                    ("/main/meals/calendar?month=2026-13", "Mois au format AAAA-MM"),
+                    ("/main/meals/calendar?month=2026-12&tz=Mars/Olympus", "Fuseau horaire inconnu")
                 ]
                 
                 for (query, reason) in cases {
                     
                     // Act : agir
-                    try await app.testing().test(.GET, "/main/meals?\(query)", beforeRequest: { req in
+                    try await app.testing().test(.GET, query, beforeRequest: { req in
                         
                         req.headers.bearerAuthorization = BearerAuthorization(token: token)
                         
@@ -155,7 +179,7 @@ extension DatabaseTests {
             }
         }
         
-        @Test("Sans jeton ou avec un jeton expiré : 401 ; les repas d'un autre utilisateur ne sont jamais renvoyés")
+        @Test("Sans jeton ou avec un jeton expiré : 401 (journée et calendrier) ; les repas, l'objectif et les jours notés d'un autre ne sont jamais renvoyés")
         func testAccessAndOwnMealsOnly() async throws {
             try await withTestApp { app in
                 
@@ -171,21 +195,25 @@ extension DatabaseTests {
                 let token = try makeToken(for: try user.requireID())
                 let expired = try makeToken(for: try user.requireID(), expiration: Date().addingTimeInterval(-60))
                 
-                // Act + Assert : sans jeton, puis jeton expiré
-                try await app.testing().test(.GET, "/main/meals?date=2026-12-12", afterResponse: { res in
+                // Act + Assert : sans jeton, puis jeton expiré, sur la journée et sur le calendrier
+                for path in ["/main/meals?date=2026-12-12", "/main/meals/calendar?month=2026-12"] {
                     
-                    #expect(res.status == .unauthorized)
+                    try await app.testing().test(.GET, path, afterResponse: { res in
+                        
+                        #expect(res.status == .unauthorized, "\(path)")
+                        
+                    })
+                    try await app.testing().test(.GET, path, beforeRequest: { req in
+                        
+                        req.headers.bearerAuthorization = BearerAuthorization(token: expired)
+                        
+                    }, afterResponse: { res in
+                        
+                        #expect(res.status == .unauthorized, "\(path)")
+                        
+                    })
                     
-                })
-                try await app.testing().test(.GET, "/main/meals?date=2026-12-12", beforeRequest: { req in
-                    
-                    req.headers.bearerAuthorization = BearerAuthorization(token: expired)
-                    
-                }, afterResponse: { res in
-                    
-                    #expect(res.status == .unauthorized)
-                    
-                })
+                }
                 
                 // Act + Assert : mes repas seulement ; l'objectif de l'autre n'est jamais pris
                 try await app.testing().test(.GET, "/main/meals?date=2026-12-12", beforeRequest: { req in
@@ -198,6 +226,19 @@ extension DatabaseTests {
                     let day = try res.content.decode(DayMealsResponseDTO.self)
                     #expect(day.meals.isEmpty && day.total.kcal == 0 && day.burnedKcal == 0)
                     #expect(day.goal == nil && day.remainingKcal == nil)
+                    
+                })
+                
+                // Act + Assert : le calendrier ne montre jamais les jours notés d'un autre
+                try await app.testing().test(.GET, "/main/meals/calendar?month=2026-12", beforeRequest: { req in
+                    
+                    req.headers.bearerAuthorization = BearerAuthorization(token: token)
+                    
+                }, afterResponse: { res in
+                    
+                    #expect(res.status == .ok, "\(res.body.string)")
+                    let days = try res.content.decode([CalendarDayResponseDTO].self)
+                    #expect(days.isEmpty)
                     
                 })
                 
@@ -290,6 +331,19 @@ extension DatabaseTests.ApiDayMealsTests {
         item.$id.$foodMeasure.id = try measure.requireID()
         item.quantity = quantity
         try await item.create(on: db)
+        
+    }
+    
+    //Créer un repas sans aliment (repas vidé)
+    private func createEmptyMeal(to typeName: String, day: String, for user: User, on db: any Database) async throws {
+        
+        let type = try #require(try await MealType.query(on: db).filter(\.$name == typeName).first())
+        
+        let meal = Meal()
+        meal.$user.id = try user.requireID()
+        meal.$mealType.id = try type.requireID()
+        meal.date = try GoalDay.day(from: day)
+        try await meal.save(on: db)
         
     }
     

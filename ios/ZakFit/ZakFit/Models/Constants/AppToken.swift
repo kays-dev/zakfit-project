@@ -11,8 +11,7 @@ enum AppToken {
         static let primitive1: CGFloat = 1
         static let primitive2: CGFloat = 2
         static let primitive4: CGFloat = 4
-        // Calendrier (Figma) : contour fin du jour choisi (0,5), cercle d'aujourd'hui (1,5), points des jours (5)
-        static let primitiveHalf: CGFloat = 0.5
+        // Calendrier (Figma) : cercle du jour choisi (1,5), points des jours (5)
         static let primitiveOneAndHalf: CGFloat = 1.5
         static let primitive5: CGFloat = 5
         static let primitive8: CGFloat = 8
@@ -82,9 +81,8 @@ extension AppToken {
         static let none = Scale.primitive0
         static let thin = Scale.primitive1
         static let medium = Scale.primitive2
-        // Contour du verre (puce, jour choisi) et cercle d'aujourd'hui du calendrier
-        static let hairline = Scale.primitiveHalf
-        static let today = Scale.primitiveOneAndHalf
+        // Cercle du jour choisi dans le calendrier
+        static let dayRing = Scale.primitiveOneAndHalf
         
     }
     
@@ -118,7 +116,7 @@ extension AppToken {
         static let iconChip = Scale.primitive32
         static let iconChipLarge = Scale.primitive48
         // Jour du calendrier (DayItem) : largeur de la case, points repas et activité, pastilles de la légende
-        static let dayItem = Scale.primitive40
+        static let dayItem = Scale.primitive44
         static let dayDot = Scale.primitive5
         static let legendDot = Scale.primitive10
         

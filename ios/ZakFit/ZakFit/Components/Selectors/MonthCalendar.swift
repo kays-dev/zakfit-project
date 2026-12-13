@@ -126,14 +126,17 @@ struct MonthCalendar: View {
         
     }
     
-    // Légende : repas saisis, activité, aujourd'hui
+    // Légende : repas saisis, activité, aujourd'hui (écrit en orange, comme son chiffre)
     private var legend: some View {
         
         HStack(spacing: Styles.legendSpacing) {
             
             legendItem("repas saisis") { Circle().fill(Styles.mealDot) }
             legendItem("activité") { Circle().fill(Styles.activityDot) }
-            legendItem("aujourd'hui") { Circle().stroke(Styles.today, lineWidth: Styles.todayWidth) }
+            
+            Text("aujourd'hui")
+                .zakfitFont(Styles.legendFont)
+                .foregroundStyle(Styles.todayText)
             
         }
         .accessibilityElement(children: .combine)
@@ -179,8 +182,7 @@ fileprivate struct Styles {
     static let disabledColor = AppColor.Text.disabled
     static let mealDot = AppColor.Food.dot
     static let activityDot = AppColor.Activity.dot
-    static let today = AppColor.Accent.graphic
-    static let todayWidth = AppToken.Border.today
+    static let todayText = AppColor.Accent.text
     
 }
 

@@ -1,4 +1,4 @@
-// Jour du calendrier (composant DayItem) : numéro Doto, points repas (vert) et activité (violet) ; choisi = verre, aujourd'hui = cercle orange.
+// Jour du calendrier (composant DayItem) : numéro Doto, points repas (vert) et activité (violet) ; choisi = cercle orange, aujourd'hui = chiffre orange.
 
 import SwiftUI
 
@@ -19,6 +19,8 @@ struct DayItem: View {
                 Text("\(day.number)")
                     .zakfitFont(Styles.font)
                     .foregroundStyle(textColor)
+                    // L'espacement de Doto s'ajoute après le dernier chiffre : 2 pt vers la droite pour le recentrer dans le rond
+                    .offset(x: Styles.numberOffset)
                 
                 // Points sous le chiffre (place gardée sans point, pour aligner les cases)
                 HStack(spacing: Styles.dotSpacing) {
@@ -47,23 +49,16 @@ struct DayItem: View {
         
         if day.isDisabled { return Styles.disabledText }
         
-        return day.isSelected ? Styles.selectedText : Styles.text
+        return day.isToday ? Styles.todayText : Styles.text
         
     }
     
-    // Verre pour le jour choisi, cercle orange pour aujourd'hui, contour fin sinon
+    // Cercle orange pour le jour choisi seulement (aujourd'hui se lit à son chiffre orange)
     @ViewBuilder private var background: some View {
         
         if day.isSelected {
             
-            Capsule()
-                .fill(.ultraThinMaterial)
-                .overlay(Capsule().fill(Styles.selectedFill.shadow(.inner(color: Styles.selectedHighlight, radius: 0, x: 0, y: Styles.highlightOffset))))
-                .overlay(Capsule().stroke(day.isToday ? Styles.today : Styles.selectedStroke, lineWidth: day.isToday ? Styles.todayWidth : Styles.thinWidth))
-            
-        } else {
-            
-            Capsule().stroke(day.isToday ? Styles.today : Styles.stroke, lineWidth: day.isToday ? Styles.todayWidth : Styles.strokeWidth)
+            Capsule().stroke(Styles.selectedStroke, lineWidth: Styles.selectedWidth)
             
         }
         
@@ -77,18 +72,12 @@ fileprivate struct Styles {
     static let dotSpacing = AppToken.Spacing.xs3
     static let verticalPadding = AppToken.Spacing.xs
     static let font = AppFont.Number.numberM
+    static let numberOffset = AppToken.Scale.primitive2
     static let text = AppColor.Text.primary
     static let disabledText = AppColor.Text.disabled
-    static let selectedText = AppColor.Selection.chipOnText
-    static let selectedFill = AppColor.Selection.chipOnFill
-    static let selectedStroke = AppColor.Selection.chipOnStroke
-    static let selectedHighlight = AppColor.Selection.chipOnHighlight
-    static let highlightOffset = AppToken.Border.thin
-    static let stroke = AppColor.Glass.discStroke
-    static let strokeWidth = AppToken.Border.thin
-    static let thinWidth = AppToken.Border.hairline
-    static let today = AppColor.Accent.graphic
-    static let todayWidth = AppToken.Border.today
+    static let todayText = AppColor.Accent.text
+    static let selectedStroke = AppColor.Accent.graphic
+    static let selectedWidth = AppToken.Border.dayRing
     static let mealDot = AppColor.Food.dot
     static let activityDot = AppColor.Activity.dot
     

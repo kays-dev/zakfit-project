@@ -55,16 +55,13 @@ struct MacroBar: View {
                 .frame(height: height)
                 .overlay(alignment: .leading) {
                     
-                    // Rien à 0 (pas de trait vert au bord)
-                    if progress > 0 {
+                    // Toujours présent pour que l'arc se rétracte d'un jour à l'autre ; invisible à 0 (pas de trait vert au bord)
+                    GeometryReader { proxy in
                         
-                        GeometryReader { proxy in
-                            
-                            Capsule()
-                                .fill(Styles.fill.shadow(.inner(color: Styles.shine, radius: 0, x: 0, y: Styles.shineOffset)))
-                                .frame(width: proxy.size.width * min(progress, 1))
-                            
-                        }
+                        Capsule()
+                            .fill(Styles.fill.shadow(.inner(color: Styles.shine, radius: 0, x: 0, y: Styles.shineOffset)))
+                            .frame(width: proxy.size.width * min(progress, 1))
+                            .opacity(progress > 0 ? 1 : 0)
                         
                     }
                     

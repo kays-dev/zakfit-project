@@ -159,6 +159,39 @@ paths:
                 reason: Mot de passe actuel incorrect.
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /main/me/summary:
+    get:
+      tags: [Profil]
+      summary: Synthèse d'une journée (tableau de bord)
+      description: |
+        Synthèse du jour de l'iPhone pour l'utilisateur du jeton, calculée en SQL écrit à la main :
+        consommé et macros des repas du jour, kcal brûlées et minutes des séances du jour (entre minuit et minuit dans le fuseau `tz` ; une séance sans calories compte dans les minutes, pas dans les kcal),
+        semaine du jour (du lundi au dimanche) face aux objectifs, dernière séance de la semaine jusqu'à la fin du jour.
+        Restant = objectif − consommé + brûlé ; sans objectif, l'objectif et le restant sont absents.
+      operationId: getSummary
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: date, in: query, required: false, description: Jour au format AAAA-MM-JJ (par défaut aujourd'hui dans le fuseau tz), schema: { type: string, example: '2026-12-10' } }
+        - { name: tz, in: query, required: false, description: Fuseau de l'iPhone (UTC par défaut), schema: { type: string, example: Europe/Paris } }
+      responses:
+        '200':
+          description: Synthèse du jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SummaryResponse'
+        '400':
+          description: Date mal formée ou fuseau inconnu ; le message nomme le champ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Date au format AAAA-MM-JJ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /main/me:
     get:
       tags: [Profil]
@@ -1031,6 +1064,45 @@ components:
             - $ref: '#/components/schemas/DayGoal'
           nullable: true
         remainingKcal: { type: number, nullable: true, description: Objectif − consommé + brûlé, example: 1270 }
+    SummaryGoal:
+      type: object
+      required: [dailyCalories]
+      properties:
+        dailyCalories: { type: integer, example: 1800 }
+        proteinG: { type: integer, nullable: true, example: 130 }
+        carbsG: { type: integer, nullable: true, example: 200 }
+        fatG: { type: integer, nullable: true, example: 60 }
+        weeklySessions: { type: integer, nullable: true, example: 4 }
+        weeklyActiveMinutes: { type: integer, nullable: true, example: 180 }
+        weeklyBurnedCalories: { type: integer, nullable: true, example: 1500 }
+    SummaryWeek:
+      type: object
+      required: [sessions, minutes, burnedKcal]
+      properties:
+        sessions: { type: integer, example: 3 }
+        minutes: { type: integer, example: 135 }
+        burnedKcal: { type: integer, example: 910 }
+    SummaryResponse:
+      type: object
+      required: [date, consumed, burnedKcal, minutes, week]
+      properties:
+        date: { type: string, format: date-time, description: Jour demandé (minuit UTC du jour de l'iPhone) }
+        consumed:
+          $ref: '#/components/schemas/Nutrients'
+        burnedKcal: { type: integer, example: 410 }
+        minutes: { type: integer, description: Minutes des séances du jour, example: 45 }
+        goal:
+          allOf:
+            - $ref: '#/components/schemas/SummaryGoal'
+          nullable: true
+        remainingKcal: { type: number, nullable: true, description: Objectif − consommé + brûlé, example: 1270 }
+        week:
+          $ref: '#/components/schemas/SummaryWeek'
+        lastActivity:
+          allOf:
+            - $ref: '#/components/schemas/ActivityResponse'
+          nullable: true
+          description: Dernière séance de la semaine jusqu'à la fin du jour
     CalendarDay:
       type: object
       required: [date, hasMeals, hasActivity]

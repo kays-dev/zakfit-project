@@ -8,6 +8,7 @@ enum UserError : Error {
     case failedLogin
     case missingCredentials
     case wrongCurrentPassword
+    case invalidQuery(String)
     
 }
 
@@ -21,6 +22,7 @@ extension UserError : AbortError {
         case .failedLogin : .unauthorized
         case .missingCredentials : .badRequest
         case .wrongCurrentPassword : .badRequest
+        case .invalidQuery : .badRequest
             
         }
         
@@ -34,6 +36,7 @@ extension UserError : AbortError {
         case .failedLogin : "Identifiants invalides."
         case .missingCredentials : "Indique ton e-mail et ton mot de passe."
         case .wrongCurrentPassword : "Mot de passe actuel incorrect."
+        case .invalidQuery(let reason) : reason
             
         }
         

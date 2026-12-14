@@ -14,4 +14,10 @@ struct ActivityTypeResponse: Decodable, Identifiable, Hashable {
         
     }
     
+    var icon: AppImage.Icon {
+        
+        ActivityTypeName.icon(for: name)
+        
+    }
+    
 }

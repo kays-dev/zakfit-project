@@ -1,13 +1,14 @@
-// Pastille d'icône (composant IconChip, domaines Aliment et Neutre) : rond vert devant le titre d'un repas, en grand dans un état vide ; neutre devant le mois du calendrier.
+// Pastille d'icône (composant IconChip, domaines Aliment, Activité et Neutre) : rond vert devant le titre d'un repas, en grand dans un état vide ; violet devant le type d'une séance ; neutre devant le mois du calendrier.
 
 import SwiftUI
 
 struct IconChip: View {
     
-    // Domaines du composant Figma : Aliment (vert), Neutre (graphite)
+    // Domaines du composant Figma : Aliment (vert), Activité (violet), Neutre (graphite)
     enum Tone {
         
         case food
+        case activity
         case neutral
         
     }
@@ -27,10 +28,34 @@ struct IconChip: View {
             .resizable()
             .scaledToFit()
             .frame(width: isLarge ? largeIconSize : iconSize, height: isLarge ? largeIconSize : iconSize)
-            .foregroundStyle(tone == .food ? Styles.iconColor : Styles.neutralIconColor)
+            .foregroundStyle(iconColor)
             .frame(width: isLarge ? largeSize : size, height: isLarge ? largeSize : size)
-            .background(tone == .food ? Styles.fill : Styles.neutralFill, in: Circle())
+            .background(fill, in: Circle())
             .accessibilityHidden(true)
+        
+    }
+    
+    private var iconColor: Color {
+        
+        switch tone {
+        
+        case .food : Styles.iconColor
+        case .activity : Styles.activityIconColor
+        case .neutral : Styles.neutralIconColor
+            
+        }
+        
+    }
+    
+    private var fill: Color {
+        
+        switch tone {
+        
+        case .food : Styles.fill
+        case .activity : Styles.activityFill
+        case .neutral : Styles.neutralFill
+            
+        }
         
     }
     
@@ -40,6 +65,8 @@ fileprivate struct Styles {
     
     static let fill = AppColor.Food.softFill
     static let iconColor = AppColor.Food.text
+    static let activityFill = AppColor.Activity.softFill
+    static let activityIconColor = AppColor.Activity.softText
     static let neutralFill = AppColor.Background.raised
     static let neutralIconColor = AppColor.Text.primary
     

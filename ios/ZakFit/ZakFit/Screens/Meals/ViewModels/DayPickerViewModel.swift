@@ -56,27 +56,7 @@ final class DayPickerViewModel {
     // Semaines du mois, du lundi au dimanche ; nil hors du mois
     var weeks: [[CalendarDay?]] {
         
-        guard let range = calendar.range(of: .day, in: .month, for: month) else { return [] }
-        
-        let leading = (calendar.component(.weekday, from: month) - calendar.firstWeekday + 7) % 7
-        let today = calendar.startOfDay(for: now())
-        
-        var cells: [CalendarDay?] = Array(repeating: nil, count: leading)
-        
-        for number in range {
-            
-            guard let date = calendar.date(byAdding: .day, value: number - 1, to: month) else { continue }
-            
-            let marks = markedDays[Self.key(for: date, calendar: calendar)]
-            let labels = [DayTitle.text(for: date, calendar: calendar), marks?.hasMeals == true ? "repas saisis" : nil, marks?.hasActivity == true ? "activité" : nil, date == today ? "aujourd'hui" : nil]
-            
-            cells.append(CalendarDay(date: date, number: number, isSelected: date == selectedDay, isToday: date == today, isDisabled: date > today, hasMeals: marks?.hasMeals ?? false, hasActivity: marks?.hasActivity ?? false, accessibilityLabel: labels.compactMap { $0 }.joined(separator: ", ")))
-            
-        }
-        
-        cells += Array(repeating: nil, count: (7 - cells.count % 7) % 7)
-        
-        return stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0..<$0 + 7]) }
+        MonthGrid.weeks(month: month, selectedDay: selectedDay, today: today, markedDays: markedDays, calendar: calendar)
         
     }
     
@@ -185,15 +165,6 @@ final class DayPickerViewModel {
             previewError = (error as? APIError)?.message ?? APIError.invalidResponse.message
             
         }
-        
-    }
-    
-    //Clé d'un jour : AAAA-MM-JJ dans le fuseau du calendrier (celle de l'API)
-    private static func key(for date: Date, calendar: Calendar) -> String {
-        
-        let day = calendar.dateComponents([.year, .month, .day], from: date)
-        
-        return String(format: "%04d-%02d-%02d", day.year ?? 0, day.month ?? 0, day.day ?? 0)
         
     }
     

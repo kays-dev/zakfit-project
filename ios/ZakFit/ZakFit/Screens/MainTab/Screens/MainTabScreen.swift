@@ -38,7 +38,15 @@ struct MainTabScreen: View {
             
             Tab("Activités", image: AppImage.Icon.activity.rawValue, value: MainTab.activities) {
                 
-                NavigationStack { ActivitiesScreen() }
+                NavigationStack {
+                    
+                    ActivitiesScreen(activityService: activityService, mealService: mealService, dataVersion: viewModel.dataVersion) {
+                        
+                        viewModel.open(.addActivity)
+                        
+                    }
+                    
+                }
                 
             }
             

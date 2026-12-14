@@ -1,11 +1,20 @@
-// Badge (composant Badge, ton Aliment) : icône et mot en capitales Doto, couleurs pastel ; ex. « ☀ DÉJEUNER » (icône du repas) dans le cadre des aliments choisis.
+// Badge (composant Badge, tons Aliment et Activité) : icône et mot en capitales Doto, couleurs pastel ; ex. « ☀ DÉJEUNER » dans le cadre des aliments choisis, « 45 MIN » sur une séance.
 
 import SwiftUI
 
 struct Badge: View {
     
+    // Tons du composant Figma : Aliment (vert), Activité (violet)
+    enum Tone {
+        
+        case food
+        case activity
+        
+    }
+    
     let title: String
     var icon: AppImage.Icon? = .check
+    var tone: Tone = .food
     
     @ScaledMetric(relativeTo: .caption) private var iconSize = AppToken.Size.iconMini
     
@@ -30,10 +39,10 @@ struct Badge: View {
                 .fixedSize()
             
         }
-        .foregroundStyle(Styles.text)
+        .foregroundStyle(tone == .food ? Styles.text : Styles.activityText)
         .padding(.horizontal, Styles.horizontalPadding)
         .padding(.vertical, Styles.verticalPadding)
-        .background(Styles.fill, in: Capsule())
+        .background(tone == .food ? Styles.fill : Styles.activityFill, in: Capsule())
         
     }
     
@@ -47,6 +56,8 @@ fileprivate struct Styles {
     static let font = AppFont.Number.label
     static let text = AppColor.Food.softText
     static let fill = AppColor.Food.softFill
+    static let activityText = AppColor.Activity.softText
+    static let activityFill = AppColor.Activity.softFill
     
 }
 

@@ -16,6 +16,17 @@ enum DayTitle {
         
     }
     
+    //Numéro (1er) et mois : « 8 décembre », « 1er décembre » (l'année seulement si ce n'est pas celle d'aujourd'hui)
+    static func dayMonth(for date: Date, calendar: Calendar = .current, now: Date = Date()) -> String {
+        
+        let style = Date.FormatStyle(locale: Locale(identifier: "fr_FR"), calendar: calendar, timeZone: calendar.timeZone)
+        let day = calendar.component(.day, from: date)
+        let year = calendar.component(.year, from: date)
+        
+        return "\(day == 1 ? "1er" : "\(day)") \(date.formatted(style.month(.wide)))\(year == calendar.component(.year, from: now) ? "" : " \(year)")"
+        
+    }
+    
     //Mois du calendrier : « Décembre » (l'année seulement si ce n'est pas celle d'aujourd'hui)
     static func month(for date: Date, calendar: Calendar = .current, now: Date = Date()) -> String {
         

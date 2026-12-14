@@ -222,7 +222,7 @@ struct AddActivityScreen: View {
             
             if let message = viewModel.errorMessage {
                 
-                ErrorBanner(title: "Séance non enregistrée", message: message)
+                Banner(title: "Séance non enregistrée", message: message)
                 
             }
             

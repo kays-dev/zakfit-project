@@ -13,10 +13,15 @@ struct ProfileService: ProfileServicing {
         
     }
     
-    // MARK: Enregistrer les champs modifiés du profil
+    // MARK: Enregistrer les champs modifiés du profil ; le jour de l'iPhone sert au recalcul de l'objectif automatique (ADR-0010)
     func updateProfile(_ request: UpdateProfileRequest) async throws -> UserResponse {
         
-        try await apiClient.request(path: "main/me", method: .patch, body: request)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        
+        return try await apiClient.request(path: "main/me", method: .patch, query: ["date": formatter.string(from: Date())], body: request)
         
     }
     

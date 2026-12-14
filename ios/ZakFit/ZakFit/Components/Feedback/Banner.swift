@@ -1,32 +1,40 @@
-// Encadré d'erreur d'un formulaire (fond rouge pâle) : un titre et ce qu'il faut faire, placé juste avant le bouton.
+// Encadré d'un formulaire (composant Banner) : un titre et ce qu'il faut faire, en ton Danger (erreur, fond rouge pâle) ou Avertissement (fond jaune-orangé pâle).
 
 import SwiftUI
 
-struct ErrorBanner: View {
+struct Banner: View {
+    
+    // Tons du composant Banner de Figma utilisés par l'app
+    enum Tone {
+        
+        case warning, danger
+        
+    }
     
     let title: String
     let message: String
+    var tone: Tone = .danger
     
     var body: some View {
         
         HStack(alignment: .top, spacing: Styles.spacing) {
             
-            AppImage.Icon.circleExclamationPoint.image
+            icon.image
                 .resizable()
                 .scaledToFit()
                 .frame(width: Styles.icon, height: Styles.icon)
-                .foregroundStyle(Styles.titleColor)
+                .foregroundStyle(titleColor)
                 .accessibilityHidden(true)
             
             VStack(alignment: .leading, spacing: Styles.textSpacing) {
                 
                 Text(title)
                     .zakfitFont(Styles.titleFont)
-                    .foregroundStyle(Styles.titleColor)
+                    .foregroundStyle(titleColor)
                 
                 Text(message)
                     .zakfitFont(Styles.messageFont)
-                    .foregroundStyle(Styles.messageColor)
+                    .foregroundStyle(titleColor)
                 
             }
             
@@ -34,14 +42,32 @@ struct ErrorBanner: View {
             
         }
         .padding(Styles.padding)
-        .background(Styles.fill, in: RoundedRectangle(cornerRadius: Styles.radius))
+        .background(fill, in: RoundedRectangle(cornerRadius: Styles.radius))
         .accessibilityElement(children: .combine)
-        // VoiceOver annonce l'erreur dès qu'elle apparaît
+        // VoiceOver annonce l'encadré dès qu'il apparaît
         .onAppear {
             
             AccessibilityNotification.Announcement("\(title). \(message)").post()
             
         }
+        
+    }
+    
+    private var icon: AppImage.Icon {
+        
+        tone == .warning ? .triangleAlert : .circleExclamationPoint
+        
+    }
+    
+    private var titleColor: Color {
+        
+        tone == .warning ? Styles.warningText : Styles.dangerText
+        
+    }
+    
+    private var fill: Color {
+        
+        tone == .warning ? Styles.warningFill : Styles.dangerFill
         
     }
     
@@ -55,17 +81,23 @@ fileprivate struct Styles {
     static let radius = AppToken.Radius.m
     static let icon = AppToken.Size.iconSmall
     static let titleFont = AppFont.Text.subhead
-    static let titleColor = AppColor.Status.dangerSoftText
     static let messageFont = AppFont.Text.footnote
-    static let messageColor = AppColor.Status.dangerSoftText
-    static let fill = AppColor.Status.dangerSoftFill
+    static let dangerText = AppColor.Status.dangerSoftText
+    static let dangerFill = AppColor.Status.dangerSoftFill
+    static let warningText = AppColor.Status.warningSoftText
+    static let warningFill = AppColor.Status.warningSoftFill
     
 }
 
 #Preview {
     
-    ErrorBanner(title: "Identifiants invalides", message: "Vérifie ton e-mail et ton mot de passe.")
-        .padding()
-        .background(AppColor.Background.base)
+    VStack {
+        
+        Banner(title: "Identifiants invalides", message: "Vérifie ton e-mail et ton mot de passe.")
+        Banner(title: "Mode automatique indisponible", message: "Il manque à ton profil : date de naissance, taille.", tone: .warning)
+        
+    }
+    .padding()
+    .background(AppColor.Background.base)
     
 }

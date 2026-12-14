@@ -1,4 +1,5 @@
 // Objectifs (sheet plein écran, ouverte depuis le Profil) : calories par jour (automatique ou manuel), macros, activité de la semaine, poids visé.
+// Automatique avec un profil incomplet : encadré « Mode automatique indisponible » et « Compléter mon profil » (retour au Profil).
 
 import SwiftUI
 
@@ -112,7 +113,7 @@ struct GoalsScreen: View {
                             
                             Chip(title: mode.title, isSelected: viewModel.calorieMode == mode) {
                                 
-                                viewModel.calorieMode = mode
+                                Task { await viewModel.select(mode) }
                                 
                             }
                             
@@ -120,14 +121,37 @@ struct GoalsScreen: View {
                         
                     }
                     
-                    field(.calories, label: "Objectif calorique", icon: .flame, text: $viewModel.caloriesText, unit: "kcal")
-                        .disabled(!viewModel.isCaloriesEditable)
-                    
-                    if !viewModel.isCaloriesEditable {
+                    if viewModel.isProfileIncomplete {
                         
-                        Text("Calculé depuis ton profil (âge, taille, poids, activité) et ton objectif de santé, à chaque enregistrement.")
+                        // Profil incomplet (maquette GoalsScreen / incomplete-profile) : encadré, retour au Profil, passage en manuel
+                        Banner(title: "Mode automatique indisponible", message: viewModel.missingMessage, tone: .warning)
+                        
+                        AppButton(title: "Compléter mon profil", style: .secondary) { dismiss() }
+                        
+                        Text("En attendant, passe en mode manuel pour saisir ton objectif.")
                             .zakfitFont(Styles.noteFont)
                             .foregroundStyle(Styles.noteColor)
+                        
+                    } else {
+                        
+                        field(.calories, label: "Objectif calorique", icon: .flame, text: $viewModel.caloriesText, unit: "kcal")
+                            .disabled(!viewModel.isCaloriesEditable)
+                        
+                        if !viewModel.isCaloriesEditable {
+                            
+                            Text("Calculé depuis ton profil (âge, taille, poids, activité) et ton objectif de santé, à chaque enregistrement.")
+                                .zakfitFont(Styles.noteFont)
+                                .foregroundStyle(Styles.noteColor)
+                            
+                        }
+                        
+                        if let boundMessage = viewModel.boundMessage {
+                            
+                            Text(boundMessage)
+                                .zakfitFont(Styles.noteFont)
+                                .foregroundStyle(Styles.noteColor)
+                            
+                        }
                         
                     }
                     
@@ -171,7 +195,7 @@ struct GoalsScreen: View {
                     
                     if let message = viewModel.failureMessage {
                         
-                        ErrorBanner(title: "Enregistrement impossible", message: message)
+                        Banner(title: "Enregistrement impossible", message: message)
                         
                     }
                     

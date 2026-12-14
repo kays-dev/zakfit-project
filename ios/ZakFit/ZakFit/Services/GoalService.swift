@@ -1,4 +1,4 @@
-// Service des objectifs : estimation de départ (route publique), puis objectif en cours et enregistrement (routes protégées).
+// Service des objectifs : estimation de départ (route publique), puis objectif calculé depuis le profil, objectif en cours et enregistrement (routes protégées).
 
 import Foundation
 
@@ -12,6 +12,13 @@ struct GoalService: GoalServicing {
         let response: GoalEstimateResponse = try await apiClient.request(path: "main/goals/estimate", method: .post, body: request, isAuthenticated: false)
         
         return response.dailyCalories
+        
+    }
+    
+    // MARK: Calculer l'objectif depuis le profil (rien n'est enregistré) ; profil incomplet : APIError.incompleteProfile
+    func fetchProfileEstimate() async throws -> GoalEstimateResponse {
+        
+        try await apiClient.request(path: "main/goals/estimate")
         
     }
     

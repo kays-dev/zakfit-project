@@ -114,7 +114,7 @@ extension AccountScreen {
                 // Erreur ou confirmation juste avant le bouton
                 if let message = viewModel.errorMessage {
                     
-                    ErrorBanner(title: "Mot de passe inchangé", message: message)
+                    Banner(title: "Mot de passe inchangé", message: message)
                     
                 }
                 

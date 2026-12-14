@@ -190,7 +190,7 @@ struct AddFoodScreen: View {
                 
                 if let error = viewModel.saveError {
                     
-                    ErrorBanner(title: "Ajout impossible", message: error)
+                    Banner(title: "Ajout impossible", message: error)
                     
                 }
                 

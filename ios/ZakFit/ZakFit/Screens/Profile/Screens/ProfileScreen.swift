@@ -146,7 +146,7 @@ struct ProfileScreen: View {
                     
                     if let message = viewModel.failureMessage {
                         
-                        ErrorBanner(title: "Enregistrement impossible", message: message)
+                        Banner(title: "Enregistrement impossible", message: message)
                         
                     }
                     
@@ -176,7 +176,7 @@ struct ProfileScreen: View {
                     // Suppression du compte : confirmée par une alerte native (règle 2 du design system)
                     if let message = viewModel.deleteErrorMessage {
                         
-                        ErrorBanner(title: "Compte non supprimé", message: message)
+                        Banner(title: "Compte non supprimé", message: message)
                         
                     }
                     

@@ -45,6 +45,7 @@ enum AppImage {
         case circleCheck = "Icon/circle-check"
         case info = "Icon/info"
         case circleExclamationPoint = "Icon/circle-exclamation-point"
+        case triangleAlert = "Icon/triangle-alert"
         // Icônes des types d'activité (puces, cartes de séance)
         case footprints = "Icon/footprints"
         case bike = "Icon/bike"

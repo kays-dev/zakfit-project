@@ -152,7 +152,8 @@ extension ActivityController {
                 
             case .dateDesc : first.performedAt > second.performedAt
             case .dateAsc : first.performedAt < second.performedAt
-            case .type : first.activityType.name == second.activityType.name ? first.performedAt > second.performedAt : first.activityType.name < second.activityType.name
+            // Par famille : l'ordre des identifiants des types (course, vélo, natation, musculation, yoga…)
+            case .type : first.$activityType.id == second.$activityType.id ? first.performedAt > second.performedAt : first.$activityType.id.uuidString < second.$activityType.id.uuidString
             case .duration : first.durationMin == second.durationMin ? first.performedAt > second.performedAt : first.durationMin > second.durationMin
                 
             }
@@ -188,7 +189,7 @@ extension ActivityController {
         
     }
     
-    //Types des séances déjà enregistrées par l'utilisateur, sans doublon, par nom
+    //Types des séances déjà enregistrées par l'utilisateur, sans doublon, rangés par famille (ordre des identifiants)
     private func usedTypes(userID: UUID, on db: any Database) async throws -> [ActivityTypeResponseDTO] {
         
         let typeIDs = try await Activity.query(on: db)
@@ -199,7 +200,7 @@ extension ActivityController {
         
         return try await ActivityType.query(on: db)
             .filter(\.$id ~~ Set(typeIDs))
-            .sort(\.$name)
+            .sort(\.$id)
             .all()
             .map { try $0.toDTO() }
         

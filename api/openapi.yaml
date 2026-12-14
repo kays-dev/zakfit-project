@@ -354,7 +354,7 @@ paths:
         Séances de l'utilisateur du jeton pendant le jour, la semaine (du lundi au dimanche) ou le mois du jour de référence,
         comptés dans le fuseau `tz`. Les filtres (type, durée minimale) et le tri ne touchent que la liste et son résumé.
         `week` donne la semaine du jour de référence (minutes par jour, total, objectifs hebdomadaires), sans les filtres.
-        `usedTypes` liste les types de toutes les séances déjà enregistrées, sans doublon, par nom (puces de filtre).
+        `usedTypes` liste les types de toutes les séances déjà enregistrées, sans doublon, rangés par famille (puces de filtre).
       operationId: getActivityHistory
       security:
         - bearerAuth: []
@@ -364,7 +364,7 @@ paths:
         - { name: tz, in: query, required: false, description: Fuseau de l'iPhone (UTC par défaut), schema: { type: string, example: Europe/Paris } }
         - { name: type, in: query, required: false, description: Identifiant du type d'activité, schema: { type: string, format: uuid } }
         - { name: minDuration, in: query, required: false, description: Durée minimale en minutes, schema: { type: integer, minimum: 1, example: 30 } }
-        - { name: sort, in: query, required: false, description: À égalité, les plus récentes d'abord, schema: { type: string, enum: [date_desc, date_asc, type, duration], default: date_desc } }
+        - { name: sort, in: query, required: false, description: "type : par famille de sport (marche, course, vélo, natation, musculation, yoga…) ; à égalité, les plus récentes d'abord", schema: { type: string, enum: [date_desc, date_asc, type, duration], default: date_desc } }
       responses:
         '200':
           description: Séances de la période

@@ -38,8 +38,8 @@ extension DatabaseTests {
                     #expect(history.week.days.last?.date == "2026-12-20")
                     #expect(history.week.total == ActivityTotalDTO(sessions: 4, minutes: 155))
                     #expect(history.week.goal == WeekGoalDTO(sessions: 4, activeMinutes: 180))
-                    // Tous les types déjà enregistrés, même hors période, par nom
-                    #expect(history.usedTypes.map(\.name) == ["cycling", "running", "strength_training", "yoga"])
+                    // Tous les types déjà enregistrés, même hors période, rangés par famille (course, vélo, musculation, yoga)
+                    #expect(history.usedTypes.map(\.name) == ["running", "cycling", "strength_training", "yoga"])
                     
                 })
                 
@@ -91,7 +91,7 @@ extension DatabaseTests {
                     ("date=2026-12-16&sort=date_asc", [20, 30, 60, 45]),
                     // À durée égale, les plus récentes d'abord
                     ("date=2026-12-16&sort=duration", [60, 45, 30, 20]),
-                    // Par nom de type : running (45 puis 20), strength_training, yoga
+                    // Par famille de type : running (45 puis 20), strength_training, yoga
                     ("date=2026-12-16&sort=type", [45, 20, 60, 30]),
                     ("date=2026-12-14&period=day", [30, 20]),
                     ("date=2026-12-16&period=month", [45, 60, 30, 20, 47]),
@@ -234,6 +234,9 @@ extension DatabaseTests.ApiActivityHistoryTests {
         
     }
     
+    //Identifiants des types du jeu de données (database/seed.sql), rangés par famille
+    private var familyIDs: [String: UUID?] { ["running": UUID(uuidString: "A5000000-0000-0000-0000-000000000004"), "cycling": UUID(uuidString: "A5000000-0000-0000-0000-000000000005"), "strength_training": UUID(uuidString: "A5000000-0000-0000-0000-00000000000C"), "yoga": UUID(uuidString: "A5000000-0000-0000-0000-000000000010")] }
+    
     //Créer une séance d'un type (créé au besoin) à un instant donné (ISO 8601, UTC)
     private func createActivity(_ typeName: String, for user: User, at instant: String, minutes: Int, calories: Int?, on db: any Database) async throws {
         
@@ -241,6 +244,8 @@ extension DatabaseTests.ApiActivityHistoryTests {
         
         if type.id == nil {
             
+            // Identifiants du jeu de données : leur ordre est celui des familles
+            type.id = familyIDs[typeName] ?? nil
             type.name = typeName
             type.met = 5
             try await type.save(on: db)

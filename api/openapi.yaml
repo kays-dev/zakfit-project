@@ -182,9 +182,17 @@ paths:
       description: |
         Seuls les champs envoyés changent. Un poids crée une pesée datée de maintenant (tout ou rien avec le profil).
         L'e-mail est enregistré en minuscules. `nutritionPlan: null` efface l'orientation nutritionnelle ; absente, elle ne change pas.
+        Si l'objectif en cours est en mode automatique et le profil complet, l'objectif du jour `date` est recalculé
+        (remplacé s'il commence ce jour-là, sinon un objectif de ce jour reprend les autres cibles) ; les jours passés ne changent pas.
       operationId: updateProfile
       security:
         - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Jour de l'iPhone au format AAAA-MM-JJ, pour le recalcul de l'objectif (aujourd'hui en UTC par défaut)
+          schema: { type: string, format: date, example: '2026-12-14' }
       requestBody:
         required: true
         content:
@@ -303,6 +311,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
   /main/goals/estimate:
+    get:
+      tags: [Objectifs]
+      summary: Calculer l'objectif depuis son profil (rien n'est enregistré)
+      description: |
+        Mifflin-St Jeor × niveau d'activité, ajusté selon l'objectif de santé (maintien s'il n'est pas choisi), avec le profil du jeton
+        et la dernière pesée ; arrondi à 10 kcal, ramené entre 800 et 6000 (`bound` le signale). Sert au mode automatique d'Objectifs.
+      operationId: estimateGoalFromProfile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Calories du jour calculées
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalEstimateResponse'
+        '400':
+          description: Profil incomplet ; `missingFields` donne les clés des champs à compléter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: 'Calcul automatique impossible, profil incomplet : date de naissance · taille'
+                missingFields: [birthDate, heightCm]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       tags: [Objectifs]
       summary: Estimer l'objectif calorique de départ (rien n'est enregistré)
@@ -767,6 +803,10 @@ components:
       required: [dailyCalories]
       properties:
         dailyCalories: { type: integer, example: 2010 }
+        bound:
+          type: string
+          enum: [min, max]
+          description: Borne vers laquelle le calcul a été ramené (800 ou 6000 kcal) ; absent sinon
     AuthResponse:
       type: object
       required: [token, user]
@@ -1023,3 +1063,9 @@ components:
         reason:
           type: string
           example: La requête est mal formée.
+        missingFields:
+          type: array
+          description: Profil incomplet (calcul automatique) ; clés des champs à compléter, traduites par l'app
+          items:
+            type: string
+            enum: [birthDate, heightCm, weightKg, activityLevel]

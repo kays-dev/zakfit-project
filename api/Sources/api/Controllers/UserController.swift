@@ -40,7 +40,7 @@ extension UserController {
         
     }
     
-    //Modifier les champs envoyés ; un poids crée une pesée
+    //Modifier les champs envoyés ; un poids crée une pesée ; un objectif automatique est recalculé
     @Sendable
     func update(req: Request) async throws -> UserResponseDTO {
         
@@ -48,6 +48,7 @@ extension UserController {
         let dto = try req.content.decode(UpdateUserDTO.self)
         
         let user = try await fetchUser(req)
+        let day = try GoalDay.day(from: req.query[String.self, at: "date"])
         
         if let email = dto.normalizedEmail, email != user.email {
             
@@ -69,6 +70,9 @@ extension UserController {
                     try await createWeighIn(weightKg, for: user, on: db)
                     
                 }
+                
+                // Objectif automatique : recalculé pour le jour de l'iPhone (paramètre date, ADR-0010)
+                try await user.refreshAutoGoal(day: day, on: db)
                 
             }
             

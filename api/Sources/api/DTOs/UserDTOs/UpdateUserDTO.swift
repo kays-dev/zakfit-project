@@ -92,7 +92,7 @@ struct UpdateUserDTO: Content, Validatable {
         if let firstName { user.firstName = firstName.trimmingCharacters(in: .whitespacesAndNewlines) }
         if let lastName { user.lastName = lastName.trimmingCharacters(in: .whitespacesAndNewlines) }
         if let normalizedEmail { user.email = normalizedEmail }
-        if let birthDate { user.birthDate = birthDate }
+        if let birthDate { user.setBirthDate(birthDate) }
         if let gender { user.gender = gender }
         if let heightCm { user.heightCm = heightCm }
         if let activityLevel { user.activityLevel = activityLevel }

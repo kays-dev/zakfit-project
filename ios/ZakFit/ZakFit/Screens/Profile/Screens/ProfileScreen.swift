@@ -261,17 +261,13 @@ struct ProfileScreen: View {
                 if viewModel.birthDate == nil {
                     
                     // Pas encore de date : on n'affiche pas une date par défaut qui ferait croire qu'elle est remplie
-                    Button("Choisis ta date de naissance") {
-                        
-                        viewModel.birthDate = Calendar.current.date(byAdding: .year, value: -30, to: Date())
-                        
-                    }
+                    Button("Choisis ta date de naissance") { viewModel.startBirthDate() }
                     .zakfitFont(Styles.valueFont)
                     .foregroundStyle(Styles.placeholderColor)
                     
                 } else {
                     
-                    DatePicker("Date de naissance", selection: Binding(get: { viewModel.birthDate ?? Date() }, set: { viewModel.birthDate = $0 }), in: ...Date(), displayedComponents: .date)
+                    DatePicker("Date de naissance", selection: Binding(get: { viewModel.birthDate ?? BirthDate.defaultDate() }, set: { viewModel.birthDate = $0 }), in: BirthDate.range(), displayedComponents: .date)
                         .labelsHidden()
                         .environment(\.locale, Locale(identifier: "fr_FR"))
                         .tint(Styles.datePickerTint)

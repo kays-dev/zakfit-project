@@ -1,9 +1,18 @@
-// Logique propre au compte : objectif calorique calculé depuis le profil, recalcul de l'objectif automatique (F11).
+// Logique propre au compte : date de naissance rangée au jour (B07), objectif calorique calculé depuis le profil, recalcul de l'objectif automatique (F11).
 
 import Fluent
 import Foundation
 
 extension User {
+    
+    //MARK: B07(dates de naissance avant 1970) helpers
+    
+    //Ranger la date de naissance au jour, à minuit UTC : avant 1970, le pilote MySQL écrit mal les fractions de seconde et la date ne se relit plus
+    func setBirthDate(_ date: Date) {
+        
+        birthDate = GoalDay.startOfDay(date)
+        
+    }
     
     //MARK: F11(calculer l'objectif calorique) helpers
     

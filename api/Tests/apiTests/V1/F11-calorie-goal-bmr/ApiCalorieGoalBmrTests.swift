@@ -186,8 +186,8 @@ extension DatabaseTests {
             try await withTestApp { app in
                 
                 // Arrange : préparer
-                // Très petit gabarit (50 ans, 100 cm, 30 kg, sédentaire, perte) et très grand (20 ans, 250 cm, 300 kg, très actif, prise de masse)
-                let small = try await createUser(on: app.db, age: 50, heightCm: 100, weightKg: 30, activityLevel: .sedentary, healthGoal: .lose)
+                // Très petit gabarit (99 ans, 100 cm, 30 kg, sédentaire, perte) et très grand (20 ans, 250 cm, 300 kg, très actif, prise de masse)
+                let small = try await createUser(on: app.db, age: 99, heightCm: 100, weightKg: 30, activityLevel: .sedentary, healthGoal: .lose)
                 let large = try await createUser(on: app.db, email: "noah@zakfit.app", gender: .male, age: 20, heightCm: 250, weightKg: 300, activityLevel: .veryActive, healthGoal: .gain)
                 
                 for (user, expected) in [(small, GoalEstimateResponseDTO(dailyCalories: 800, bound: .min)), (large, GoalEstimateResponseDTO(dailyCalories: 6000, bound: .max))] {
@@ -287,7 +287,7 @@ extension DatabaseTests.ApiCalorieGoalBmrTests {
         // Anniversaire passé d'un jour : âge en années révolues
         let birthDate = Calendar(identifier: .gregorian).date(byAdding: DateComponents(year: -age, day: -1), to: Date())
         let user = User(firstName: "Kayla", lastName: "Stanford", email: email, passwordHash: try Bcrypt.hash("MotDePasse2026"), gender: gender)
-        user.birthDate = birthDate
+        if let birthDate { user.setBirthDate(birthDate) }
         user.heightCm = heightCm
         user.activityLevel = activityLevel
         user.healthGoal = healthGoal

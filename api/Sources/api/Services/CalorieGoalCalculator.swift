@@ -29,13 +29,13 @@ struct CalorieGoalCalculator {
         
     }
     
-    //Âge en années révolues à une date donnée (aujourd'hui par défaut), compté en UTC
+    //Âge en années révolues à une date donnée (aujourd'hui par défaut), compté en UTC depuis le jour de naissance (celui qui est enregistré)
     static func age(birthDate: Date, at date: Date = Date()) -> Int {
         
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         
-        return calendar.dateComponents([.year], from: birthDate, to: date).year ?? 0
+        return calendar.dateComponents([.year], from: calendar.startOfDay(for: birthDate), to: date).year ?? 0
         
     }
     

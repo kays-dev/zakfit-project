@@ -724,7 +724,7 @@ components:
         lastName: { type: string, maxLength: 50, example: Stanford }
         email: { type: string, format: email, maxLength: 255, example: kayla@zakfit.app }
         password: { type: string, minLength: 8, example: MotDePasse2026 }
-        birthDate: { type: string, format: date-time, description: Âge entre 15 et 100 ans, example: '1995-04-12T00:00:00Z' }
+        birthDate: { type: string, format: date-time, description: 'Âge entre 15 et 100 ans ; enregistrée au jour (minuit UTC)', example: '1995-04-12T00:00:00Z' }
         heightCm: { type: integer, minimum: 100, maximum: 250, example: 168 }
         weightKg: { type: number, minimum: 30, maximum: 300, example: 70 }
         activityLevel: { type: string, enum: [sedentary, light, moderate, active, very_active] }
@@ -750,7 +750,7 @@ components:
         firstName: { type: string, maxLength: 50, example: Kayla }
         lastName: { type: string, maxLength: 50, example: Stanford }
         email: { type: string, format: email, maxLength: 255, example: kayla@zakfit.app }
-        birthDate: { type: string, format: date-time, description: Âge entre 15 et 100 ans, example: '1995-04-12T00:00:00Z' }
+        birthDate: { type: string, format: date-time, description: 'Âge entre 15 et 100 ans ; enregistrée au jour (minuit UTC)', example: '1995-04-12T00:00:00Z' }
         gender: { type: string, enum: [female, male, unspecified] }
         heightCm: { type: integer, minimum: 100, maximum: 250, example: 168 }
         weightKg: { type: number, minimum: 30, maximum: 300, description: Crée une pesée, example: 68.5 }

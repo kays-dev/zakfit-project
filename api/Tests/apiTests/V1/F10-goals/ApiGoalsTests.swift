@@ -254,7 +254,7 @@ extension DatabaseTests.ApiGoalsTests {
     private func createUser(on db: any Database, email: String = "kayla@zakfit.app") async throws -> User {
 
         let user = User(firstName: "Kayla", lastName: "Stanford", email: email, passwordHash: try Bcrypt.hash("MotDePasse2026"), gender: .female)
-        user.birthDate = Calendar(identifier: .gregorian).date(byAdding: .year, value: -30, to: Date())
+        if let birthDate = Calendar(identifier: .gregorian).date(byAdding: .year, value: -30, to: Date()) { user.setBirthDate(birthDate) }
         user.heightCm = 168
         user.activityLevel = .moderate
         user.healthGoal = .lose

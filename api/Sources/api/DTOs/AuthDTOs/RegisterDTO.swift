@@ -43,7 +43,7 @@ struct RegisterDTO: Content, Validatable {
     func toModel(passwordHash: String) -> User {
         
         let user = User(firstName: firstName, lastName: lastName, email: normalizedEmail, passwordHash: passwordHash, gender: .unspecified, dietaryRestriction: dietaryRestriction)
-        user.birthDate = birthDate
+        user.setBirthDate(birthDate)
         user.heightCm = heightCm
         user.activityLevel = activityLevel
         user.healthGoal = healthGoal

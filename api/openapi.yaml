@@ -207,7 +207,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserResponse'
         '400':
-          description: Valeur hors bornes, hors liste ou trop longue ; le message nomme le champ, rien n'est modifié
+          description: Valeur hors bornes, hors liste ou trop longue, ou paramètre `date` mal formé ; le message nomme le champ, rien n'est modifié
           content:
             application/json:
               schema:

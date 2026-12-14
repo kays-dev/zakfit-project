@@ -86,7 +86,7 @@ struct CustomFoodScreen: View {
                     
                     if let error = viewModel.errorMessage {
                         
-                        ErrorBanner(title: "Création impossible", message: error)
+                        Banner(title: "Création impossible", message: error)
                         
                     }
                     

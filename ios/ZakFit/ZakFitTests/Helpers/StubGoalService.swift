@@ -8,6 +8,12 @@ final class StubGoalService: GoalServicing {
     var calories: Int
     var goal: GoalResponse
     var fetchError: (any Error)?
+    // Objectif calculé depuis le profil (F11), ou l'erreur à lever (profil incomplet…)
+    var profileEstimate = GoalEstimateResponse(dailyCalories: 1920, bound: nil)
+    var estimateError: (any Error)?
+    private(set) var estimateCalls = 0
+    // Ce que l'utilisateur fait pendant le calcul (changement de mode)
+    var whileEstimating: (@MainActor () -> Void)?
     var saveError: (any Error)?
     private(set) var saveCalls: [CreateGoalRequest] = []
     
@@ -21,6 +27,17 @@ final class StubGoalService: GoalServicing {
     func estimate(_ request: GoalEstimateRequest) async throws -> Int {
         
         calories
+        
+    }
+    
+    func fetchProfileEstimate() async throws -> GoalEstimateResponse {
+        
+        estimateCalls += 1
+        await whileEstimating?()
+        
+        if let estimateError { throw estimateError }
+        
+        return profileEstimate
         
     }
     

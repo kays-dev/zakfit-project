@@ -45,6 +45,15 @@ extension ErrorResponseMiddleware {
         
     }
     
+    //Champs du profil à compléter, pour que l'app les nomme elle-même (ADR-0021)
+    static func missingFields(in error: any Error) -> [ProfileField]? {
+        
+        guard case GoalError.incompleteProfile(let fields) = error else { return nil }
+        
+        return fields
+        
+    }
+    
     //Construire la réponse d'erreur : statut et message affichable
     private func makeResponse(for error: any Error, request: Request) throws -> Response {
         
@@ -72,7 +81,7 @@ extension ErrorResponseMiddleware {
         }
         
         let response = Response(status: status)
-        try response.content.encode(ErrorResponseDTO(error: true, reason: reason))
+        try response.content.encode(ErrorResponseDTO(error: true, reason: reason, missingFields: Self.missingFields(in: error)))
         
         return response
         

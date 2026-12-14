@@ -11,11 +11,21 @@ struct CalorieGoalCalculator {
     //Calculer les calories du jour, arrondies à 10 kcal et ramenées entre 800 et 6000
     static func dailyCalories(weightKg: Double, heightCm: Int, age: Int, gender: Gender, activityLevel: ActivityLevel, healthGoal: HealthGoal) -> Int {
         
+        estimate(weightKg: weightKg, heightCm: heightCm, age: age, gender: gender, activityLevel: activityLevel, healthGoal: healthGoal).dailyCalories
+        
+    }
+    
+    //Même calcul, en disant si le résultat a été ramené à une borne
+    static func estimate(weightKg: Double, heightCm: Int, age: Int, gender: Gender, activityLevel: ActivityLevel, healthGoal: HealthGoal) -> GoalEstimateResponseDTO {
+        
         let bmr = 10 * weightKg + 6.25 * Double(heightCm) - 5 * Double(age) + genderOffset(for: gender)
         let needs = bmr * activityFactor(for: activityLevel) * (1 + goalAdjustment(for: healthGoal))
         let rounded = Int((needs / 10).rounded()) * 10
         
-        return min(max(rounded, minimumCalories), maximumCalories)
+        if rounded < minimumCalories { return GoalEstimateResponseDTO(dailyCalories: minimumCalories, bound: .min) }
+        if rounded > maximumCalories { return GoalEstimateResponseDTO(dailyCalories: maximumCalories, bound: .max) }
+        
+        return GoalEstimateResponseDTO(dailyCalories: rounded)
         
     }
     

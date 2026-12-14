@@ -19,6 +19,9 @@ enum APIError: Error {
     // Refus de l'API avec un message prévu pour l'utilisateur (400 qui nomme le champ, 401 identifiants invalides, 409 e-mail déjà utilisé)
     case rejected(Int, String)
     
+    // Calcul automatique refusé : profil incomplet, avec les champs à compléter (missingFields, ADR-0021)
+    case incompleteProfile([ProfileField], String)
+    
     // Le JSON ne correspond pas au DTO attendu
     case decoding(Error)
     
@@ -40,6 +43,7 @@ extension APIError {
             
         case .badStatus(401) : "Ta session a expiré. Reconnecte-toi."
         case .rejected(_, let reason) : reason
+        case .incompleteProfile(_, let reason) : reason
         case .unreachable : "Une erreur est survenue. Vérifie ta connexion et réessaie."
         case .sessionUnreadable : "Ta session n'a pas pu être vérifiée. Vérifie ta connexion et reconnecte-toi."
         default : "Une erreur est survenue. Réessaie plus tard."

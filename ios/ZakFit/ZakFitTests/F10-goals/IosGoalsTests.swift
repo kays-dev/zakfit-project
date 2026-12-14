@@ -120,7 +120,7 @@ extension NetworkTests {
         func testExpiredSessionOnSaveReturnsToLogIn() async throws {
             
             // Arrange : préparer
-            // Une session ouverte, le vrai service des objectifs sur le faux réseau (lecture avec le jour de l'iPhone)
+            // Une session ouverte, le vrai service des objectifs sur le faux réseau (lecture avec le jour de l'iPhone) ; objectif manuel : pas de calcul à l'ouverture (F11)
             let tokens = InMemoryTokenStore(token: "jeton-expire")
             let session = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
             await session.restoreSession(checkingWith: StubProfileService())
@@ -128,7 +128,7 @@ extension NetworkTests {
             client.onUnauthorized = { session.expireSession() }
             let viewModel = GoalsViewModel(service: GoalService(apiClient: client))
             StubURLProtocol.result = .success(200)
-            StubURLProtocol.body = Data(#"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","startDate":"2026-12-11T00:00:00Z","calorieMode":"auto","dailyCalories":1920,"proteinG":130}"#.utf8)
+            StubURLProtocol.body = Data(#"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","startDate":"2026-12-11T00:00:00Z","calorieMode":"manual","dailyCalories":1920,"proteinG":130}"#.utf8)
             await viewModel.load()
             #expect(viewModel.loadState == .loaded)
             let formatter = DateFormatter()

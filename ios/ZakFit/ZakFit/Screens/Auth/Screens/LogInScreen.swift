@@ -29,7 +29,7 @@ struct LogInScreen: View {
                 // Session expirée ou illisible (401 sur un appel protégé)
                 if let message = viewModel.sessionMessage, viewModel.failure == nil {
                     
-                    ErrorBanner(title: viewModel.sessionTitle, message: message)
+                    Banner(title: viewModel.sessionTitle, message: message)
                     
                 }
                 
@@ -42,7 +42,7 @@ struct LogInScreen: View {
                 // Erreur de connexion, juste avant le bouton
                 if let failure = viewModel.failure {
                     
-                    ErrorBanner(title: failure.title, message: failure.message)
+                    Banner(title: failure.title, message: failure.message)
                     
                 }
                 

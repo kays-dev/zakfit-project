@@ -144,6 +144,13 @@ final class APIClient {
             
             if [400, 401, 409].contains(http.statusCode), let error = try? decoder.decode(ErrorResponse.self, from: data) {
                 
+                // Profil incomplet : les clés connues des champs manquants (ADR-0021)
+                if let keys = error.missingFields, !keys.isEmpty {
+                    
+                    throw APIError.incompleteProfile(ProfileField.known(keys), error.reason)
+                    
+                }
+                
                 throw APIError.rejected(http.statusCode, error.reason)
                 
             }

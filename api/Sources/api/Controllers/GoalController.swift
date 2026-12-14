@@ -1,4 +1,4 @@
-// Objectifs : estimation publique de l'objectif calorique (F04), puis objectifs de l'utilisateur connecté (F10).
+// Objectifs : estimation publique de l'objectif calorique (F04), objectifs de l'utilisateur connecté (F10), objectif calculé depuis son profil (F11).
 
 import Fluent
 import Vapor
@@ -18,6 +18,9 @@ struct GoalController: RouteCollection {
         
         //GET /main/goals/current
         protectedGoals.get("current", use: current)
+        
+        //GET /main/goals/estimate
+        protectedGoals.get("estimate", use: profileEstimate)
         
         //POST /main/goals
         protectedGoals.post(use: create)
@@ -148,31 +151,31 @@ extension GoalController {
             
         case .auto :
             
-            let weightKg = try await user.latestWeightKg(on: db)
-            var missing: [String] = []
-            
-            if user.birthDate == nil { missing.append("date de naissance") }
-            if user.heightCm == nil { missing.append("taille") }
-            if weightKg == nil { missing.append("poids") }
-            if user.activityLevel == nil { missing.append("niveau d'activité") }
-            
-            guard missing.isEmpty, let birthDate = user.birthDate, let heightCm = user.heightCm, let weightKg, let activityLevel = user.activityLevel else {
-                
-                throw GoalError.incompleteProfile(missing)
-                
-            }
-            
-            // Objectif de santé non choisi : maintien (ADR-0010)
-            return CalorieGoalCalculator.dailyCalories(
-                weightKg: weightKg,
-                heightCm: heightCm,
-                age: CalorieGoalCalculator.age(birthDate: birthDate),
-                gender: user.gender,
-                activityLevel: activityLevel,
-                healthGoal: user.healthGoal ?? .maintain
-            )
+            return try await user.calorieEstimate(on: db).dailyCalories
             
         }
+        
+    }
+    
+}
+
+extension GoalController {
+    
+    //MARK: F11(calculer l'objectif calorique) methods
+    
+    //Calculer l'objectif depuis le profil du jeton et la dernière pesée, sans rien enregistrer ; profil incomplet : 400 avec missingFields
+    @Sendable
+    func profileEstimate(req: Request) async throws -> GoalEstimateResponseDTO {
+        
+        let userID = try req.auth.require(UserPayload.self).id
+        
+        guard let user = try await User.find(userID, on: req.db) else {
+            
+            throw AccessError.failedAuth
+            
+        }
+        
+        return try await user.calorieEstimate(on: req.db)
         
     }
     

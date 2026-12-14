@@ -1,4 +1,5 @@
 // Objectifs : chargement de l'objectif en cours, champs (calories, macros, activité de la semaine, poids visé), contrôle des bornes, enregistrement.
+// En automatique, la valeur calculée par l'API s'affiche dès l'ouverture ; profil incomplet : champs manquants, enregistrement en automatique impossible (F11).
 
 import Foundation
 import Observation
@@ -31,6 +32,12 @@ final class GoalsViewModel {
     private(set) var confirmationMessage: String?
     // Pas encore d'objectif : l'écran invite à en choisir un
     private(set) var isEmpty = false
+    // Calcul automatique refusé (profil incomplet) : champs manquants connus et message de l'API
+    private(set) var isAutoUnavailable = false
+    private(set) var missingFields: [ProfileField] = []
+    private var unavailableReason = ""
+    // Borne vers laquelle le calcul a été ramené (800 ou 6000 kcal)
+    private(set) var bound: CalorieBound?
     
     // MARK: - Données
     private(set) var goal: GoalResponse?
@@ -77,10 +84,33 @@ final class GoalsViewModel {
         
     }
     
-    // Envoi seulement si tous les champs sont justes, et pas pendant un envoi (pas de double envoi)
+    // Envoi seulement si tous les champs sont justes, pas pendant un envoi (pas de double envoi), ni en automatique avec un profil incomplet
     var canSave: Bool {
         
-        !isSaving && Field.allCases.allSatisfy(isValid)
+        !isSaving && !isProfileIncomplete && Field.allCases.allSatisfy(isValid)
+        
+    }
+    
+    // Automatique choisi alors que le profil est incomplet : encadré « Mode automatique indisponible »
+    var isProfileIncomplete: Bool {
+        
+        calorieMode == .auto && isAutoUnavailable
+        
+    }
+    
+    // « Il manque à ton profil : date de naissance, taille. » (message de l'API si aucune clé n'est connue)
+    var missingMessage: String {
+        
+        missingFields.isEmpty ? unavailableReason : "Il manque à ton profil : \(missingFields.map(\.label).joined(separator: ", "))."
+        
+    }
+    
+    // « Ramené à 800 kcal, le minimum conseillé. » sous la valeur calculée
+    var boundMessage: String? {
+        
+        guard calorieMode == .auto, let bound, let calories = Self.int(caloriesText) else { return nil }
+        
+        return bound.message(calories: calories)
         
     }
     
@@ -92,7 +122,7 @@ final class GoalsViewModel {
         
     }
     
-    //Charger l'objectif en cours
+    //Charger l'objectif en cours ; en automatique, la valeur calculée depuis le profil
     func load() async {
         
         loadState = .loading
@@ -101,23 +131,36 @@ final class GoalsViewModel {
             
             fill(with: try await service.fetchCurrentGoal())
             isEmpty = false
-            loadState = .loaded
             
         } catch APIError.badStatus(404) {
             
             // Aucun objectif encore : champs vides, mode automatique
             isEmpty = true
-            loadState = .loaded
             
         } catch let error as APIError {
             
             loadState = .failed(error.message)
+            return
             
         } catch {
             
             loadState = .failed(APIError.invalidResponse.message)
+            return
             
         }
+        
+        if calorieMode == .auto { await loadEstimate() }
+        
+        loadState = .loaded
+        
+    }
+    
+    //Choisir Automatique ou Manuel : en automatique, la valeur est recalculée depuis le profil
+    func select(_ mode: CalorieMode) async {
+        
+        calorieMode = mode
+        
+        if mode == .auto { await loadEstimate() }
         
     }
     
@@ -177,6 +220,38 @@ extension GoalsViewModel {
         case .targetWeight :
             guard !targetWeightText.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
             return Self.number(targetWeightText).map { (30...300).contains($0) } == true ? nil : "Entre 30 et 300 kg."
+            
+        }
+        
+    }
+    
+    //Valeur calculée depuis le profil ; profil incomplet : champs manquants ; autre erreur : la valeur affichée ne change pas
+    private func loadEstimate() async {
+        
+        do {
+            
+            let estimate = try await service.fetchProfileEstimate()
+            
+            // Passé en manuel pendant le calcul : la saisie n'est pas remplacée
+            guard calorieMode == .auto else { return }
+            
+            caloriesText = String(estimate.dailyCalories)
+            bound = estimate.calorieBound
+            isAutoUnavailable = false
+            missingFields = []
+            
+        } catch APIError.incompleteProfile(let fields, let reason) {
+            
+            guard calorieMode == .auto else { return }
+            
+            isAutoUnavailable = true
+            missingFields = fields
+            unavailableReason = reason
+            bound = nil
+            
+        } catch {
+            
+            bound = nil
             
         }
         

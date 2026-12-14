@@ -40,7 +40,7 @@ extension UserController {
         
     }
     
-    //Modifier les champs envoyés ; un poids crée une pesée
+    //Modifier les champs envoyés ; un poids crée une pesée ; un objectif automatique est recalculé
     @Sendable
     func update(req: Request) async throws -> UserResponseDTO {
         
@@ -48,6 +48,7 @@ extension UserController {
         let dto = try req.content.decode(UpdateUserDTO.self)
         
         let user = try await fetchUser(req)
+        let day = try GoalDay.day(from: req.query[String.self, at: "date"])
         
         if let email = dto.normalizedEmail, email != user.email {
             
@@ -70,12 +71,16 @@ extension UserController {
                     
                 }
                 
+                // Objectif automatique : recalculé pour le jour de l'iPhone (paramètre date, ADR-0010)
+                try await user.refreshAutoGoal(day: day, on: db)
+                
             }
             
         } catch let error as any DatabaseError where error.isConstraintFailure {
             
             // Deux comptes qui prennent le même e-mail au même moment : la contrainte UNIQUE tranche
-            // (seule contrainte que cette écriture peut violer : les valeurs sont validées et la pesée vise l'utilisateur du jeton)
+            // (seule contrainte que cette écriture peut violer : les valeurs sont validées, la pesée vise l'utilisateur du jeton
+            // et l'objectif recalculé remplace celui du jour au lieu d'en créer un second)
             throw UserError.takenEmail
             
         }

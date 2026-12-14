@@ -146,10 +146,10 @@ final class SignUpViewModel {
         
     }
     
-    //Choisir la date de naissance : le sélecteur part de 30 ans
+    //Choisir la date de naissance : le sélecteur s'ouvre en 2000
     func startBirthDate() {
         
-        birthDate = Calendar.current.date(byAdding: .year, value: -30, to: Date())
+        birthDate = BirthDate.defaultDate()
         
     }
     

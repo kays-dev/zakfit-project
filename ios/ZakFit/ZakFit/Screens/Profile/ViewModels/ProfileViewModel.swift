@@ -126,6 +126,13 @@ final class ProfileViewModel {
         
     }
     
+    //Choisir la date de naissance : le sélecteur s'ouvre en 2000
+    func startBirthDate() {
+        
+        birthDate = BirthDate.defaultDate()
+        
+    }
+    
     //Supprimer le compte (confirmé par l'alerte) : en cas de succès, la session se ferme ; sinon un message s'affiche
     func deleteAccount(using sessionStore: SessionStore) async {
         
@@ -198,7 +205,7 @@ extension ProfileViewModel {
         
         self.profile = profile
         gender = profile.gender
-        birthDate = profile.birthDate.map(BirthDate.localDay)
+        birthDate = profile.birthDate.map { BirthDate.localDay($0) }
         activityLevel = profile.activityLevel
         healthGoal = profile.healthGoal
         dietaryRestriction = profile.dietaryRestriction

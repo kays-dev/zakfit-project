@@ -146,7 +146,7 @@ extension OnboardingScreen {
                 } else {
                     
                     // Sélecteur de date natif
-                    DatePicker("Date de naissance", selection: birthDateBinding, in: ...Date(), displayedComponents: .date)
+                    DatePicker("Date de naissance", selection: birthDateBinding, in: BirthDate.range(), displayedComponents: .date)
                         .labelsHidden()
                         .environment(\.locale, Locale(identifier: "fr_FR"))
                         .tint(Styles.datePickerTint)
@@ -226,7 +226,7 @@ extension OnboardingScreen {
     private var birthDateBinding: Binding<Date> {
         
         Binding(
-            get: { viewModel.birthDate ?? Date() },
+            get: { viewModel.birthDate ?? BirthDate.defaultDate() },
             set: { viewModel.birthDate = $0 }
         )
         

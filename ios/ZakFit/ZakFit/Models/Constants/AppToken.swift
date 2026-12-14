@@ -31,6 +31,8 @@ enum AppToken {
         static let primitive88: CGFloat = 88
         static let primitive118: CGFloat = 118
         static let primitive120: CGFloat = 120
+        // Graphique de la carte de la semaine (Activités)
+        static let primitive128: CGFloat = 128
         // Anneau L de Figma (résumé du jour) : disque en verre (110) et anneau (140)
         static let primitive110: CGFloat = 110
         static let primitive140: CGFloat = 140
@@ -119,6 +121,8 @@ extension AppToken {
         static let dayItem = Scale.primitive44
         static let dayDot = Scale.primitive5
         static let legendDot = Scale.primitive10
+        // Graphique « Activité par jour » : minutes, barre de 80 pt au plus, initiale
+        static let weekChart = Scale.primitive128
         
     }
     
@@ -127,6 +131,8 @@ extension AppToken {
         
         // Champ désactivé : opacité du calque dans le composant TextField de Figma (état « Désactivé »)
         static let disabled: Double = 0.55
+        // Barres des jours passés du graphique de la semaine (maquette Activités)
+        static let past: Double = 0.6
         
     }
     

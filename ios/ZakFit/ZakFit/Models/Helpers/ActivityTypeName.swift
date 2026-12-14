@@ -1,4 +1,4 @@
-// Libellés français des types de sport (l'API renvoie la clé anglaise de la table activity_types).
+// Libellés français et icônes des types de sport (l'API renvoie la clé anglaise de la table activity_types).
 
 import Foundation
 
@@ -41,10 +41,36 @@ enum ActivityTypeName {
         "golf": "Golf"
     ]
     
+    // Icône des types courants (maquettes) ; les autres prennent l'icône « activité »
+    private static let icons: [String: AppImage.Icon] = [
+        "walking": .footprints,
+        "nordic_walking": .footprints,
+        "running": .footprints,
+        "hiking": .mountain,
+        "climbing": .mountain,
+        "cycling": .bike,
+        "indoor_cycling": .bike,
+        "swimming": .waves,
+        "water_aerobics": .waves,
+        "rowing": .waves,
+        "strength_training": .dumbbell,
+        "functional_training": .dumbbell,
+        "yoga": .personStanding,
+        "pilates": .personStanding,
+        "stretching": .personStanding
+    ]
+    
     //Libellé français ; une clé inconnue s'affiche telle quelle, avec des espaces
     static func title(for name: String) -> String {
         
         titles[name] ?? name.replacingOccurrences(of: "_", with: " ").capitalized
+        
+    }
+    
+    //Icône du type, « activité » par défaut
+    static func icon(for name: String) -> AppImage.Icon {
+        
+        icons[name] ?? .activity
         
     }
     

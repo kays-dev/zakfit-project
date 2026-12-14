@@ -1,4 +1,5 @@
 // Calendrier du mois (composant MonthCalendar, sélection Jour) : en-tête (pastille, mois, flèches en verre), initiales des jours, cases DayItem, légende.
+// Les jours d'une période choisie (modale « Choisir une période ») ont une bande violette douce derrière eux, ligne par ligne.
 
 import SwiftUI
 
@@ -52,6 +53,7 @@ struct MonthCalendar: View {
                         }
                         
                     }
+                    .background { periodBand(weeks[index]) }
                     
                 }
                 
@@ -105,6 +107,30 @@ struct MonthCalendar: View {
         .glassEffect(.regular.interactive(), in: Circle())
         .disabled(!isEnabled)
         .accessibilityLabel(label)
+        
+    }
+    
+    // Bande de la période sur une semaine : du premier au dernier jour surligné de la ligne
+    @ViewBuilder private func periodBand(_ week: [CalendarDay?]) -> some View {
+        
+        let indices = week.indices.filter { week[$0]?.isInPeriod == true }
+        
+        if let first = indices.first, let last = indices.last {
+            
+            GeometryReader { proxy in
+                
+                // Même répartition que row() : sept cases, six espaces égaux
+                let step = dayWidth + (proxy.size.width - dayWidth * 7) / 6
+                
+                Capsule()
+                    .fill(Styles.periodBand)
+                    .frame(width: step * CGFloat(last - first) + dayWidth)
+                    .offset(x: step * CGFloat(first))
+                
+            }
+            .accessibilityHidden(true)
+            
+        }
         
     }
     
@@ -183,6 +209,7 @@ fileprivate struct Styles {
     static let mealDot = AppColor.Food.dot
     static let activityDot = AppColor.Activity.dot
     static let todayText = AppColor.Accent.text
+    static let periodBand = AppColor.Activity.softFill
     
 }
 

@@ -15,9 +15,9 @@ struct ProfileScreen: View {
     private let profileService: any ProfileServicing
     private let goalService: any GoalServicing
     
-    init(profileService: any ProfileServicing, goalService: any GoalServicing) {
+    init(profileStore: ProfileStore, profileService: any ProfileServicing, goalService: any GoalServicing) {
         
-        _viewModel = State(initialValue: ProfileViewModel(service: profileService, goalService: goalService))
+        _viewModel = State(initialValue: ProfileViewModel(store: profileStore, goalService: goalService))
         self.profileService = profileService
         self.goalService = goalService
         
@@ -341,7 +341,7 @@ fileprivate struct Styles {
     
     let session = SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService())
     
-    ProfileScreen(profileService: PreviewProfileService(), goalService: PreviewGoalService())
+    ProfileScreen(profileStore: ProfileStore(service: PreviewProfileService()), profileService: PreviewProfileService(), goalService: PreviewGoalService())
         .environment(session)
     
 }

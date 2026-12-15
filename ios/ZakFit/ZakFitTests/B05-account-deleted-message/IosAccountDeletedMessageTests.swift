@@ -16,7 +16,7 @@ extension NetworkTests {
             // Une session ouverte ; elle se ferme pendant que la requête est en route
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
             let store = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            await store.restoreSession(checkingWith: StubProfileService())
+            await store.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             var expirations = 0
             client.onUnauthorized = { expirations += 1; store.expireSession() }
@@ -102,7 +102,7 @@ extension NetworkTests {
             // Une session ouverte, branchée comme dans l'app
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
             let store = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            await store.restoreSession(checkingWith: StubProfileService())
+            await store.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             client.onUnauthorized = { store.expireSession() }
             StubURLProtocol.result = .success(401)
@@ -127,7 +127,7 @@ extension NetworkTests {
             // Une session ouverte, branchée comme dans l'app ; le Keychain tombe en erreur pendant l'appel
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
             let store = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            await store.restoreSession(checkingWith: StubProfileService())
+            await store.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             var expirations = 0
             client.onUnauthorized = { expirations += 1 }
@@ -155,7 +155,7 @@ extension NetworkTests {
             // Arrange : préparer
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
             let store = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            await store.restoreSession(checkingWith: StubProfileService())
+            await store.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             tokens.readError = KeychainError.status(-25308)
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             var expirations = 0

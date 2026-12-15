@@ -1,4 +1,4 @@
-// Double du service du profil pour les aperçus Xcode : le profil de Kayla des maquettes.
+// Double du service du profil pour les aperçus Xcode : le profil et la synthèse de Kayla des maquettes.
 
 import Foundation
 
@@ -41,4 +41,22 @@ struct PreviewProfileService: ProfileServicing {
     
     func changePassword(_ request: ChangePasswordRequest) async throws { }
     
+    // Synthèse des maquettes : 1270 kcal restantes, 410 brûlées, 45 min aujourd'hui, 135 / 180 min et 3 séances sur 4 cette semaine
+    static let summary = SummaryResponse(
+        date: Calendar.current.startOfDay(for: Date()),
+        consumed: Nutrients(kcal: 1060, protein: 56, carbs: 139, fat: 18),
+        burnedKcal: 410,
+        minutes: 45,
+        goal: SummaryResponse.Goal(dailyCalories: 1920, proteinG: 130, carbsG: 200, fatG: 60, weeklySessions: 4, weeklyActiveMinutes: 180, weeklyBurnedCalories: nil),
+        remainingKcal: 1270,
+        week: SummaryResponse.Week(sessions: 3, minutes: 135, burnedKcal: 1230),
+        lastActivity: ActivityResponse(id: UUID(), activityType: PreviewActivityService.types[0], performedAt: Calendar.current.date(bySettingHour: 18, minute: 30, second: 0, of: Date()) ?? Date(), durationMin: 45, burnedCalories: 410)
+    )
+    
+    func fetchSummary(day: Date) async throws -> SummaryResponse {
+        
+        Self.summary
+        
+    }
+
 }

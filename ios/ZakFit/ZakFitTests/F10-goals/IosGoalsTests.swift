@@ -123,7 +123,7 @@ extension NetworkTests {
             // Une session ouverte, le vrai service des objectifs sur le faux réseau (lecture avec le jour de l'iPhone) ; objectif manuel : pas de calcul à l'ouverture (F11)
             let tokens = InMemoryTokenStore(token: "jeton-expire")
             let session = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            await session.restoreSession(checkingWith: StubProfileService())
+            await session.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             client.onUnauthorized = { session.expireSession() }
             let viewModel = GoalsViewModel(service: GoalService(apiClient: client))

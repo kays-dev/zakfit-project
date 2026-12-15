@@ -1,4 +1,4 @@
-// Tube d'une macro (composant MacroBar) : nom, tube vert rempli selon la part de la cible, valeur « 56 / 130 g ».
+// Tube d'une macro (composant MacroBar) : nom, tube rempli selon la part de la cible (vert, ou violet pour les minutes de la semaine), valeur « 56 / 130 g ».
 // Compact (résumé du jour) : nom, tube, valeur dessous ; normal (aperçu d'un jour) : nom et valeur sur une ligne, tube dessous.
 
 import SwiftUI
@@ -18,6 +18,8 @@ struct MacroBar: View {
     let progress: Double
     let value: String
     var layout: Layout = .compact
+    // Vert des repas ; violet pour les minutes de la semaine (carte Activité du Résumé)
+    var color: Color = AppColor.Food.graphic
     
     @ScaledMetric(relativeTo: .footnote) private var height = AppToken.Size.macroBar
     
@@ -59,7 +61,7 @@ struct MacroBar: View {
                     GeometryReader { proxy in
                         
                         Capsule()
-                            .fill(Styles.fill.shadow(.inner(color: Styles.shine, radius: 0, x: 0, y: Styles.shineOffset)))
+                            .fill(color.shadow(.inner(color: Styles.shine, radius: 0, x: 0, y: Styles.shineOffset)))
                             .frame(width: proxy.size.width * min(progress, 1))
                             .opacity(progress > 0 ? 1 : 0)
                         
@@ -96,7 +98,6 @@ fileprivate struct Styles {
     static let textColor = AppColor.Text.secondary
     static let valueColor = AppColor.Text.primary
     static let track = AppColor.Field.track
-    static let fill = AppColor.Food.graphic
     static let shine = AppColor.Glass.shine
     static let shineOffset = AppToken.Border.thin
     static let minimumScale = 0.8

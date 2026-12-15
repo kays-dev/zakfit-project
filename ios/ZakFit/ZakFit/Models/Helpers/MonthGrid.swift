@@ -1,4 +1,4 @@
-// Grille d'un mois pour MonthCalendar (modales « Choisir un jour » et « Choisir une période ») : semaines du lundi au dimanche, jours notés, période surlignée (jusqu'à aujourd'hui).
+// Grille d'un mois pour MonthCalendar (modales « Choisir un jour » et « Choisir une période ») et bande des jours du Résumé : semaines du lundi au dimanche, jours notés, période surlignée (jusqu'à aujourd'hui).
 
 import Foundation
 
@@ -27,6 +27,28 @@ enum MonthGrid {
         cells += Array(repeating: nil, count: (7 - cells.count % 7) % 7)
         
         return stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0..<$0 + 7]) }
+        
+    }
+    
+    //Bande des jours : du lundi au dimanche de la semaine du jour choisi, avec leur initiale ; les jours après aujourd'hui sont indisponibles
+    static func week(of selectedDay: Date, today: Date, markedDays: [String: CalendarDayResponse], calendar: Calendar) -> [CalendarDay] {
+        
+        var calendar = calendar
+        calendar.firstWeekday = 2
+        
+        guard let start = calendar.dateInterval(of: .weekOfYear, for: selectedDay)?.start else { return [] }
+        
+        return ["L", "M", "M", "J", "V", "S", "D"].enumerated().compactMap { index, letter in
+            
+            guard let date = calendar.date(byAdding: .day, value: index, to: start) else { return nil }
+            
+            let marks = markedDays[key(for: date, calendar: calendar)]
+            let isToday = calendar.isDate(date, inSameDayAs: today)
+            let labels = [DayTitle.text(for: date, calendar: calendar), marks?.hasMeals == true ? "repas saisis" : nil, marks?.hasActivity == true ? "activité" : nil, isToday ? "aujourd'hui" : nil]
+            
+            return CalendarDay(date: date, number: calendar.component(.day, from: date), isSelected: calendar.isDate(date, inSameDayAs: selectedDay), isToday: isToday, isDisabled: date > calendar.startOfDay(for: today), hasMeals: marks?.hasMeals ?? false, hasActivity: marks?.hasActivity ?? false, accessibilityLabel: labels.compactMap { $0 }.joined(separator: ", "), letter: letter)
+            
+        }
         
     }
     

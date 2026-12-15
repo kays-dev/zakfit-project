@@ -1,4 +1,4 @@
-// Résumé (onglet 1) : « Bonjour Kayla » et l'avatar (Profil), encadré du genre, bande des jours, cartes Aujourd'hui, Nutrition et Activité, les 4 repas et les séances du jour (« Rien de noté pour ce jour » sans séance).
+// Résumé (onglet 1) : « Bonjour Kayla » et l'avatar (Profil), encadrés du genre et de l'objectif calorique, bande des jours, cartes Aujourd'hui, Nutrition et Activité, les 4 repas et les séances du jour (« Rien de noté pour ce jour » sans séance).
 
 import SwiftUI
 
@@ -6,6 +6,7 @@ struct SummaryScreen: View {
     
     @State private var viewModel: SummaryViewModel
     @State private var isProfilePresented = false
+    @State private var isGoalsPresented = false
     
     // Profil partagé par l'app (prénom, genre) ; le Profil s'ouvre dessus
     let profileStore: ProfileStore
@@ -72,6 +73,11 @@ struct SummaryScreen: View {
             ProfileScreen(profileStore: profileStore, profileService: profileService, goalService: goalService)
             
         }
+        .fullScreenCover(isPresented: $isGoalsPresented, onDismiss: { Task { await viewModel.load() } }) {
+            
+            GoalsScreen(goalService: goalService)
+            
+        }
         // À l'ouverture de l'onglet, puis après chaque ajout
         .task(id: dataVersion) { await viewModel.load() }
         
@@ -88,6 +94,12 @@ struct SummaryScreen: View {
                     if viewModel.showsGenderBanner {
                         
                         InfoCard(title: "Affine ton objectif", message: "Indique ton genre pour un calcul de tes calories plus précis.", actionTitle: "Compléter mon profil", onAction: { isProfilePresented = true }, onClose: { viewModel.dismissGenderBanner() })
+                        
+                    }
+                    
+                    if viewModel.showsGoalBanner {
+                        
+                        InfoCard(title: "Aucun objectif calorique", message: "Pas d'objectif calorique défini à ce jour. Définis-le pour suivre tes calories restantes.", actionTitle: "Définir mon objectif", onAction: { isGoalsPresented = true })
                         
                     }
                     

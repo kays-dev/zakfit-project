@@ -101,26 +101,27 @@ extension NetworkTests {
             #expect(profile.summaryDays == [Self.calendar.startOfDay(for: Self.now), monday])
             #expect(Self.calendar.isDate(viewModel.day, inSameDayAs: monday))
             #expect(viewModel.remainingText == "1270")
-            #expect(!viewModel.canAdd && viewModel.weekDays[0].isSelected)
+            #expect(!viewModel.canAdd && viewModel.weekDays[0].isSelected && !viewModel.showsGoalBanner)
             // La dernière séance est de ce jour-là : l'heure seule
             #expect(viewModel.lastActivityText == "Course à pied · 18:30")
             
         }
         
-        @Test("Sans objectif ce jour-là : « — » dans la carte et l'anneau ; semaine sans objectif ni séance, ligne « Dernière séance » masquée")
+        @Test("Sans objectif ce jour-là : kcal consommées et brûlées, « — » dans l'anneau, encadré « Aucun objectif calorique » ; semaine sans objectif ni séance, ligne « Dernière séance » masquée")
         func testWithoutGoal() async throws {
             
             // Arrange : préparer
             let profile = StubProfileService()
-            profile.summary = Self.summary(remaining: nil, goal: nil)
+            profile.summary = Self.summary(remaining: nil, goal: nil, consumedKcal: 1240.4, burned: 410)
             let viewModel = makeViewModel(profile: profile, profileStore: ProfileStore(service: profile), meals: StubMealService(), activities: StubActivityService())
             
             // Act : agir
             await viewModel.load()
             
             // Assert : vérifier
-            #expect(!viewModel.hasGoal)
-            #expect(viewModel.remainingText == "—" && viewModel.remainingCaption == "pas d'objectif ce jour-là" && viewModel.ringText == "—")
+            #expect(!viewModel.hasGoal && viewModel.showsGoalBanner)
+            #expect(viewModel.remainingText == "1240" && viewModel.remainingCaption == "kcal consommées" && viewModel.burnedText == "410 kcal brûlées")
+            #expect(viewModel.ringText == "—")
             #expect(viewModel.ringProgress == 0)
             #expect(viewModel.macros.map(\.text) == ["0 g", "0 g", "0 g"])
             #expect(viewModel.weekMinutesText == "0 min" && viewModel.weekProgress == 0 && viewModel.sessionsText == "0 séance")
@@ -245,9 +246,9 @@ extension NetworkTests.IosDashboardTests {
     }
     
     // Synthèse sans séance, avec ou sans objectif
-    private static func summary(remaining: Double?, goal: Int?) -> SummaryResponse {
+    private static func summary(remaining: Double?, goal: Int?, consumedKcal: Double = 0, burned: Int = 0) -> SummaryResponse {
         
-        SummaryResponse(date: now, consumed: .zero, burnedKcal: 0, minutes: 0, goal: goal.map { SummaryResponse.Goal(dailyCalories: $0, proteinG: nil, carbsG: nil, fatG: nil, weeklySessions: nil, weeklyActiveMinutes: nil, weeklyBurnedCalories: nil) }, remainingKcal: remaining, week: SummaryResponse.Week(sessions: 0, minutes: 0, burnedKcal: 0), lastActivity: nil)
+        SummaryResponse(date: now, consumed: Nutrients(kcal: consumedKcal, protein: 0, carbs: 0, fat: 0), burnedKcal: burned, minutes: 0, goal: goal.map { SummaryResponse.Goal(dailyCalories: $0, proteinG: nil, carbsG: nil, fatG: nil, weeklySessions: nil, weeklyActiveMinutes: nil, weeklyBurnedCalories: nil) }, remainingKcal: remaining, week: SummaryResponse.Week(sessions: 0, minutes: 0, burnedKcal: 0), lastActivity: nil)
         
     }
     

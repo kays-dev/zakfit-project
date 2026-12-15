@@ -1,5 +1,5 @@
 // Tests d'interface de la story ios-dashboard (F19) : Résumé de Kayla (cartes du jour, repas, « + Ajouter un aliment » qui ouvre la recherche sur ce repas) ;
-// Léa (genre non précisé, sans objectif, sans séance) : encadré « Affine ton objectif » masqué par la croix, anneau en « — » sans bouton, « Rien de noté pour ce jour » dans Activités.
+// Léa (genre non précisé, sans objectif, sans séance) : encadré « Affine ton objectif » masqué par la croix, anneau en « — », encadré « Aucun objectif calorique » qui ouvre Objectifs, « Rien de noté pour ce jour » dans Activités.
 
 import XCTest
 
@@ -46,9 +46,9 @@ final class UiDashboardTests: XCTestCase {
         let app = try await launchLoggedIn(as: .lea)
         let banner = app.staticTexts["Affine ton objectif"]
         XCTAssertTrue(banner.waitForExistence(timeout: 10))
-        // Sans objectif : « — », pas de bouton dans la carte (l'encadré suffit)
-        XCTAssertFalse(app.buttons["Définir un objectif"].exists)
-        XCTAssertTrue(app.staticTexts["pas d'objectif ce jour-là"].exists)
+        // Sans objectif : kcal consommées dans la carte, encadré « Aucun objectif calorique » avec son lien
+        XCTAssertTrue(app.staticTexts["Aucun objectif calorique"].exists)
+        XCTAssertTrue(app.staticTexts["kcal consommées"].exists)
         // Aucune séance aujourd'hui : la section Activités le dit
         XCTAssertTrue(app.staticTexts["Rien de noté pour ce jour"].exists)
         attach(app, name: "Résumé · Léa (genre non précisé, sans objectif)")
@@ -59,6 +59,13 @@ final class UiDashboardTests: XCTestCase {
         // Assert : vérifier
         // L'encadré disparaît
         XCTAssertTrue(banner.waitForNonExistence(timeout: 5))
+        
+        // Act : agir
+        app.buttons["Définir mon objectif"].tap()
+        
+        // Assert : vérifier
+        // L'écran Objectifs s'ouvre
+        XCTAssertTrue(app.buttons["Automatique"].waitForExistence(timeout: 10))
         
     }
     

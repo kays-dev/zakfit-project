@@ -105,16 +105,25 @@ final class SummaryViewModel {
         
     }
     
-    // Grand chiffre : le restant, jamais négatif (dépassé : « kcal en trop ») ; « — » sans objectif
+    // Encadré « objectif calorique » : aujourd'hui sans objectif (un objectif défini ne vaut qu'à partir d'aujourd'hui)
+    var showsGoalBanner: Bool {
+        
+        summary != nil && !hasGoal && isToday
+        
+    }
+    
+    // Grand chiffre : le restant, jamais négatif (dépassé : « kcal en trop ») ; sans objectif, le consommé
     var remainingText: String {
         
-        summary?.remainingKcal.map { "\(abs(Int($0.rounded())))" } ?? "—"
+        guard let summary else { return "—" }
+        
+        return "\(abs(Int((summary.remainingKcal ?? summary.consumed.kcal).rounded())))"
         
     }
     
     var remainingCaption: String {
         
-        guard hasGoal else { return "pas d'objectif ce jour-là" }
+        guard hasGoal else { return "kcal consommées" }
         
         return (summary?.remainingKcal ?? 0).rounded() < 0 ? "kcal en trop" : "kcal restantes"
         

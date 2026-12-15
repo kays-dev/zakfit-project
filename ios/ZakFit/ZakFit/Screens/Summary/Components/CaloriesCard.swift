@@ -1,4 +1,4 @@
-// Carte « Aujourd'hui » du Résumé (composant CaloriesCard) : kcal restantes en grand, kcal brûlées en violet, anneau orange de l'objectif atteint (consommé moins brûlé), la part en trop en rouge ; sans objectif, « — ».
+// Carte « Aujourd'hui » du Résumé (composant CaloriesCard) : kcal restantes en grand, kcal brûlées en violet, anneau orange de l'objectif atteint (consommé moins brûlé), la part en trop en rouge ; sans objectif, kcal consommées et anneau en « — ».
 
 import SwiftUI
 
@@ -96,7 +96,7 @@ fileprivate struct Styles {
         
         CaloriesCard(remaining: "1270", caption: "kcal restantes", burned: "410 kcal brûlées", ringProgress: 0.34, ringValue: "34%")
         CaloriesCard(remaining: "192", caption: "kcal en trop", burned: "0 kcal brûlées", ringProgress: 1.1, ringValue: "110%")
-        CaloriesCard(remaining: "—", caption: "pas d'objectif ce jour-là", burned: "0 kcal brûlées", ringProgress: 0, ringValue: "—")
+        CaloriesCard(remaining: "1240", caption: "kcal consommées", burned: "410 kcal brûlées", ringProgress: 0, ringValue: "—")
         
     }
     .padding()

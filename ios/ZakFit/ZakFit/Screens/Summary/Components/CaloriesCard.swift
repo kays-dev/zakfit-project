@@ -1,4 +1,4 @@
-// Carte « Aujourd'hui » du Résumé (composant CaloriesCard) : kcal restantes en grand, kcal brûlées en violet, anneau orange de l'objectif atteint (consommé moins brûlé), la part en trop en rouge ; sans objectif, un lien vers Objectifs.
+// Carte « Aujourd'hui » du Résumé (composant CaloriesCard) : kcal restantes en grand, kcal brûlées en violet, anneau orange de l'objectif atteint (consommé moins brûlé), la part en trop en rouge ; sans objectif, « — ».
 
 import SwiftUI
 
@@ -9,8 +9,6 @@ struct CaloriesCard: View {
     let burned: String
     let ringProgress: Double
     let ringValue: String
-    // nil : un objectif existe ; sinon « Définir un objectif » ouvre Objectifs
-    var onSetGoal: (() -> Void)?
     
     var body: some View {
         
@@ -54,13 +52,7 @@ struct CaloriesCard: View {
                 Spacer(minLength: Styles.spacing)
                 
                 ProgressRing(progress: ringProgress, value: ringValue, unit: "", color: Styles.ringColor, overflowColor: Styles.overflowColor)
-                    .accessibilityLabel(onSetGoal == nil ? "\(ringValue) de l'objectif atteint" : "pas d'objectif")
-                
-            }
-            
-            if let onSetGoal {
-                
-                InlineButton(title: "Définir un objectif", icon: .target, style: .secondary, action: onSetGoal)
+                    .accessibilityLabel(ringValue == "—" ? "pas d'objectif" : "\(ringValue) de l'objectif atteint")
                 
             }
             
@@ -104,7 +96,7 @@ fileprivate struct Styles {
         
         CaloriesCard(remaining: "1270", caption: "kcal restantes", burned: "410 kcal brûlées", ringProgress: 0.34, ringValue: "34%")
         CaloriesCard(remaining: "192", caption: "kcal en trop", burned: "0 kcal brûlées", ringProgress: 1.1, ringValue: "110%")
-        CaloriesCard(remaining: "—", caption: "pas d'objectif ce jour-là", burned: "0 kcal brûlées", ringProgress: 0, ringValue: "—") { }
+        CaloriesCard(remaining: "—", caption: "pas d'objectif ce jour-là", burned: "0 kcal brûlées", ringProgress: 0, ringValue: "—")
         
     }
     .padding()

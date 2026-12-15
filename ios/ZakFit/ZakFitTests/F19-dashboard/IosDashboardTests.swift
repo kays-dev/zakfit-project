@@ -107,7 +107,7 @@ extension NetworkTests {
             
         }
         
-        @Test("Sans objectif ce jour-là : « — », l'anneau invite à définir un objectif ; semaine sans objectif ni séance, ligne « Dernière séance » masquée")
+        @Test("Sans objectif ce jour-là : « — » dans la carte et l'anneau ; semaine sans objectif ni séance, ligne « Dernière séance » masquée")
         func testWithoutGoal() async throws {
             
             // Arrange : préparer

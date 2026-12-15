@@ -36,10 +36,16 @@ struct InfoCard: View {
                 
                 if let actionTitle, let onAction {
                     
-                    Button(actionTitle, action: onAction)
-                        .zakfitFont(Styles.messageFont)
-                        .foregroundStyle(Styles.messageColor)
-                        .padding(.top, Styles.actionTopPadding)
+                    // Lien souligné, comme la maquette
+                    Button(action: onAction) {
+                        
+                        Text(actionTitle)
+                            .underline()
+                        
+                    }
+                    .zakfitFont(Styles.messageFont)
+                    .foregroundStyle(Styles.messageColor)
+                    .padding(.top, Styles.actionTopPadding)
                     
                 }
                 

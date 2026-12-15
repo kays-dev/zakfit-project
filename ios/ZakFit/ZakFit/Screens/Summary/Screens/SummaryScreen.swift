@@ -6,7 +6,6 @@ struct SummaryScreen: View {
     
     @State private var viewModel: SummaryViewModel
     @State private var isProfilePresented = false
-    @State private var isGoalsPresented = false
     
     // Profil partagé par l'app (prénom, genre) ; le Profil s'ouvre dessus
     let profileStore: ProfileStore
@@ -73,11 +72,6 @@ struct SummaryScreen: View {
             ProfileScreen(profileStore: profileStore, profileService: profileService, goalService: goalService)
             
         }
-        .fullScreenCover(isPresented: $isGoalsPresented, onDismiss: { Task { await viewModel.load() } }) {
-            
-            GoalsScreen(goalService: goalService)
-            
-        }
         // À l'ouverture de l'onglet, puis après chaque ajout
         .task(id: dataVersion) { await viewModel.load() }
         
@@ -103,7 +97,7 @@ struct SummaryScreen: View {
                 
                 section("Résumé") {
                     
-                    CaloriesCard(remaining: viewModel.remainingText, caption: viewModel.remainingCaption, burned: viewModel.burnedText, ringProgress: viewModel.ringProgress, ringValue: viewModel.ringText, onSetGoal: viewModel.hasGoal ? nil : { isGoalsPresented = true })
+                    CaloriesCard(remaining: viewModel.remainingText, caption: viewModel.remainingCaption, burned: viewModel.burnedText, ringProgress: viewModel.ringProgress, ringValue: viewModel.ringText)
                     
                     NutritionCard(macros: viewModel.macros)
                     

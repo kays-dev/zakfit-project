@@ -12,13 +12,15 @@ struct ProgressRing: View {
         
     }
     
-    // Part remplie, de 0 à 1
+    // Part remplie, de 0 à 1 (jusqu'à 2 avec overflowColor : le tour en plus)
     let progress: Double
     let value: String
     // Une ou deux lignes sous le chiffre (« kcal », « kcal restantes\nsur 1920 »)
     let unit: String
     var color: Color = AppColor.Food.graphic
     var size: Size = .medium
+    // Couleur de la part au-delà de 1 (objectif dépassé) ; nil : l'arc s'arrête au tour complet
+    var overflowColor: Color?
     
     var body: some View {
         
@@ -32,17 +34,33 @@ struct ProgressRing: View {
                 .stroke(color, style: StrokeStyle(lineWidth: Styles.stroke, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             
+            // Dépassement : la part en plus repart du haut, par-dessus le tour complet
+            if let overflowColor, progress > 1 {
+                
+                Circle()
+                    .trim(from: 0, to: min(progress - 1, 1))
+                    .stroke(overflowColor, style: StrokeStyle(lineWidth: Styles.stroke, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                
+            }
+            
             // Disque en verre : flou, voile, contour fin, reflet d'1 pt en haut
             VStack(spacing: Styles.spacing) {
                 
                 Text(value)
-                    .zakfitFont(size == .large ? Styles.largeValueFont : Styles.valueFont)
+                    // Le tiret (sans objectif) en police du texte : en Doto il se lit « ----- »
+                    .zakfitFont(value == "—" ? Styles.missingFont : size == .large ? Styles.largeValueFont : Styles.valueFont)
                     .foregroundStyle(Styles.valueColor)
                 
-                Text(unit)
-                    .zakfitFont(Styles.unitFont)
-                    .foregroundStyle(Styles.unitColor)
-                    .multilineTextAlignment(.center)
+                // Sans unité (« 45% » du Résumé) : le chiffre seul
+                if !unit.isEmpty {
+                
+                    Text(unit)
+                        .zakfitFont(Styles.unitFont)
+                        .foregroundStyle(Styles.unitColor)
+                        .multilineTextAlignment(.center)
+                    
+                }
                 
             }
             .frame(width: discSize, height: discSize)
@@ -94,6 +112,7 @@ fileprivate struct Styles {
     static let shineOffset = AppToken.Border.thin
     static let valueFont = AppFont.Number.ringM
     static let largeValueFont = AppFont.Number.ringL
+    static let missingFont = AppFont.Text.body
     static let valueColor = AppColor.Text.primary
     static let unitFont = AppFont.Text.caption
     static let unitColor = AppColor.Text.secondary

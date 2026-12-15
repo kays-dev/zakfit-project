@@ -53,7 +53,7 @@ struct IosBirthDateBefore1970Tests {
         utc.timeZone = TimeZone(identifier: "UTC")!
         let service = StubProfileService()
         service.profile.birthDate = utc.date(from: DateComponents(year: 1926, month: 12, day: 14))
-        let viewModel = ProfileViewModel(service: service)
+        let viewModel = ProfileViewModel(store: ProfileStore(service: service))
         
         // Act : agir
         await viewModel.load()
@@ -90,7 +90,7 @@ struct IosBirthDateBefore1970Tests {
         // Un profil sans date de naissance
         let service = StubProfileService()
         service.profile.birthDate = nil
-        let viewModel = ProfileViewModel(service: service)
+        let viewModel = ProfileViewModel(store: ProfileStore(service: service))
         await viewModel.load()
         
         // Act : agir

@@ -37,12 +37,13 @@ final class ProfileViewModel {
     var dietaryRestriction: DietaryRestriction = .noRestriction
     var nutritionPlan: NutritionPlan?
     
-    private let service: any ProfileServicing
+    // Profil partagé par l'app : lu et modifié par lui seul (ADR-0023)
+    private let store: ProfileStore
     private let goalService: (any GoalServicing)?
     
-    init(service: any ProfileServicing, goalService: (any GoalServicing)? = nil) {
+    init(store: ProfileStore, goalService: (any GoalServicing)? = nil) {
         
-        self.service = service
+        self.store = store
         self.goalService = goalService
         
     }
@@ -102,14 +103,14 @@ final class ProfileViewModel {
     
     // MARK: - Intentions
     
-    //Charger le profil depuis l'API
+    //Charger le profil depuis l'API (le store se rafraîchit pour tous les écrans)
     func load() async {
         
         loadState = .loading
         
         do {
             
-            fill(with: try await service.fetchProfile())
+            fill(with: try await store.load())
             // L'objectif en cours n'empêche pas d'afficher le profil s'il manque
             goalCalories = try? await goalService?.fetchCurrentGoal().dailyCalories
             loadState = .loaded
@@ -166,7 +167,7 @@ final class ProfileViewModel {
         
     }
     
-    //Enregistrer les changements : le profil renvoyé par l'API remplace l'affichage
+    //Enregistrer les changements : le profil renvoyé par l'API remplace l'affichage et celui du store
     func save() async {
         
         guard canSave else { return }
@@ -179,7 +180,7 @@ final class ProfileViewModel {
         
         do {
             
-            fill(with: try await service.updateProfile(makeRequest()))
+            fill(with: try await store.update(makeRequest()))
             confirmationMessage = "Profil enregistré."
             
         } catch let error as APIError {

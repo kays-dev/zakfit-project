@@ -5,6 +5,7 @@ import SwiftUI
 struct MainTabScreen: View {
     
     @State private var viewModel = MainTabViewModel()
+    @Environment(ProfileStore.self) private var profileStore
     
     let profileService: any ProfileServicing
     let goalService: any GoalServicing
@@ -18,7 +19,15 @@ struct MainTabScreen: View {
             
             Tab("Résumé", image: AppImage.Icon.layoutGrid.rawValue, value: MainTab.summary) {
                 
-                NavigationStack { SummaryScreen(profileService: profileService, goalService: goalService) }
+                NavigationStack {
+                    
+                    SummaryScreen(profileStore: profileStore, profileService: profileService, goalService: goalService, mealService: mealService, activityService: activityService, dataVersion: viewModel.dataVersion) { mealType in
+                        
+                        viewModel.addFood(to: mealType)
+                        
+                    }
+                    
+                }
                 
             }
             
@@ -183,5 +192,6 @@ fileprivate struct Styles {
     
     MainTabScreen(profileService: PreviewProfileService(), goalService: PreviewGoalService(), foodService: PreviewFoodService(), activityService: PreviewActivityService(), mealService: PreviewMealService())
         .environment(SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()))
+        .environment(ProfileStore(service: PreviewProfileService()))
     
 }

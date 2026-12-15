@@ -16,7 +16,7 @@ extension NetworkTests {
             // Une session ouverte
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
             let session = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            await session.restoreSession(checkingWith: StubProfileService())
+            await session.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             #expect(session.isLoggedIn)
             
             // Act : agir
@@ -36,13 +36,13 @@ extension NetworkTests {
             // Une session ouverte puis fermée
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
             let session = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            await session.restoreSession(checkingWith: StubProfileService())
+            await session.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             session.logout()
             
             // Act : agir
             // Relancer l'app : une nouvelle session lit le même trousseau
             let relaunched = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            await relaunched.restoreSession(checkingWith: StubProfileService())
+            await relaunched.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             
             // Assert : vérifier
             #expect(!relaunched.isRestoring)
@@ -60,7 +60,7 @@ extension NetworkTests {
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             let session = SessionStore(keychain: tokens, service: AuthService(apiClient: client, keychain: tokens))
-            await session.restoreSession(checkingWith: StubProfileService())
+            await session.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             
             // Act : agir
             session.logout()

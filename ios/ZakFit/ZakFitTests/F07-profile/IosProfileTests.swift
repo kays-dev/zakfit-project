@@ -13,7 +13,7 @@ extension NetworkTests {
         func testLoadFillsProfile() async {
             
             // Arrange : préparer
-            let viewModel = ProfileViewModel(service: StubProfileService())
+            let viewModel = ProfileViewModel(store: ProfileStore(service: StubProfileService()))
             
             // Act : agir
             await viewModel.load()
@@ -36,7 +36,7 @@ extension NetworkTests {
             
             // Arrange : préparer
             let service = StubProfileService()
-            let viewModel = ProfileViewModel(service: service)
+            let viewModel = ProfileViewModel(store: ProfileStore(service: service))
             await viewModel.load()
             
             // Act : agir
@@ -67,7 +67,7 @@ extension NetworkTests {
             
             // Arrange : préparer
             let service = StubProfileService()
-            let viewModel = ProfileViewModel(service: service)
+            let viewModel = ProfileViewModel(store: ProfileStore(service: service))
             await viewModel.load()
             
             // Act : agir
@@ -85,7 +85,7 @@ extension NetworkTests {
             var withoutBirthDate = PreviewProfileService.kayla
             withoutBirthDate.birthDate = nil
             let otherService = StubProfileService(profile: withoutBirthDate)
-            let otherViewModel = ProfileViewModel(service: otherService)
+            let otherViewModel = ProfileViewModel(store: ProfileStore(service: otherService))
             await otherViewModel.load()
             
             // Act : agir
@@ -107,7 +107,7 @@ extension NetworkTests {
             // L'API ne répond pas
             let service = StubProfileService()
             service.fetchError = APIError.unreachable
-            let viewModel = ProfileViewModel(service: service)
+            let viewModel = ProfileViewModel(store: ProfileStore(service: service))
             
             // Act : agir
             await viewModel.load()
@@ -132,10 +132,10 @@ extension NetworkTests {
             // Une session ouverte, un vrai service du profil sur le faux réseau
             let tokens = InMemoryTokenStore(token: "jeton-expire")
             let session = SessionStore(keychain: tokens, service: StubAuthService())
-            await session.restoreSession(checkingWith: StubProfileService())
+            await session.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             client.onUnauthorized = { session.expireSession() }
-            let viewModel = ProfileViewModel(service: ProfileService(apiClient: client))
+            let viewModel = ProfileViewModel(store: ProfileStore(service: ProfileService(apiClient: client)))
             StubURLProtocol.result = .success(200)
             StubURLProtocol.body = Data(#"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","firstName":"Kayla","lastName":"Stanford","email":"kayla@zakfit.app","birthDate":"1995-04-12T12:00:00Z","gender":"female","heightCm":168,"weightKg":72,"activityLevel":"moderate","healthGoal":"lose","dietaryRestriction":"no_restriction","nutritionPlan":"high_protein"}"#.utf8)
             await viewModel.load()

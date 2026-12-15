@@ -44,8 +44,8 @@ final class SessionStore {
     }
     
     // MARK: Restaurer la session au lancement (token vérifié par l'API)
-    // Lecture du profil pendant l'écran de lancement
-    func restoreSession(checkingWith profileService: any ProfileServicing) async {
+    // Lecture du profil pendant l'écran de lancement : le profil reçu reste dans le store, sans second appel
+    func restoreSession(checkingWith profileStore: ProfileStore) async {
         
         defer {
             
@@ -63,7 +63,7 @@ final class SessionStore {
         
         do {
             
-            _ = try await profileService.fetchProfile()
+            try await profileStore.load()
             isLoggedIn = true
             
         } catch APIError.badStatus(401) {

@@ -119,6 +119,8 @@ extension AppToken {
         static let iconChipLarge = Scale.primitive48
         // Jour du calendrier (DayItem) : largeur de la case, points repas et activité, pastilles de la légende
         static let dayItem = Scale.primitive44
+        // Jour de la bande des jours du Résumé
+        static let dayStripItem = Scale.primitive40
         static let dayDot = Scale.primitive5
         static let legendDot = Scale.primitive10
         // Graphique « Activité par jour » : minutes, barre de 80 pt au plus, initiale

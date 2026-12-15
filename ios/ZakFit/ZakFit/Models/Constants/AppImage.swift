@@ -38,6 +38,8 @@ enum AppImage {
         case scale = "Icon/scale"
         case target = "Icon/target"
         case flame = "Icon/flame"
+        case salad = "Icon/salad"
+        case calendarCheck = "Icon/calendar-check"
         case timer = "Icon/timer"
         case drumstick = "Icon/drumstick"
         case wheat = "Icon/wheat"

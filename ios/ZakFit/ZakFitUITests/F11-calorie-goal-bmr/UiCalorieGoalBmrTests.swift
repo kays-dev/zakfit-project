@@ -60,17 +60,20 @@ final class UiCalorieGoalBmrTests: XCTestCase {
         
         // Assert : vérifier
         // Encadré, retour au Profil, phrase pour passer en manuel
-        XCTAssertTrue(app.staticTexts["En attendant, passe en mode manuel pour saisir ton objectif."].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Compléter mon profil"].exists)
+        let hint = app.staticTexts["En attendant, passe en mode manuel pour saisir ton objectif."]
+        XCTAssertTrue(hint.waitForExistence(timeout: 10))
+        // Le bouton de l'écran Objectifs (le Résumé, resté dessous, a le sien dans l'encadré du genre)
+        let completeProfile = app.scrollViews.containing(.staticText, identifier: hint.label).buttons["Compléter mon profil"]
+        XCTAssertTrue(completeProfile.exists)
         attach(app, name: "Objectifs · profil incomplet")
         
         // Act : agir
-        app.buttons["Compléter mon profil"].tap()
+        completeProfile.tap()
         
         // Assert : vérifier
         // Retour au Profil
         XCTAssertTrue(goalsRow.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Compléter mon profil"].exists)
+        XCTAssertFalse(hint.exists)
         
     }
     

@@ -9,18 +9,21 @@ extension NetworkTests {
     @Suite("B02 · vérifier la session au lancement", .serialized)
     struct IosSessionCheckTests {
         
-        @Test("Un token accepté par l'API ouvre la barre d'onglets, après une seule lecture du profil")
+        @Test("Un token accepté par l'API ouvre la barre d'onglets, après une seule lecture du profil, gardée dans le profil partagé")
         func testValidTokenOpensTabs() async {
             
             // Arrange : préparer
             let session = SessionStore(keychain: InMemoryTokenStore(token: "jeton-valide"), service: StubAuthService())
             let service = StubProfileService()
+            let profileStore = ProfileStore(service: service)
             
             // Act : agir
-            await session.restoreSession(checkingWith: service)
+            await session.restoreSession(checkingWith: profileStore)
             
             // Assert : vérifier
+            // Le profil lu reste dans le store partagé (ADR-0023), sans second appel
             #expect(service.fetchCalls == 1)
+            #expect(profileStore.profile?.firstName == "Kayla")
             #expect(!session.isRestoring)
             #expect(session.isLoggedIn)
             
@@ -34,7 +37,7 @@ extension NetworkTests {
             let service = StubProfileService()
             
             // Act : agir
-            await session.restoreSession(checkingWith: service)
+            await session.restoreSession(checkingWith: ProfileStore(service: service))
             
             // Assert : vérifier
             #expect(service.fetchCalls == 0)
@@ -56,8 +59,10 @@ extension NetworkTests {
             StubURLProtocol.result = .success(401)
             StubURLProtocol.body = Data("{}".utf8)
             
+            let profileStore = ProfileStore(service: ProfileService(apiClient: client))
+            
             // Act : agir
-            await session.restoreSession(checkingWith: ProfileService(apiClient: client))
+            await session.restoreSession(checkingWith: profileStore)
             StubURLProtocol.result = .success(200)
             
             // Assert : vérifier
@@ -68,6 +73,7 @@ extension NetworkTests {
             #expect(!session.isLoggedIn)
             #expect(session.errorMessage == "Ta session a expiré. Reconnecte-toi.")
             #expect(tokens.token == nil)
+            #expect(profileStore.profile == nil)
             
         }
         
@@ -81,7 +87,7 @@ extension NetworkTests {
             service.fetchError = APIError.unreachable
             
             // Act : agir
-            await session.restoreSession(checkingWith: service)
+            await session.restoreSession(checkingWith: ProfileStore(service: service))
             
             // Assert : vérifier
             #expect(session.isLoggedIn)

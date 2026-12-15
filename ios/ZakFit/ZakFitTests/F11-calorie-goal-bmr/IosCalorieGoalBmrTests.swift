@@ -151,7 +151,7 @@ extension NetworkTests {
             // Une session ouverte, le vrai service des objectifs sur le faux réseau
             let tokens = InMemoryTokenStore(token: "jeton-expire")
             let session = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            await session.restoreSession(checkingWith: StubProfileService())
+            await session.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             client.onUnauthorized = { session.expireSession() }
             let service = GoalService(apiClient: client)

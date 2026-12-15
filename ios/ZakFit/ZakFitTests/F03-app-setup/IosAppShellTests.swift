@@ -16,7 +16,7 @@ struct IosAppShellTests {
         
         // Act : agir
         // Restaurer la session au lancement
-        await store.restoreSession(checkingWith: StubProfileService())
+        await store.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
         
         // Assert : vérifier
         // Connecté, et le lancement est terminé
@@ -33,7 +33,7 @@ struct IosAppShellTests {
         let store = SessionStore(keychain: InMemoryTokenStore(), service: StubAuthService())
         
         // Act : agir
-        await store.restoreSession(checkingWith: StubProfileService())
+        await store.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
         
         // Assert : vérifier
         // Pas connecté, sans message d'erreur

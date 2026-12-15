@@ -16,7 +16,7 @@ extension NetworkTests {
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
             let auth = StubAuthService(tokens: tokens)
             let session = SessionStore(keychain: tokens, service: auth)
-            await session.restoreSession(checkingWith: StubProfileService())
+            await session.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             
             // Act : agir
             try await session.deleteAccount()
@@ -36,8 +36,8 @@ extension NetworkTests {
             let auth = StubAuthService(tokens: tokens)
             auth.deleteError = APIError.unreachable
             let session = SessionStore(keychain: tokens, service: auth)
-            await session.restoreSession(checkingWith: StubProfileService())
-            let viewModel = ProfileViewModel(service: StubProfileService())
+            await session.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
+            let viewModel = ProfileViewModel(store: ProfileStore(service: StubProfileService()))
             
             // Act : agir
             await viewModel.deleteAccount(using: session)
@@ -85,7 +85,7 @@ extension NetworkTests {
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             let session = SessionStore(keychain: tokens, service: AuthService(apiClient: client, keychain: tokens))
             client.onUnauthorized = { session.expireSession() }
-            await session.restoreSession(checkingWith: StubProfileService())
+            await session.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             StubURLProtocol.result = .success(401)
             StubURLProtocol.body = Data("{}".utf8)
             
@@ -106,13 +106,13 @@ extension NetworkTests {
             // Arrange : préparer
             let tokens = InMemoryTokenStore(token: "jeton-de-kayla")
             let session = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            await session.restoreSession(checkingWith: StubProfileService())
+            await session.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             try await session.deleteAccount()
             
             // Act : agir
             let profile = StubProfileService()
             let relaunched = SessionStore(keychain: tokens, service: StubAuthService(tokens: tokens))
-            await relaunched.restoreSession(checkingWith: profile)
+            await relaunched.restoreSession(checkingWith: ProfileStore(service: profile))
             
             // Assert : vérifier
             #expect(!relaunched.isLoggedIn)

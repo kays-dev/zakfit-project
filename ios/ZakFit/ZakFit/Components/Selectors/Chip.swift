@@ -100,7 +100,7 @@ fileprivate struct Styles {
     static let fill = AppColor.Background.raised
     static let selectedFill = AppColor.Selection.chipOnFill
     static let selectedStroke = AppColor.Selection.chipOnStroke
-    static let selectedHighlight = AppColor.Selection.chipOnHighlight
+    static let selectedHighlight = AppColor.Selection.chipShine
     static let highlightOffset = AppToken.Border.thin
     static let strokeWidth = AppToken.Border.thin / 2
     // Type Aliment : verre vert

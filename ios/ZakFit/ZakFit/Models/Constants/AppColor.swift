@@ -101,7 +101,7 @@ enum AppColor {
     enum Selection {
         
         static let chipOnFill = Color("Selection/chipOnFill")
-        static let chipOnHighlight = Color("Selection/chipOnHighlight")
+        static let chipShine = Color("Selection/chipShine")
         static let chipOnStroke = Color("Selection/chipOnStroke")
         static let chipOnText = Color("Selection/chipOnText")
         static let onPillOn = Color("Selection/onPillOn")
@@ -134,6 +134,8 @@ enum AppColor {
         
         static let discFill = Color("Glass/discFill")
         static let discStroke = Color("Glass/discStroke")
+        // Contour blanc du point de mesure des graphiques (ChartPoint) et des surfaces en verre
+        static let stroke = Color("Glass/stroke")
         static let shine = Color("Glass/shine")
         
     }

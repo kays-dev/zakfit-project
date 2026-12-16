@@ -9,7 +9,7 @@ extension DatabaseTests {
     @Suite("F20 · api-history-period : totaux par jour d'une période", .serialized)
     struct ApiHistoryPeriodTests {
         
-        @Test("La période renvoie chaque jour : consommé et macros, nombre de repas, kcal brûlées, minutes et séances du jour de l'iPhone, objectif (200)")
+        @Test("La période renvoie chaque jour : consommé et macros, nombre de repas, kcal brûlées, minutes et séances du jour de l'iPhone, objectif (200) ; rien d'avant ni d'après la période")
         func testHistoryReturnsEveryDayOfThePeriod() async throws {
             try await withTestApp { app in
                 
@@ -26,6 +26,11 @@ extension DatabaseTests {
                 // Jeudi 0 h 30 à Paris (mercredi 23 h 30 UTC) et jeudi 18 h 30 à Paris
                 try await createActivity(running, for: user, at: "2026-12-09T23:30:00Z", minutes: 20, calories: 150, on: app.db)
                 try await createActivity(running, for: user, at: "2026-12-10T17:30:00Z", minutes: 45, calories: 410, on: app.db)
+                // Bornes : dimanche 6 à 23 h 30 UTC est lundi 7 à Paris (compté) ; dimanche 13 à 23 h 30 UTC est lundi 14 (hors période) ; repas des 6 et 14 hors période
+                try await createActivity(running, for: user, at: "2026-12-06T23:30:00Z", minutes: 10, calories: 50, on: app.db)
+                try await createActivity(running, for: user, at: "2026-12-13T23:30:00Z", minutes: 99, calories: 999, on: app.db)
+                try await addItem(measure, quantity: 5, to: "lunch", day: "2026-12-06", for: user, on: app.db)
+                try await addItem(measure, quantity: 5, to: "lunch", day: "2026-12-14", for: user, on: app.db)
                 
                 // Act : agir
                 try await app.testing().test(.GET, "/main/me/history?from=2026-12-07&to=2026-12-13&tz=Europe/Paris", beforeRequest: { req in
@@ -50,13 +55,17 @@ extension DatabaseTests {
                     // Mercredi : rien (la séance de 23 h 30 UTC est au jeudi)
                     let wednesday = try #require(history.days.first { $0.date == "2026-12-09" })
                     #expect(wednesday.sessions == 0 && wednesday.minutes == 0)
+                    // Les bornes de la période dans le fuseau de l'iPhone : la séance de dimanche soir UTC est au lundi 7, rien du lundi 14
+                    let firstMonday = try #require(history.days.first)
+                    #expect(firstMonday.minutes == 10 && firstMonday.burnedKcal == 50 && firstMonday.meals == 0)
+                    #expect(history.days.reduce(0) { $0 + $1.minutes } == 75 && history.days.reduce(0) { $0 + $1.meals } == 3)
                     
                 })
                 
             }
         }
         
-        @Test("Jours vides à zéro ; l'objectif de chaque jour est le dernier commencé ce jour-là ou avant, aucun avant le premier objectif")
+        @Test("Jours vides à zéro ; l'objectif de chaque jour est le dernier commencé ce jour-là ou avant, aucun avant le premier objectif ; une période de 366 jours est acceptée")
         func testEmptyDaysAndGoalOfEachDay() async throws {
             try await withTestApp { app in
                 
@@ -80,6 +89,21 @@ extension DatabaseTests {
                     #expect(history.days.allSatisfy { $0.consumed.kcal == 0 && $0.meals == 0 && $0.burnedKcal == 0 && $0.minutes == 0 && $0.sessions == 0 && $0.types.isEmpty })
                     // 01 : pas encore d'objectif ; 02 et 03 : 1 800 ; 04 et 05 : 2 000
                     #expect(history.days.map { $0.goal?.dailyCalories } == [nil, 1800, 1800, 2000, 2000])
+                    
+                })
+                
+                // Act : agir
+                // Une année bissextile entière : 366 jours, la limite haute
+                try await app.testing().test(.GET, "/main/me/history?from=2024-01-01&to=2024-12-31&tz=Europe/Paris", beforeRequest: { req in
+                    
+                    req.headers.bearerAuthorization = BearerAuthorization(token: try makeToken(for: try user.requireID()))
+                    
+                }, afterResponse: { res in
+                    
+                    // Assert : vérifier
+                    #expect(res.status == .ok, "\(res.body.string)")
+                    let year = try res.content.decode(HistoryResponseDTO.self)
+                    #expect(year.days.count == 366)
                     
                 })
                 

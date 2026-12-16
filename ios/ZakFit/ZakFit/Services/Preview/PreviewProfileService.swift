@@ -59,4 +59,47 @@ struct PreviewProfileService: ProfileServicing {
         
     }
 
+    // Historique des maquettes, jour par jour selon le jour de la semaine (lundi : yoga 30 min, mardi : musculation 60 min, jeudi : course 45 min) ; rien après aujourd'hui
+    func fetchHistory(from: Date, to: Date) async throws -> HistoryResponse {
+        
+        var calendar = Calendar.current
+        calendar.firstWeekday = 2
+        let today = calendar.startOfDay(for: Date())
+        let goal = SummaryResponse.Goal(dailyCalories: 1920, proteinG: 130, carbsG: 200, fatG: 60, weeklySessions: 4, weeklyActiveMinutes: 180, weeklyBurnedCalories: 1500)
+        let kcal: [Double] = [1880, 1950, 1700, 1060, 1820, 2010, 1640]
+        let sessions: [(name: String, minutes: Int, kcal: Int)?] = [("yoga", 30, 120), ("strength_training", 60, 190), nil, ("running", 45, 420), nil, ("running", 40, 380), nil]
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        
+        var days: [HistoryResponse.Day] = []
+        var day = calendar.startOfDay(for: from)
+        
+        while day <= calendar.startOfDay(for: to) {
+            
+            let index = (calendar.component(.weekday, from: day) + 5) % 7
+            let isPast = day <= today
+            let session = isPast ? sessions[index] : nil
+            
+            days.append(HistoryResponse.Day(
+                date: formatter.string(from: day),
+                consumed: isPast ? Nutrients(kcal: kcal[index], protein: 78, carbs: 182, fat: 49) : .zero,
+                meals: isPast ? 3 : 0,
+                burnedKcal: session?.kcal ?? 0,
+                minutes: session?.minutes ?? 0,
+                sessions: session == nil ? 0 : 1,
+                types: session.map { [HistoryResponse.TypeTotal(id: UUID(), name: $0.name, minutes: $0.minutes, sessions: 1)] } ?? [],
+                goal: goal
+            ))
+            
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            
+            day = next
+            
+}
+
+        return HistoryResponse(days: days)
+        
+    }
+    
 }

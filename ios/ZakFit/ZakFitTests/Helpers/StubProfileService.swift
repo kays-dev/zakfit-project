@@ -77,4 +77,28 @@ final class StubProfileService: ProfileServicing {
         
     }
     
+    // Historique préparé pour chaque période demandée (premier jour → réponse) ; une période absente répond vide
+    var histories: [Date: HistoryResponse] = [:]
+    var historyError: (any Error)?
+    private(set) var historyCalls: [(from: Date, to: Date)] = []
+    // Appelé pendant la lecture de l'historique (autre période choisie en plein chargement)
+    var whileFetchingHistory: (@MainActor () async -> Void)?
+    
+    func fetchHistory(from: Date, to: Date) async throws -> HistoryResponse {
+        
+        historyCalls.append((from, to))
+        
+        if let whileFetchingHistory {
+            
+            self.whileFetchingHistory = nil
+            await whileFetchingHistory()
+            
+}
+
+        if let historyError { throw historyError }
+        
+        return histories[from] ?? HistoryResponse(days: [])
+        
+    }
+    
 }

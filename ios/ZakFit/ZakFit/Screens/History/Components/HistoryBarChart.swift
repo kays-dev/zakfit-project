@@ -9,7 +9,11 @@ struct HistoryBarChart: View {
     let goals: [GoalStep]
     let selectedIndex: Int?
     let tooltip: String?
+    // VoiceOver : titre du graphique, jour touché et ses minutes
+    let accessibilityLabel: String
+    let accessibilityValue: String
     let onTouch: (Int) -> Void
+    let onAdjust: (Bool) -> Void
     
     @ScaledMetric(relativeTo: .caption) private var height = AppToken.Size.historyChart
     // Largeur du graphique : sur un mois, la barre prend une part de sa colonne
@@ -17,9 +21,9 @@ struct HistoryBarChart: View {
     
     var body: some View {
         
-        let top = HistoryChartStyles.top(values: days.map { Double($0.minutes) }, goals: goals.map(\.value))
-        // Semaine : barres de 30 pt (maquette) ; mois : la largeur suit le nombre de jours
-        let width: MarkDimension = .fixed(days.count > 7 ? max(chartWidth / CGFloat(days.count) * Styles.monthRatio, AppToken.Border.thin) : Styles.barWidth)
+        let top = HistoryChartScale.top(values: days.map { Double($0.minutes) }, goals: goals.map(\.value))
+        // Semaine : barres de 30 pt (maquette) ; au-delà : la largeur suit le nombre de jours
+        let width: MarkDimension = .fixed(days.count > 7 ? max(chartWidth / CGFloat(days.count) * Styles.monthRatio, Styles.minimumWidth) : Styles.barWidth)
         
         Chart {
             
@@ -29,7 +33,6 @@ struct HistoryBarChart: View {
                 BarMark(x: .value("Jour", day.id), yStart: .value("Minutes", 0), yEnd: .value("Minutes", top), width: width)
                     .foregroundStyle(Styles.track)
                     .clipShape(Capsule())
-                    .accessibilityHidden(true)
                     
                 if day.minutes > 0 {
                     
@@ -37,50 +40,15 @@ struct HistoryBarChart: View {
                         .foregroundStyle(Styles.bar.shadow(.inner(color: Styles.shine, radius: 0, x: 0, y: Styles.shineOffset)))
                         .opacity(selectedIndex == nil || selectedIndex == day.id ? 1 : AppToken.Opacity.dimmed)
                         .clipShape(Capsule())
-                        .accessibilityLabel(day.accessibilityLabel)
-                        .accessibilityValue("\(day.minutes) minutes")
                         
                 }
                 
             }
             
-            ForEach(goals) { step in
-                
-                RuleMark(xStart: .value("Jour", Double(step.start) - 0.5), xEnd: .value("Jour", Double(step.end) + 0.5), y: .value("Objectif", step.value))
-                    .foregroundStyle(HistoryChartStyles.goalColor)
-                    .lineStyle(HistoryChartStyles.goalStyle)
-                    // Marches suivantes : leur valeur au début de la marche (la première est à gauche, sur l'axe)
-                    .annotation(position: .top, alignment: .leading, spacing: HistoryChartStyles.annotationSpacing) {
-                        
-                        if step.start > 0 {
-                            
-                            Text("\(step.value)")
-                                .zakfitFont(HistoryChartStyles.axisFont)
-                                .foregroundStyle(HistoryChartStyles.axisColor)
-                                
-                        }
-                        
-                    }
-                    .accessibilityHidden(true)
-                    
-            }
-            
-            if let selectedIndex, let day = days.first(where: { $0.id == selectedIndex }) {
-                
-                // Bulle au-dessus de la barre du jour touché
-                PointMark(x: .value("Jour", day.id), y: .value("Minutes", day.minutes))
-                    .opacity(0)
-                    .annotation(position: .top, spacing: HistoryChartStyles.annotationSpacing, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                        
-                        if let tooltip { ChartTooltip(value: tooltip) }
-                        
-                    }
-                    .accessibilityHidden(true)
-                    
-            }
-            
+            GoalStepMarks(steps: goals)
+
         }
-        .historyChartAxes(days: days, selectedIndex: selectedIndex, goalLabel: goals.first?.value, top: top, onTouch: onTouch)
+        .historyChartAxes(days: days, selectedIndex: selectedIndex, goalLabel: goals.first?.value, top: top, tooltip: tooltip, tooltipValue: days.first { $0.id == selectedIndex }.map { Double($0.minutes) }, accessibilityLabel: accessibilityLabel, accessibilityValue: accessibilityValue, onTouch: onTouch, onAdjust: onAdjust)
         .frame(height: height)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { chartWidth = $0 }
         
@@ -91,6 +59,7 @@ struct HistoryBarChart: View {
 fileprivate struct Styles {
     
     static let barWidth = AppToken.Size.chartBar
+    static let minimumWidth = AppToken.Border.thin
     static let shineOffset = AppToken.Border.thin
     static let track = AppColor.Field.track
     static let bar = AppColor.Activity.graphic
@@ -102,9 +71,9 @@ fileprivate struct Styles {
 
 #Preview {
     
-    let days = zip(["L", "M", "M", "J", "V", "S", "D"], [30, 60, 0, 45, 0, 0, 0]).enumerated().map { HistoryChartDay(id: $0.offset, label: $0.element.0, isFuture: $0.offset > 3, kcal: 0, minutes: $0.element.1, burnedTotal: 0, accessibilityLabel: "") }
+    let days = zip(["L", "M", "M", "J", "V", "S", "D"], [30, 60, 0, 45, 0, 0, 0]).enumerated().map { HistoryChartDay(id: $0.offset, label: $0.element.0, isFuture: $0.offset > 3, kcal: 0, minutes: $0.element.1, burnedTotal: 0, calorieGoal: 1920, minutesGoal: 26, accessibilityLabel: "") }
     
-    HistoryBarChart(days: days, goals: [GoalStep(start: 0, end: 6, value: 26)], selectedIndex: 3, tooltip: "45 min") { _ in }
+    HistoryBarChart(days: days, goals: [GoalStep(start: 0, end: 6, value: 26)], selectedIndex: 3, tooltip: "45 min", accessibilityLabel: "Minutes d'activité", accessibilityValue: "", onTouch: { _ in }, onAdjust: { _ in })
         .padding()
         .background(AppColor.Background.surface)
         

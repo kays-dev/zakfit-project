@@ -54,6 +54,6 @@ struct ProfileService: ProfileServicing {
         
         return try await apiClient.request(path: "main/me/history", query: ["from": formatter.string(from: from), "to": formatter.string(from: to), "tz": TimeZone.current.identifier])
         
-}
-
+    }
+    
 }

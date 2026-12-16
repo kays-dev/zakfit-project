@@ -1,4 +1,4 @@
-// Historique : période (semaine ou mois en cours, plage choisie dans le calendrier), totaux de chaque jour pour les 5 graphiques, jour touché sur un graphique.
+// Historique : période choisie dans le calendrier (semaine en cours par défaut ; jour, semaine ou mois autour d'un jour), totaux de chaque jour pour les 5 graphiques, jour touché sur un graphique.
 
 import Foundation
 import Observation
@@ -16,25 +16,18 @@ final class HistoryViewModel {
             
     }
     
-    // Période affichée : semaine ou mois en cours, ou plage choisie dans le calendrier (premier et dernier jour)
-    enum Period: Equatable {
-        
-        case current(HistoryRange)
-        case range(start: Date, end: Date)
-            
-    }
-    
     // MARK: - État
     private(set) var loadState: LoadState = .loading
-    private(set) var period: Period = .current(.week)
+    // Jour de référence et période autour de lui (comme l'écran Activités)
+    private(set) var day: Date
+    private(set) var period: ActivityPeriod = .week
+    // Aucune période choisie : l'écran suit la semaine en cours, même après minuit
+    private(set) var followsToday = true
     // Jour touché sur un graphique (rang dans la période) ; nil : toute la période
     private(set) var selectedIndex: Int?
     
     // MARK: - Données
     private(set) var days: [HistoryResponse.Day] = []
-    // Premier et dernier jour de la période
-    private(set) var start: Date
-    private(set) var end: Date
     
     private let profileService: any ProfileServicing
     private let calendar: Calendar
@@ -49,24 +42,45 @@ final class HistoryViewModel {
         self.profileService = profileService
         self.calendar = calendar
         self.now = now
-        (start, end) = Self.bounds(of: .current(.week), calendar: calendar, now: now())
+        day = calendar.startOfDay(for: now())
         
     }
     
     // MARK: - Sortie pour affichage
     
-    // Segment choisi ; aucun quand une plage ou un jour est choisi (le bouton calendrier passe alors en orange)
-    var segment: HistoryRange? {
+    // Premier et dernier jour de la période
+    var start: Date {
         
-        guard selectedIndex == nil, case .current(let range) = period else { return nil }
-        
-        return range
+        calendar.dateInterval(of: period.component, for: day)?.start ?? day
         
     }
     
+    var end: Date {
+        
+        guard let interval = calendar.dateInterval(of: period.component, for: day) else { return day }
+        
+        return calendar.date(byAdding: .day, value: -1, to: interval.end) ?? day
+        
+    }
+    
+    // « Cette semaine », « Semaine du 9 novembre », « Lundi 10 novembre », « Ce mois-ci »… sous le titre
+    var periodTitle: String {
+        
+        PeriodTitle.label(day: day, period: period, calendar: calendar, now: now())
+        
+    }
+    
+    // « Aujourd'hui » à côté de la période : retour à la semaine en cours
+    var showsTodayButton: Bool {
+        
+        !followsToday
+        
+    }
+    
+    // Bouton calendrier en orange : une période ou un jour choisi
     var isCalendarActive: Bool {
         
-        segment == nil
+        !followsToday || selectedDay != nil
         
     }
     
@@ -77,26 +91,14 @@ final class HistoryViewModel {
         
     }
     
-    // Jour et période proposés à l'ouverture du calendrier
-    var pickerPeriod: ActivityPeriod {
-        
-        switch period {
-            
-        case .current(.week) : .week
-        case .current(.month) : .month
-        case .range(let start, let end) : start == end ? .day : (calendar.isDate(start, equalTo: end, toGranularity: .weekOfYear) ? .week : .month)
-            
-        }
-        
-    }
-    
+    // Jour proposé à l'ouverture du calendrier : le jour touché, sinon le jour de référence
     var pickerDay: Date {
         
-        selectedIndex.map(date(of:)) ?? min(end, today)
+        selectedDay.map { date(of: $0.id) } ?? day
         
     }
     
-    // Jours des graphiques : repère de l'axe, kcal, minutes et cumul brûlé ; rien après aujourd'hui
+    // Jours des graphiques : repère de l'axe, kcal, minutes, cumul brûlé et objectifs du jour ; rien après aujourd'hui
     var chartDays: [HistoryChartDay] {
         
         var burned = 0
@@ -104,9 +106,20 @@ final class HistoryViewModel {
         return days.indices.map { index in
             
             let date = date(of: index)
+            let goal = days[index].goal
             burned += days[index].burnedKcal
             
-            return HistoryChartDay(id: index, label: axisLabel(index: index, date: date), isFuture: date > today, kcal: days[index].consumed.kcal, minutes: days[index].minutes, burnedTotal: burned, accessibilityLabel: DayTitle.text(for: date, calendar: calendar))
+            return HistoryChartDay(
+                id: index,
+                label: axisLabel(index: index, date: date),
+                isFuture: date > today,
+                kcal: days[index].consumed.kcal,
+                minutes: days[index].minutes,
+                burnedTotal: burned,
+                calorieGoal: goal?.dailyCalories,
+                minutesGoal: goal?.weeklyActiveMinutes.map(Self.dailyMinutes),
+                accessibilityLabel: DayTitle.text(for: date, calendar: calendar)
+            )
             
         }
         
@@ -122,7 +135,7 @@ final class HistoryViewModel {
     // Objectif de minutes par jour : celui de la semaine ÷ 7, arrondi (180 min → 26)
     var minutesGoal: [GoalStep] {
         
-        GoalStep.steps(from: days.map { day in day.goal?.weeklyActiveMinutes.map { Int((Double($0) / 7).rounded()) } })
+        GoalStep.steps(from: days.map { $0.goal?.weeklyActiveMinutes.map(Self.dailyMinutes) })
         
     }
     
@@ -137,9 +150,10 @@ final class HistoryViewModel {
         
     }
     
+    // Jour touché, s'il fait partie des jours affichés
     var selectedDay: HistoryChartDay? {
         
-        guard let selectedIndex, chartDays.indices.contains(selectedIndex) else { return nil }
+        guard let selectedIndex, days.indices.contains(selectedIndex) else { return nil }
         
         return chartDays[selectedIndex]
         
@@ -164,6 +178,32 @@ final class HistoryViewModel {
         
     }
     
+    // VoiceOver, valeur de chaque graphique : le jour touché, sa valeur et son objectif
+    var calorieAccessibilityValue: String {
+        
+        selectedDay.map { "\($0.accessibilityLabel), \(Int($0.kcal.rounded())) kcal\($0.calorieGoal.map { ", objectif \($0)" } ?? "")" } ?? Self.noDayText
+        
+    }
+    
+    var minutesAccessibilityValue: String {
+        
+        selectedDay.map { "\($0.accessibilityLabel), \($0.minutes) minutes\($0.minutesGoal.map { ", objectif \($0)" } ?? "")" } ?? Self.noDayText
+        
+    }
+    
+    var burnedAccessibilityValue: String {
+        
+        selectedDay.map { "\($0.accessibilityLabel), \($0.burnedTotal) kcal depuis le début de la période\(burnedGoal.map { ", objectif \($0.value)" } ?? "")" } ?? Self.noDayText
+        
+    }
+    
+    // VoiceOver, quand un jour est touché : « Jeudi 11 décembre, 1060 kcal, 45 min »
+    var selectedAnnouncement: String? {
+        
+        selectedDay.map { "\($0.accessibilityLabel), \(Int($0.kcal.rounded())) kcal, \($0.minutes) min" }
+        
+    }
+    
     // « Macros · moyenne par jour », « Macros · jeudi 11 » pour le jour touché
     var macrosTitle: String {
         
@@ -177,10 +217,16 @@ final class HistoryViewModel {
         
     }
     
+    var noSessionText: String {
+        
+        selectedDay == nil ? "Aucune séance sur cette période." : "Aucune séance ce jour-là."
+        
+    }
+    
     // Macros du jour touché, ou moyenne des jours où au moins un repas est noté, face à la moyenne de leurs objectifs
     var macros: [DayMacro] {
         
-        let counted = selectedIndex.map { [days[$0]] } ?? days.filter { $0.meals > 0 }
+        let counted = selectedDay.map { [days[$0.id]] } ?? days.filter { $0.meals > 0 }
         let goals = (counted.isEmpty ? days : counted).compactMap(\.goal)
         
         func average(_ grams: (Nutrients) -> Double) -> Double {
@@ -205,10 +251,10 @@ final class HistoryViewModel {
         
     }
     
-    // Types de sport du jour touché ou de la période, du plus long au plus court
+    // Types de sport du jour touché ou de la période, du plus long au plus court ; au-delà de 4, les 3 plus longs et « Autres »
     var typeSlices: [TypeSlice] {
         
-        let source = selectedIndex.map { [days[$0]] } ?? days
+        let source = selectedDay.map { [days[$0.id]] } ?? days
         var totals: [String: (minutes: Int, sessions: Int)] = [:]
         
         for type in source.flatMap(\.types) {
@@ -222,7 +268,6 @@ final class HistoryViewModel {
             .map { TypeSlice(name: $0.key, title: ActivityTypeName.title(for: $0.key), minutes: $0.value.minutes, sessions: $0.value.sessions) }
             .sorted { ($0.minutes, $1.title) > ($1.minutes, $0.title) }
             
-        // Plus de 4 types : les 3 plus longs, puis « Autres » (l'anneau et sa légende restent lisibles)
         guard slices.count > Self.maxSlices else { return slices }
         
         let others = slices.dropFirst(Self.maxSlices - 1)
@@ -251,6 +296,14 @@ final class HistoryViewModel {
     //Charger la période ; garde le contenu affiché pendant un rechargement ; la réponse d'une période quittée est ignorée
     func load() async {
         
+        // Après minuit, la semaine en cours suit le nouveau jour
+        if followsToday, !calendar.isDate(day, inSameDayAs: today) {
+            
+            day = today
+            clear()
+            
+        }
+        
         if days.isEmpty || loadState != .loaded { loadState = .loading }
         
         let requested = (start, end)
@@ -262,6 +315,10 @@ final class HistoryViewModel {
             guard requested == (start, end), !Task.isCancelled else { return }
             
             days = response.days
+            
+            // Un jour touché qui ne fait plus partie des jours reçus est oublié
+            if let selectedIndex, !days.indices.contains(selectedIndex) { self.selectedIndex = nil }
+            
             loadState = .loaded
             
         } catch {
@@ -275,43 +332,51 @@ final class HistoryViewModel {
         
     }
     
-    //Semaine ou mois en cours ; retoucher le segment après un jour touché revient à la période
-    func select(range: HistoryRange) async {
+    //Période choisie dans le calendrier : jour, semaine ou mois autour d'un jour (jamais après aujourd'hui) ; la semaine d'aujourd'hui redevient la période par défaut
+    func select(day date: Date, period: ActivityPeriod) async {
         
+        let newDay = calendar.startOfDay(for: min(date, now()))
+        let isCurrentWeek = period == .week && calendar.isDate(newDay, equalTo: today, toGranularity: .weekOfYear)
+        let target = isCurrentWeek ? today : newDay
+        
+        followsToday = isCurrentWeek
         selectedIndex = nil
         
-        guard period != .current(range) else { return }
+        guard target != day || period != self.period else { return }
         
-        await show(.current(range))
+        day = target
+        self.period = period
+        clear()
+        await load()
         
     }
     
-    //Période choisie dans le calendrier (jour, semaine ou mois autour d'un jour) ; la semaine ou le mois en cours reprend son segment
-    func select(day: Date, period pickerPeriod: ActivityPeriod) async {
+    //« Aujourd'hui » : retour à la semaine en cours
+    func goToToday() async {
         
-        guard let interval = calendar.dateInterval(of: pickerPeriod.component, for: day),
-              let last = calendar.date(byAdding: .day, value: -1, to: interval.end) else { return }
-              
-        selectedIndex = nil
-        
-        let isCurrent = interval.contains(today)
-        
-        switch pickerPeriod {
-            
-        case .week where isCurrent : await show(.current(.week))
-        case .month where isCurrent : await show(.current(.month))
-        default : await show(.range(start: interval.start, end: last))
-            
-        }
+        await select(day: now(), period: .week)
         
     }
     
-    //Toucher un jour sur un graphique : il est mis en avant partout ; retoucher le même jour revient à la période ; jamais un jour à venir
+    //Toucher un jour sur un graphique : il est mis en avant partout ; retoucher le même jour revient à la période ; jamais un jour à venir, ni pendant un chargement
     func touch(index: Int) {
         
-        guard chartDays.indices.contains(index), !chartDays[index].isFuture else { return }
+        guard loadState == .loaded, days.indices.contains(index), !chartDays[index].isFuture else { return }
         
         selectedIndex = selectedIndex == index ? nil : index
+        
+    }
+    
+    //VoiceOver : jour suivant ou précédent parmi les jours passés (depuis la période : le premier ou le dernier)
+    func touchAdjacent(forward: Bool) {
+        
+        let past = chartDays.filter { !$0.isFuture }.map(\.id)
+        
+        guard let first = past.first, let last = past.last else { return }
+        
+        let target = selectedIndex.map { forward ? min($0 + 1, last) : max($0 - 1, first) } ?? (forward ? first : last)
+        
+        if target != selectedIndex { touch(index: target) }
         
     }
     
@@ -320,6 +385,19 @@ final class HistoryViewModel {
 extension HistoryViewModel {
     
     // MARK: - Aides
+    
+    private static let letters = ["L", "M", "M", "J", "V", "S", "D"]
+    
+    private static let maxSlices = 4
+    
+    private static let noDayText = "Aucun jour choisi"
+    
+    //Objectif de minutes par jour : celui de la semaine ÷ 7, arrondi
+    private static func dailyMinutes(_ weekly: Int) -> Int {
+        
+        Int((Double(weekly) / 7).rounded())
+        
+    }
     
     private var today: Date {
         
@@ -330,9 +408,9 @@ extension HistoryViewModel {
     // « jeudi 11 » : jour touché, dans les titres des macros et des séances
     private var selectedTitle: String? {
         
-        selectedIndex.map { index in
+        selectedDay.map { day in
             
-            let date = date(of: index)
+            let date = date(of: day.id)
             let weekday = date.formatted(Date.FormatStyle(locale: Locale(identifier: "fr_FR"), calendar: calendar, timeZone: calendar.timeZone).weekday(.wide))
             
             return "\(weekday) \(calendar.component(.day, from: date))"
@@ -347,48 +425,21 @@ extension HistoryViewModel {
         
     }
     
-    // Semaine (7 jours au plus) : initiale du jour ; au-delà : numéro du jour tous les 7 jours (1, 8, 15, 22, 29 sur un mois)
+    // Semaine (7 jours au plus) : initiale du jour ; au-delà : numéro du jour tous les 7 jours (1, 8, 15, 22, 29 sur un mois) et celui du jour touché
     private func axisLabel(index: Int, date: Date) -> String {
         
         guard days.count > 7 else { return Self.letters[(calendar.component(.weekday, from: date) + 5) % 7] }
         
-        return index % 7 == 0 ? "\(calendar.component(.day, from: date))" : ""
+        return index % 7 == 0 || index == selectedIndex ? "\(calendar.component(.day, from: date))" : ""
         
     }
     
-    private static let letters = ["L", "M", "M", "J", "V", "S", "D"]
-    
-    private static let maxSlices = 4
-    
-    //Changer de période et la charger
-    private func show(_ newPeriod: Period) async {
+    //Nouvelle période : plus de jour touché ni d'anciens chiffres (sous les dates de la nouvelle période)
+    private func clear() {
         
-        period = newPeriod
-        (start, end) = Self.bounds(of: newPeriod, calendar: calendar, now: now())
-        await load()
-        
-    }
-    
-    //Premier et dernier jour d'une période
-    private static func bounds(of period: Period, calendar: Calendar, now: Date) -> (Date, Date) {
-        
-        switch period {
-            
-        case .range(let start, let end) :
-            return (start, end)
-            
-        case .current(let range) :
-            guard let interval = calendar.dateInterval(of: range.component, for: now),
-                  let last = calendar.date(byAdding: .day, value: -1, to: interval.end) else {
-                
-                let today = calendar.startOfDay(for: now)
-                return (today, today)
-                
-            }
-            
-            return (interval.start, last)
-            
-        }
+        selectedIndex = nil
+        days = []
+        loadState = .loading
         
     }
     

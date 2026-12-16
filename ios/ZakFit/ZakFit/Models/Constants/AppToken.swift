@@ -151,8 +151,12 @@ extension AppToken {
         static let past: Double = 0.6
         // Barres des jours non touchés quand un jour est mis en avant (maquette Historique, day-selected)
         static let dimmed: Double = 0.4
-        // Halo du point de mesure (ChartPoint), haut du dégradé sous les courbes, 3e part de l'anneau des séances (maquette Historique)
+        // Halo du point de mesure (ChartPoint) et haut du dégradé sous les courbes (maquette Historique)
         static let halo: Double = 0.3
+        // Parts de l'anneau des séances, de la plus longue à la plus courte : 100 %, 75 %, 50 %, 30 % (maquette Historique)
+        static let slice2: Double = 0.75
+        static let slice3: Double = 0.5
+        static let slice4: Double = 0.3
         
     }
     

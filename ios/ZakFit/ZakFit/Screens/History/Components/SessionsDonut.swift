@@ -1,4 +1,4 @@
-// Anneau des séances par type (SessionsByTypeChart) : une part violette par type, du plus long au plus court (de plus en plus clair), minutes et séances au centre, légende à droite.
+// Anneau des séances par type (SessionsByTypeChart) : une part violette par type, du plus long au plus court (de moins en moins opaque), minutes et séances au centre, légende à droite.
 
 import Charts
 import SwiftUI
@@ -20,8 +20,8 @@ struct SessionsDonut: View {
                 
                 SectorMark(angle: .value("Minutes", slice.minutes), innerRadius: .ratio(Styles.innerRatio), angularInset: Styles.inset)
                     .foregroundStyle(Styles.color.opacity(Self.opacity(at: index)))
-                    .accessibilityLabel(slice.title)
-                    .accessibilityValue("\(slice.minutes) minutes")
+                    // Lu une seule fois, dans la légende
+                    .accessibilityHidden(true)
                     
             }
             .chartBackground { _ in
@@ -76,14 +76,15 @@ struct SessionsDonut: View {
         
     }
     
-    // Teinte d'une part : pleine, 60 %, puis 30 % pour les suivantes (maquette)
+    // Teinte d'une part, de la plus longue à la plus courte : pleine, 75 %, 50 %, 30 % (4 parts au plus, « Autres » compris)
     private static func opacity(at index: Int) -> Double {
         
         switch index {
             
         case 0 : 1
-        case 1 : AppToken.Opacity.past
-        default : AppToken.Opacity.halo
+        case 1 : AppToken.Opacity.slice2
+        case 2 : AppToken.Opacity.slice3
+        default : AppToken.Opacity.slice4
             
         }
         

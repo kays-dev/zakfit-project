@@ -96,8 +96,8 @@ struct PreviewProfileService: ProfileServicing {
             
             day = next
             
-}
-
+        }
+        
         return HistoryResponse(days: days)
         
     }

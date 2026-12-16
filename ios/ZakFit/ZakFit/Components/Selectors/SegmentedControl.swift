@@ -1,12 +1,11 @@
-// Sélecteur à segments (composant SegmentedControl) : capsule surélevée, segment choisi en verre sombre ; ex. Jour / Semaine / Mois ; sans segment choisi (état « Aucune »).
+// Sélecteur à segments (composant SegmentedControl) : capsule surélevée, segment choisi en verre sombre ; ex. Jour / Semaine / Mois.
 
 import SwiftUI
 
 struct SegmentedControl<Option: Identifiable & Hashable>: View {
     
     let options: [Option]
-    // nil : aucun segment choisi (Historique, quand une plage ou un jour est choisi)
-    let selection: Option?
+    let selection: Option
     let title: (Option) -> String
     let onSelect: (Option) -> Void
     

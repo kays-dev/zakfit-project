@@ -1,5 +1,5 @@
-// Historique (onglet 4) : période (Semaine / Mois, ou plage choisie dans le calendrier), 5 graphiques en deux sections (Nutrition, Activité).
-// Toucher un jour sur un graphique le met en avant partout ; Semaine et Mois se désélectionnent et le bouton calendrier passe en orange.
+// Historique (onglet 4) : période sous le titre (semaine en cours par défaut, « Aujourd'hui » pour y revenir), 5 graphiques en deux sections (Nutrition, Activité).
+// Le calendrier en haut à droite (modale « Choisir une période ») passe en orange quand une période ou un jour est choisi ; toucher un jour sur un graphique le met en avant partout.
 
 import SwiftUI
 
@@ -12,9 +12,6 @@ struct HistoryScreen: View {
     let mealService: any MealServicing
     // Change après chaque ajout (menu « + ») : la période se recharge
     let dataVersion: Int
-    
-    @ScaledMetric(relativeTo: .body) private var calendarSize = AppToken.Size.touchTarget
-    @ScaledMetric(relativeTo: .body) private var calendarIcon = AppToken.Size.iconSmall
     
     init(profileService: any ProfileServicing, activityService: any ActivityServicing, mealService: any MealServicing, dataVersion: Int = 0) {
         
@@ -31,7 +28,7 @@ struct HistoryScreen: View {
             
             VStack(alignment: .leading, spacing: Styles.sectionSpacing) {
                 
-                periodSelector
+                periodLine
                 
                 switch viewModel.loadState {
                     
@@ -55,10 +52,10 @@ struct HistoryScreen: View {
                     }
                     
                 }
-            
-        }
-        .padding(.horizontal, Styles.padding)
-        .padding(.top, Styles.topPadding)
+                
+            }
+            .padding(.horizontal, Styles.padding)
+            .padding(.top, Styles.topPadding)
             .padding(.bottom, Styles.bottomPadding)
             
         }
@@ -66,18 +63,46 @@ struct HistoryScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Styles.background)
         .screenTitle("Historique")
+        .toolbar {
+            
+            // Bouton natif en verre, comme sur Activités ; orange (verre teinté) quand une période ou un jour est choisi
+            ToolbarItem(placement: .topBarTrailing) {
+                
+                if viewModel.isCalendarActive {
+                    
+                    calendarButton
+                        .buttonStyle(.glassProminent)
+                        .tint(Styles.calendarActiveColor)
+                        .accessibilityAddTraits(.isSelected)
+                        
+                } else {
+                    
+                    calendarButton
+                        .tint(Styles.toolbarButtonColor)
+                        
+                }
+                
+            }
+            
+        }
         .sheet(isPresented: $isCalendarPresented) {
             
-            PeriodPickerScreen(day: viewModel.pickerDay, period: viewModel.pickerPeriod, activityService: activityService, mealService: mealService, onSelect: { day, period in
+            PeriodPickerScreen(day: viewModel.pickerDay, period: viewModel.period, activityService: activityService, mealService: mealService, onSelect: { day, period in
                 
                 Task { await viewModel.select(day: day, period: period) }
                 
             }, onToday: {
                 
-                Task { await viewModel.select(range: .week) }
+                Task { await viewModel.goToToday() }
                 
             })
             .presentationDragIndicator(.visible)
+            
+        }
+        // VoiceOver annonce le jour touché et ses valeurs
+        .onChange(of: viewModel.selectedIndex) {
+            
+            if let announcement = viewModel.selectedAnnouncement { AccessibilityNotification.Announcement(announcement).post() }
             
         }
         // À l'ouverture de l'onglet, puis après chaque ajout
@@ -85,42 +110,34 @@ struct HistoryScreen: View {
         
     }
     
-    // « PÉRIODE » : Semaine / Mois, et le bouton calendrier (orange quand une plage ou un jour est choisi)
-    private var periodSelector: some View {
+    private var calendarButton: some View {
         
-        VStack(alignment: .leading, spacing: Styles.periodSpacing) {
+        Button { isCalendarPresented = true } label: {
             
-            SectionTitle(title: "Période")
+            AppImage.Icon.calendar.image
             
-            HStack(spacing: Styles.selectorSpacing) {
+        }
+        .accessibilityLabel("Choisir une période")
+        
+    }
+    
+    // Période sous le titre (« Cette semaine », « Semaine du 9 novembre »…) et « Aujourd'hui » pour revenir à la semaine en cours
+    private var periodLine: some View {
+        
+        HStack {
+            
+            Text(viewModel.periodTitle)
+                .zakfitFont(Styles.periodFont)
+                .foregroundStyle(Styles.secondaryColor)
                 
-                SegmentedControl(options: HistoryRange.allCases, selection: viewModel.segment, title: \.title) { range in
-                    
-                    Task { await viewModel.select(range: range) }
-                    
-                }
+            Spacer()
+            
+            if viewModel.showsTodayButton {
                 
-                Button { isCalendarPresented = true } label: {
+                Button("Aujourd'hui") { Task { await viewModel.goToToday() } }
+                    .zakfitFont(Styles.periodButtonFont)
+                    .tint(Styles.accentColor)
                     
-                    AppImage.Icon.calendar.image
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: calendarIcon, height: calendarIcon)
-                        .foregroundStyle(viewModel.isCalendarActive ? Styles.calendarActiveIcon : Styles.primaryColor)
-                        .frame(width: calendarSize, height: calendarSize)
-                        .background {
-                            
-                            if viewModel.isCalendarActive { Circle().fill(Styles.calendarActiveFill) }
-                            
-                        }
-                        .contentShape(Circle())
-                        
-                }
-                .buttonStyle(.plain)
-                .glassEffect(viewModel.isCalendarActive ? .identity : .regular.interactive(), in: Circle())
-                .accessibilityLabel("Choisir une période")
-                .accessibilityAddTraits(viewModel.isCalendarActive ? .isSelected : [])
-                
             }
             
         }
@@ -134,11 +151,7 @@ struct HistoryScreen: View {
             
             HistoryChartCard(icon: .utensils, title: "Calories consommées", tone: .food, legend: legend("consommées", color: Styles.foodColor, hasGoal: !viewModel.calorieGoal.isEmpty)) {
                 
-                HistoryLineChart(days: viewModel.chartDays, value: \.kcal, goals: viewModel.calorieGoal, color: Styles.foodColor, unit: "kcal", selectedIndex: viewModel.selectedIndex, tooltip: viewModel.calorieTooltip) { index in
-                    
-                    viewModel.touch(index: index)
-                    
-                }
+                HistoryLineChart(days: viewModel.chartDays, value: \.kcal, goals: viewModel.calorieGoal, color: Styles.foodColor, selectedIndex: viewModel.selectedIndex, tooltip: viewModel.calorieTooltip, accessibilityLabel: "Calories consommées", accessibilityValue: viewModel.calorieAccessibilityValue, onTouch: touch, onAdjust: adjust)
                 
             }
             
@@ -167,21 +180,13 @@ struct HistoryScreen: View {
             
             HistoryChartCard(icon: .activity, title: "Minutes d'activité", tone: .activity, legend: legend("minutes", color: Styles.activityColor, hasGoal: !viewModel.minutesGoal.isEmpty)) {
                 
-                HistoryBarChart(days: viewModel.chartDays, goals: viewModel.minutesGoal, selectedIndex: viewModel.selectedIndex, tooltip: viewModel.minutesTooltip) { index in
-                    
-                    viewModel.touch(index: index)
-                    
-                }
+                HistoryBarChart(days: viewModel.chartDays, goals: viewModel.minutesGoal, selectedIndex: viewModel.selectedIndex, tooltip: viewModel.minutesTooltip, accessibilityLabel: "Minutes d'activité", accessibilityValue: viewModel.minutesAccessibilityValue, onTouch: touch, onAdjust: adjust)
                 
             }
             
             HistoryChartCard(icon: .flame, title: "Calories brûlées · cumul", tone: .activity, legend: legend("kcal brûlées", color: Styles.activityColor, hasGoal: viewModel.burnedGoal != nil)) {
                 
-                HistoryLineChart(days: viewModel.chartDays, value: { Double($0.burnedTotal) }, goals: viewModel.burnedGoal.map { [$0] } ?? [], color: Styles.activityColor, unit: "kcal", selectedIndex: viewModel.selectedIndex, tooltip: viewModel.burnedTooltip) { index in
-                    
-                    viewModel.touch(index: index)
-                    
-                }
+                HistoryLineChart(days: viewModel.chartDays, value: { Double($0.burnedTotal) }, goals: viewModel.burnedGoal.map { [$0] } ?? [], color: Styles.activityColor, selectedIndex: viewModel.selectedIndex, tooltip: viewModel.burnedTooltip, accessibilityLabel: "Calories brûlées, cumul", accessibilityValue: viewModel.burnedAccessibilityValue, onTouch: touch, onAdjust: adjust)
                 
             }
             
@@ -189,7 +194,7 @@ struct HistoryScreen: View {
                 
                 if viewModel.typeSlices.isEmpty {
                     
-                    Text("Aucune séance sur cette période.")
+                    Text(viewModel.noSessionText)
                         .zakfitFont(Styles.emptyFont)
                         .foregroundStyle(Styles.secondaryColor)
                         
@@ -202,6 +207,18 @@ struct HistoryScreen: View {
             }
             
         }
+        
+    }
+    
+    private func touch(_ index: Int) {
+        
+        viewModel.touch(index: index)
+        
+    }
+    
+    private func adjust(_ forward: Bool) {
+        
+        viewModel.touchAdjacent(forward: forward)
         
     }
     
@@ -231,8 +248,6 @@ fileprivate struct Styles {
     
     static let sectionSpacing = AppToken.Spacing.xl5
     static let sectionTitleSpacing = AppToken.Spacing.s
-    static let periodSpacing = AppToken.Spacing.xl2
-    static let selectorSpacing = AppToken.Spacing.xs
     static let cardSpacing = AppToken.Spacing.l
     static let macroSpacing = AppToken.Spacing.s
     static let padding = AppToken.Spacing.xl3
@@ -243,11 +258,14 @@ fileprivate struct Styles {
     static let background = AppColor.Background.base
     static let foodColor = AppColor.Food.graphic
     static let activityColor = AppColor.Activity.graphic
-    static let primaryColor = AppColor.Text.primary
     static let secondaryColor = AppColor.Text.secondary
-    static let calendarActiveFill = AppColor.Accent.graphic
-    static let calendarActiveIcon = AppColor.Accent.on
+    static let accentColor = AppColor.Accent.text
+    static let periodFont = AppFont.Text.footnote
+    static let periodButtonFont = AppFont.Text.subhead
     static let emptyFont = AppFont.Text.footnote
+    // Boutons de la barre du haut : couleur de base ; orange quand une période ou un jour est choisi
+    static let toolbarButtonColor = AppColor.Text.primary
+    static let calendarActiveColor = AppColor.Accent.graphic
     
 }
 

@@ -14,6 +14,9 @@ struct HistoryChartDay: Identifiable, Equatable {
     let minutes: Int
     // Kcal brûlées du premier jour jusqu'à celui-ci
     let burnedTotal: Int
+    // Objectifs de ce jour-là (lus par VoiceOver avec la valeur)
+    let calorieGoal: Int?
+    let minutesGoal: Int?
     // VoiceOver : « Jeudi 11 décembre »
     let accessibilityLabel: String
     

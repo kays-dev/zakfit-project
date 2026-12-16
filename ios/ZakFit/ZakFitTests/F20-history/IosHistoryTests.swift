@@ -1,4 +1,4 @@
-// Tests de la story ios-history-period (F20) : semaine à l'ouverture (5 graphiques), mois et plage choisie, jour touché, période vide et réponse dépassée, session expirée.
+// Tests de la story ios-history-period (F20) : semaine à l'ouverture (5 graphiques), mois, semaine et jour choisis dans le calendrier, jour touché, période vide, erreur et réponse dépassée, session expirée.
 
 import Foundation
 import Testing
@@ -24,7 +24,7 @@ extension NetworkTests {
         private static let monday = date(2026, 12, 14)
         private static let goal = SummaryResponse.Goal(dailyCalories: 1920, proteinG: 130, carbsG: 200, fatG: 60, weeklySessions: 4, weeklyActiveMinutes: 180, weeklyBurnedCalories: 1500)
         
-        @Test("À l'ouverture : la semaine en cours jour par jour ; courbe et cumul jusqu'à aujourd'hui, objectifs (1920 kcal, 180 min ÷ 7 = 26, 1500 kcal au prorata), macros moyennes des jours notés, séances par type")
+        @Test("À l'ouverture : « Cette semaine » jour par jour, calendrier neutre ; courbe et cumul jusqu'à aujourd'hui, objectifs (1920 kcal, 180 min ÷ 7 = 26, 1500 kcal au prorata), macros moyennes des jours notés, séances par type")
         func testOpensOnCurrentWeek() async throws {
             
             // Arrange : préparer
@@ -39,7 +39,7 @@ extension NetworkTests {
             // Assert : vérifier
             #expect(viewModel.loadState == .loaded && !viewModel.isEmpty)
             #expect(profile.historyCalls.map(\.from) == [Self.monday] && profile.historyCalls.map(\.to) == [Self.date(2026, 12, 20)])
-            #expect(viewModel.segment == .week && !viewModel.isCalendarActive)
+            #expect(viewModel.periodTitle == "Cette semaine" && !viewModel.showsTodayButton && !viewModel.isCalendarActive)
             #expect(viewModel.chartDays.map(\.label) == ["L", "M", "M", "J", "V", "S", "D"])
             #expect(viewModel.chartDays.map(\.isFuture) == [false, false, false, false, true, true, true])
             #expect(viewModel.calorieGoal == [GoalStep(start: 0, end: 6, value: 1920)])
@@ -52,55 +52,61 @@ extension NetworkTests {
             #expect(viewModel.macrosTitle == "Macros · moyenne par jour" && viewModel.sessionsTitle == "Séances par type")
             #expect(viewModel.typeSlices.map(\.title) == ["Musculation", "Course à pied", "Yoga"])
             #expect(viewModel.typesMinutesText == "135 min" && viewModel.typesSessionsText == "3 séances")
-            #expect(viewModel.calorieTooltip == nil)
+            #expect(viewModel.calorieTooltip == nil && viewModel.calorieAccessibilityValue == "Aucun jour choisi")
             
         }
         
-        @Test("« Mois » charge le mois (repères 1, 8, 15…) ; une semaine passée choisie dans le calendrier désélectionne Semaine et Mois ; la semaine en cours reprend son segment ; un jour seul se charge seul")
-        func testMonthAndChosenRange() async throws {
+        @Test("Calendrier : le mois (repères 1, 8, 15…, objectif du cumul au prorata de 31 jours, 3 types les plus longs et « Autres »), une semaine passée, un jour seul ; le calendrier passe en orange ; « Aujourd'hui » revient à la semaine en cours")
+        func testPeriodsChosenInCalendar() async throws {
             
             // Arrange : préparer
+            // Décembre : 5 types de sport ; une semaine et un jour de novembre
             let profile = StubProfileService()
-            profile.histories[Self.date(2026, 12, 1)] = Self.empty(from: Self.date(2026, 12, 1), count: 31, withMeals: true)
+            profile.histories[Self.monday] = Self.week()
+            profile.histories[Self.date(2026, 12, 1)] = Self.month()
             profile.histories[Self.date(2026, 11, 9)] = Self.empty(from: Self.date(2026, 11, 9), count: 7, withMeals: true)
             profile.histories[Self.date(2026, 11, 10)] = Self.empty(from: Self.date(2026, 11, 10), count: 1, withMeals: true)
             let viewModel = makeViewModel(profile: profile)
             await viewModel.load()
             
             // Act : agir
-            await viewModel.select(range: .month)
+            await viewModel.select(day: Self.now, period: .month)
             
             // Assert : vérifier
             #expect(profile.historyCalls.last?.from == Self.date(2026, 12, 1) && profile.historyCalls.last?.to == Self.date(2026, 12, 31))
-            #expect(viewModel.segment == .month && viewModel.chartDays.count == 31)
+            #expect(viewModel.periodTitle == "Ce mois-ci" && viewModel.isCalendarActive && viewModel.showsTodayButton)
+            #expect(viewModel.chartDays.count == 31)
             #expect(viewModel.chartDays.filter { !$0.label.isEmpty }.map(\.label) == ["1", "8", "15", "22", "29"])
+            // 1500 kcal par semaine × 31 jours ÷ 7 = 6643
+            #expect(viewModel.burnedGoal == GoalStep(start: 0, end: 30, value: 6643))
+            #expect(viewModel.typeSlices.map(\.title) == ["Course à pied", "Musculation", "Yoga", "Autres"])
+            #expect(viewModel.typeSlices.last?.minutes == 50 && viewModel.typeSlices.last?.sessions == 2)
             
             // Act : agir
-            // Semaine du mardi 10 novembre
+            // Semaine du mardi 10 novembre, puis ce mardi seul
             await viewModel.select(day: Self.date(2026, 11, 10), period: .week)
             
             // Assert : vérifier
             #expect(profile.historyCalls.last?.from == Self.date(2026, 11, 9) && profile.historyCalls.last?.to == Self.date(2026, 11, 15))
-            #expect(viewModel.segment == nil && viewModel.isCalendarActive && viewModel.pickerPeriod == .week)
+            #expect(viewModel.periodTitle == "Semaine du 9 novembre" && viewModel.isCalendarActive)
             
             // Act : agir
             await viewModel.select(day: Self.date(2026, 11, 10), period: .day)
             
             // Assert : vérifier
             #expect(profile.historyCalls.last?.from == Self.date(2026, 11, 10) && profile.historyCalls.last?.to == Self.date(2026, 11, 10))
-            #expect(viewModel.chartDays.map(\.label) == ["M"] && viewModel.pickerPeriod == .day)
+            #expect(viewModel.chartDays.map(\.label) == ["M"])
             
             // Act : agir
-            // La semaine d'aujourd'hui choisie dans le calendrier
-            await viewModel.select(day: Self.date(2026, 12, 15), period: .week)
+            await viewModel.goToToday()
             
             // Assert : vérifier
-            #expect(viewModel.segment == .week && !viewModel.isCalendarActive)
             #expect(profile.historyCalls.last?.from == Self.monday)
+            #expect(viewModel.periodTitle == "Cette semaine" && !viewModel.isCalendarActive && !viewModel.showsTodayButton)
             
         }
         
-        @Test("Toucher jeudi : mis en avant partout (bulles, macros et séances du jour), Semaine désélectionnée ; un jour à venir ne se touche pas ; retoucher jeudi ou Semaine revient à la période ; l'objectif qui change fait une marche")
+        @Test("Toucher jeudi : mis en avant partout (bulles, macros et séances du jour, valeur lue par VoiceOver), calendrier en orange ; un jour à venir ne se touche pas ; retoucher jeudi revient à la période ; l'objectif qui change fait une marche")
         func testTouchedDay() async throws {
             
             // Arrange : préparer
@@ -114,8 +120,9 @@ extension NetworkTests {
             viewModel.touch(index: 3)
             
             // Assert : vérifier
-            #expect(viewModel.selectedIndex == 3 && viewModel.segment == nil && viewModel.isCalendarActive)
+            #expect(viewModel.selectedIndex == 3 && viewModel.isCalendarActive)
             #expect(viewModel.calorieTooltip == "1060 kcal" && viewModel.minutesTooltip == "45 min" && viewModel.burnedTooltip == "730 kcal")
+            #expect(viewModel.calorieAccessibilityValue == "Jeudi 17 décembre, 1060 kcal, objectif 2000")
             #expect(viewModel.macrosTitle == "Macros · jeudi 17" && viewModel.sessionsTitle == "Séances · jeudi 17")
             #expect(viewModel.macros.map(\.text) == ["78 / 130 g", "182 / 200 g", "49 / 60 g"])
             #expect(viewModel.typeSlices.map(\.title) == ["Course à pied"] && viewModel.typesSessionsText == "1 séance")
@@ -132,37 +139,37 @@ extension NetworkTests {
             viewModel.touch(index: 3)
             
             // Assert : vérifier
-            #expect(viewModel.selectedIndex == nil && viewModel.segment == .week)
-            
-            // Act : agir
-            // Lundi touché, puis Semaine : retour à la période, sans nouvelle lecture
-            viewModel.touch(index: 0)
-            await viewModel.select(range: .week)
-            
-            // Assert : vérifier
-            #expect(viewModel.selectedIndex == nil && viewModel.segment == .week)
+            #expect(viewModel.selectedIndex == nil && !viewModel.isCalendarActive)
             #expect(profile.historyCalls.count == 1)
             
         }
         
-        @Test("Période sans repas ni séance : message à la place des graphiques ; erreur : message et « Réessayer » ; la réponse d'une période quittée, arrivée en dernier, est ignorée")
-        func testEmptyErrorAndStaleResponse() async throws {
+        @Test("Période vide : message ; la réponse d'une période quittée est ignorée ; un jour touché pendant un chargement ne compte pas ; une erreur affiche son message, « Réessayer » recharge")
+        func testEmptyStaleErrorAndRetry() async throws {
             
             // Arrange : préparer
-            // Pendant la lecture de la semaine, on passe au mois
+            // Pendant la lecture de la semaine, on choisit le mois (vide)
             let profile = StubProfileService()
             profile.histories[Self.monday] = Self.week()
             profile.histories[Self.date(2026, 12, 1)] = Self.empty(from: Self.date(2026, 12, 1), count: 31, withMeals: false)
             let viewModel = makeViewModel(profile: profile)
-            profile.whileFetchingHistory = { await viewModel.select(range: .month) }
+            profile.whileFetchingHistory = { await viewModel.select(day: Self.now, period: .month) }
             
             // Act : agir
             await viewModel.load()
             
             // Assert : vérifier
             // Le mois, vide, reste affiché : la semaine arrivée ensuite est ignorée
-            #expect(viewModel.segment == .month && viewModel.chartDays.count == 31)
+            #expect(viewModel.periodTitle == "Ce mois-ci" && viewModel.chartDays.count == 31)
             #expect(viewModel.loadState == .loaded && viewModel.isEmpty)
+            
+            // Act : agir
+            // Retour à la semaine ; pendant sa lecture, on touche le 21e jour de l'ancien mois
+            profile.whileFetchingHistory = { viewModel.touch(index: 20) }
+            await viewModel.goToToday()
+            
+            // Assert : vérifier
+            #expect(viewModel.selectedIndex == nil && viewModel.chartDays.count == 7)
             
             // Act : agir
             profile.historyError = APIError.invalidResponse
@@ -171,9 +178,17 @@ extension NetworkTests {
             // Assert : vérifier
             #expect(viewModel.loadState == .failed(APIError.invalidResponse.message))
             
+            // Act : agir
+            // « Réessayer »
+            profile.historyError = nil
+            await viewModel.load()
+            
+            // Assert : vérifier
+            #expect(viewModel.loadState == .loaded && !viewModel.isEmpty)
+            
         }
         
-        @Test("Une session expirée au chargement ramène à la connexion (jeton effacé) ; l'historique est demandé sur /main/me/history avec le premier et le dernier jour et le fuseau")
+        @Test("Une session expirée au chargement ramène à la connexion (jeton effacé) ; l'historique est demandé sur /main/me/history du lundi au dimanche de la semaine en cours, avec le fuseau")
         func testExpiredSessionReturnsToLogIn() async throws {
             
             // Arrange : préparer
@@ -195,8 +210,9 @@ extension NetworkTests {
             // Assert : vérifier
             let items = URLComponents(url: request, resolvingAgainstBaseURL: false)?.queryItems ?? []
             #expect(request.path == "/main/me/history")
-            #expect(items.first { $0.name == "from" }?.value?.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil)
-            #expect(items.first { $0.name == "to" }?.value?.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil)
+            #expect(items.first { $0.name == "from" }?.value == Self.localText(viewModel.start))
+            #expect(items.first { $0.name == "to" }?.value == Self.localText(viewModel.end))
+            #expect(Calendar.current.component(.weekday, from: viewModel.start) == 2)
             #expect(items.first { $0.name == "tz" }?.value == TimeZone.current.identifier)
             #expect(!session.isLoggedIn)
             #expect(tokens.token == nil)
@@ -225,6 +241,15 @@ extension NetworkTests.IosHistoryTests {
     private static func text(_ date: Date) -> String {
         
         let day = calendar.dateComponents([.year, .month, .day], from: date)
+        
+        return String(format: "%04d-%02d-%02d", day.year ?? 0, day.month ?? 0, day.day ?? 0)
+        
+    }
+    
+    // Jour au format de la requête, dans le fuseau de l'iPhone
+    private static func localText(_ date: Date) -> String {
+        
+        let day = Calendar.current.dateComponents([.year, .month, .day], from: date)
         
         return String(format: "%04d-%02d-%02d", day.year ?? 0, day.month ?? 0, day.day ?? 0)
         
@@ -264,6 +289,19 @@ extension NetworkTests.IosHistoryTests {
             }
             
             return day(calendar.date(byAdding: .day, value: index, to: monday)!, kcal: kcal[index], macros: macros[index], meals: kcal[index] > 0 ? 3 : 0, session: sessions[index], goal: dayGoal)
+            
+        })
+        
+    }
+    
+    //Décembre : course 90 min, musculation 60 min, yoga 55 min, natation 30 min, danse 20 min, une séance par jour du 1er au 7
+    private static func month() -> HistoryResponse {
+        
+        let sessions: [(name: String, minutes: Int, kcal: Int)?] = [("running", 45, 400), ("running", 45, 400), ("strength_training", 60, 300), ("yoga", 30, 100), ("yoga", 25, 90), ("swimming", 30, 250), ("dancing", 20, 150)]
+        
+        return HistoryResponse(days: (0..<31).map { index in
+            
+            day(calendar.date(byAdding: .day, value: index, to: date(2026, 12, 1))!, kcal: 1500, meals: 2, session: index < sessions.count ? sessions[index] : nil)
             
         })
         

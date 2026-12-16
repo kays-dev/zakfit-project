@@ -33,6 +33,8 @@ tags:
     description: Types de repas et ajout d'un aliment au repas du jour (routes protégées)
   - name: Objectifs
     description: Objectif calorique (estimation publique), objectifs de l'utilisateur connecté
+  - name: Historique
+    description: Totaux par jour d'une période (route protégée)
 paths:
   /health:
     get:
@@ -190,6 +192,40 @@ paths:
               example:
                 error: true
                 reason: Date au format AAAA-MM-JJ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /main/me/history:
+    get:
+      tags: [Historique]
+      summary: Totaux par jour d'une période (historique)
+      description: |
+        Un élément par jour de la période, jours vides compris (à zéro), pour l'utilisateur du jeton.
+        Repas totalisés par jour en SQL écrit à la main (un repas sans aliment ne compte pas) ;
+        séances rangées au jour de l'iPhone (entre minuit et minuit dans le fuseau `tz` ; une séance sans calories compte dans les minutes, pas dans les kcal), avec le détail par type.
+        L'objectif de chaque jour est le dernier commencé ce jour-là ou avant ; absent avant le premier objectif.
+      operationId: getHistory
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: from, in: query, required: true, description: Premier jour (AAAA-MM-JJ), schema: { type: string, example: '2026-12-07' } }
+        - { name: to, in: query, required: true, description: Dernier jour (AAAA-MM-JJ), 366 jours au plus après le premier compris, schema: { type: string, example: '2026-12-13' } }
+        - { name: tz, in: query, required: false, description: Fuseau de l'iPhone (UTC par défaut), schema: { type: string, example: Europe/Paris } }
+      responses:
+        '200':
+          description: Totaux de chaque jour de la période
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryResponse'
+        '400':
+          description: Date mal formée ou absente, fin avant le début, période de plus d'un an, fuseau inconnu ; le message nomme le problème
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Période d'un an au plus
         '401':
           $ref: '#/components/responses/Unauthorized'
   /main/me:
@@ -1103,6 +1139,43 @@ components:
             - $ref: '#/components/schemas/ActivityResponse'
           nullable: true
           description: Dernière séance de la semaine jusqu'à la fin du jour
+    HistoryType:
+      type: object
+      required: [id, name, minutes, sessions]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: running }
+        minutes: { type: integer, example: 45 }
+        sessions: { type: integer, example: 1 }
+    HistoryDay:
+      type: object
+      required: [date, consumed, meals, burnedKcal, minutes, sessions, types]
+      properties:
+        date: { type: string, example: '2026-12-10', description: Jour de l'iPhone (AAAA-MM-JJ) }
+        consumed:
+          $ref: '#/components/schemas/Nutrients'
+        meals: { type: integer, description: Repas avec au moins un aliment, example: 3 }
+        burnedKcal: { type: integer, example: 410 }
+        minutes: { type: integer, example: 45 }
+        sessions: { type: integer, example: 1 }
+        types:
+          type: array
+          description: Minutes et séances par type, du plus long au plus court
+          items:
+            $ref: '#/components/schemas/HistoryType'
+        goal:
+          allOf:
+            - $ref: '#/components/schemas/SummaryGoal'
+          nullable: true
+          description: Objectif de ce jour-là
+    HistoryResponse:
+      type: object
+      required: [days]
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryDay'
     CalendarDay:
       type: object
       required: [date, hasMeals, hasActivity]

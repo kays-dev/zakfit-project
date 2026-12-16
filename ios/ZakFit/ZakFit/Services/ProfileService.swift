@@ -44,4 +44,16 @@ struct ProfileService: ProfileServicing {
         
     }
 
+    // MARK: Lire les totaux de chaque jour d'une période (historique) : premier et dernier jour, fuseau de l'iPhone (ADR-0010)
+    func fetchHistory(from: Date, to: Date) async throws -> HistoryResponse {
+        
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        
+        return try await apiClient.request(path: "main/me/history", query: ["from": formatter.string(from: from), "to": formatter.string(from: to), "tz": TimeZone.current.identifier])
+        
+    }
+    
 }

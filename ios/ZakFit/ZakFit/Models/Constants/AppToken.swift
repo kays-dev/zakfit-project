@@ -10,6 +10,8 @@ enum AppToken {
         static let primitive0: CGFloat = 0
         static let primitive1: CGFloat = 1
         static let primitive2: CGFloat = 2
+        // Trait des courbes de l'Historique (Figma)
+        static let primitive3: CGFloat = 3
         static let primitive4: CGFloat = 4
         // Calendrier (Figma) : cercle du jour choisi (1,5), points des jours (5)
         static let primitiveOneAndHalf: CGFloat = 1.5
@@ -18,10 +20,14 @@ enum AppToken {
         // Trait de l'anneau (composant ProgressRing de Figma)
         static let primitive10: CGFloat = 10
         static let primitive12: CGFloat = 12
+        // Point de mesure des graphiques (composant ChartPoint de Figma)
+        static let primitive14: CGFloat = 14
         static let primitive16: CGFloat = 16
         static let primitive20: CGFloat = 20
         static let primitive24: CGFloat = 24
         static let primitive28: CGFloat = 28
+        // Barre des minutes de l'Historique (Figma)
+        static let primitive30: CGFloat = 30
         static let primitive32: CGFloat = 32
         static let primitive40: CGFloat = 40
         static let primitive44: CGFloat = 44
@@ -85,6 +91,9 @@ extension AppToken {
         static let medium = Scale.primitive2
         // Cercle du jour choisi dans le calendrier
         static let dayRing = Scale.primitiveOneAndHalf
+        // Courbes et objectifs des graphiques de l'Historique : trait de la courbe (3), pointillés de l'objectif (1,5)
+        static let chartLine = Scale.primitive3
+        static let goalLine = Scale.primitiveOneAndHalf
         
     }
     
@@ -125,6 +134,11 @@ extension AppToken {
         static let legendDot = Scale.primitive10
         // Graphique « Activité par jour » : minutes, barre de 80 pt au plus, initiale
         static let weekChart = Scale.primitive128
+        // Graphiques de l'Historique : zone des courbes et des barres (140 pt), point de mesure (14 pt), barre (30 pt), anneau des séances (140 pt)
+        static let historyChart = Scale.primitive140
+        static let chartPoint = Scale.primitive14
+        static let chartBar = Scale.primitive30
+        static let donut = Scale.primitive140
         
     }
     
@@ -135,6 +149,14 @@ extension AppToken {
         static let disabled: Double = 0.55
         // Barres des jours passés du graphique de la semaine (maquette Activités)
         static let past: Double = 0.6
+        // Barres des jours non touchés quand un jour est mis en avant (maquette Historique, day-selected)
+        static let dimmed: Double = 0.4
+        // Halo du point de mesure (ChartPoint) et haut du dégradé sous les courbes (maquette Historique)
+        static let halo: Double = 0.3
+        // Parts de l'anneau des séances, de la plus longue à la plus courte : 100 %, 75 %, 50 %, 30 % (maquette Historique)
+        static let slice2: Double = 0.75
+        static let slice3: Double = 0.5
+        static let slice4: Double = 0.3
         
     }
     

@@ -111,7 +111,7 @@ fileprivate struct Styles {
     static let letterColor = AppColor.Text.secondary
     static let selectedText = AppColor.Selection.chipOnText
     static let selectedFill = AppColor.Selection.chipOnFill
-    static let selectedHighlight = AppColor.Selection.chipOnHighlight
+    static let selectedHighlight = AppColor.Selection.chipShine
     static let selectedGlassStroke = AppColor.Selection.chipOnStroke
     static let highlightOffset = AppToken.Border.thin
     static let glassStrokeWidth = AppToken.Border.thin / 2

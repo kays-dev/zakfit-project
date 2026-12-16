@@ -8,5 +8,6 @@ protocol ProfileServicing {
     func updateProfile(_ request: UpdateProfileRequest) async throws -> UserResponse
     func changePassword(_ request: ChangePasswordRequest) async throws
     func fetchSummary(day: Date) async throws -> SummaryResponse
+    func fetchHistory(from: Date, to: Date) async throws -> HistoryResponse
     
 }

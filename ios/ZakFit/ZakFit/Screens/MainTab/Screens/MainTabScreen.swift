@@ -61,7 +61,7 @@ struct MainTabScreen: View {
             
             Tab("Historique", image: AppImage.Icon.chartColumn.rawValue, value: MainTab.history) {
                 
-                NavigationStack { HistoryScreen() }
+                NavigationStack { HistoryScreen(profileService: profileService, activityService: activityService, mealService: mealService, dataVersion: viewModel.dataVersion) }
                 
             }
             

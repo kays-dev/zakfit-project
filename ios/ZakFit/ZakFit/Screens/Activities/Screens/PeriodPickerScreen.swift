@@ -1,4 +1,4 @@
-// Choisir une période (modale .sheet depuis le bouton calendrier de l'écran Activités) : calendrier du mois, Jour / Semaine / Mois, aperçu, « Aujourd'hui » et « Voir cette période ».
+// Choisir une période (modale .sheet depuis le bouton calendrier des écrans Activités et Historique) : calendrier du mois, Jour / Semaine / Mois, aperçu, « Aujourd'hui » et « Voir cette période ».
 
 import SwiftUI
 

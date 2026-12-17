@@ -16,6 +16,9 @@ struct FoodController: RouteCollection {
         //POST /main/foods
         foods.post(use: create)
         
+        //GET /main/foods/:foodID
+        foods.get(":foodID", use: show)
+        
         //GET /main/food-types
         routes.get("food-types", use: types)
         
@@ -48,7 +51,7 @@ extension FoodController {
         let query = Food.query(on: req.db)
             .with(\.$foodType)
             .with(\.$measures) { $0.with(\.$foodUnit) }
-        
+            
         if mine {
             
             query.filter(\.$user.$id == userID)
@@ -79,7 +82,7 @@ extension FoodController {
             .sort(\.$user.$id, .descending)
             .sort(\.$name)
             .paginate(for: req)
-        
+            
         return try page.map { try $0.toDTO(for: userID) }
         
     }
@@ -94,7 +97,7 @@ extension FoodController {
             .sort(\.$name)
             .all()
             .map { try $0.toDTO() }
-        
+            
     }
     
     //Lister les unités (liste fixe), par nom
@@ -105,7 +108,7 @@ extension FoodController {
             .sort(\.$name)
             .all()
             .map { try $0.toDTO() }
-        
+            
     }
     
     //Créer un aliment personnalisé au nom de l'utilisateur du jeton : « g » et « 100 g » d'office, plus les unités choisies
@@ -142,7 +145,7 @@ extension FoodController {
             .filter(\.$user.$id == userID)
             .filter(\.$name == dto.trimmedName)
             .count() > 0
-        
+            
         guard !taken else { throw FoodError.takenName }
         
         let food = Food()
@@ -187,10 +190,40 @@ extension FoodController {
             .with(\.$foodType)
             .with(\.$measures) { $0.with(\.$foodUnit) }
             .first()
-        
+            
         guard let created else { throw Abort(.internalServerError) }
         
         return try await created.toDTO(for: userID).encodeResponse(status: .created, for: req)
+        
+    }
+    
+}
+
+extension FoodController {
+    
+    //MARK: F15(modifier un repas) methods
+    
+    //Fiche d'un aliment et de ses mesures (changer l'unité d'une ligne de repas) : Ciqual ou à moi ; celui d'un autre est introuvable
+    @Sendable
+    func show(req: Request) async throws -> FoodResponseDTO {
+        
+        let userID = try req.auth.require(UserPayload.self).id
+        
+        guard let foodID = req.parameters.get("foodID", as: UUID.self) else { throw FoodError.notFound }
+        
+        let food = try await Food.query(on: req.db)
+            .filter(\.$id == foodID)
+            .with(\.$foodType)
+            .with(\.$measures) { $0.with(\.$foodUnit) }
+            .first()
+            
+        guard let food, food.$user.id == nil || food.$user.id == userID else {
+            
+            throw FoodError.notFound
+            
+        }
+        
+        return try food.toDTO(for: userID)
         
     }
     

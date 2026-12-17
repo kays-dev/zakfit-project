@@ -1,4 +1,5 @@
-// Repas : journée choisie (aujourd'hui par défaut), filtres appliqués par l'API, résumé du jour (consommé, restant, brûlé, macros).
+// Repas : journée choisie (aujourd'hui par défaut), filtres appliqués par l'API, résumé du jour (consommé, restant, brûlé, macros) ;
+// modifier ou retirer une ligne, supprimer un repas (après confirmation), puis relire la journée.
 
 import Foundation
 import Observation
@@ -13,7 +14,7 @@ final class MealsViewModel {
         case loading
         case failed(String)
         case loaded
-        
+            
     }
     
     // Puces de filtre (maquettes) : tous, un type de repas, plus de 500 kcal
@@ -22,7 +23,7 @@ final class MealsViewModel {
         case all
         case mealType(MealType)
         case over500
-        
+            
         static let allCases: [Filter] = [.all] + MealType.allCases.map { .mealType($0) } + [.over500]
         
         var id: Self { self }
@@ -30,7 +31,7 @@ final class MealsViewModel {
         var title: String {
             
             switch self {
-            
+                
             case .all : "Tous"
             case .mealType(let type) : type.title
             case .over500 : "> 500 kcal"
@@ -49,17 +50,23 @@ final class MealsViewModel {
     private(set) var filter: Filter = .all
     // Aucun jour choisi : l'écran suit aujourd'hui, même après minuit
     private(set) var followsToday = true
+    // Ligne ouverte dans la fiche de l'aliment, repas à supprimer (alerte), échec d'une modification (alerte)
+    var editing: EditingLine?
+    var mealToDelete: MealResponse?
+    var actionError: String?
     
     // MARK: - Données
     private(set) var response: DayMealsResponse?
     
     private let service: any MealServicing
+    private let foodService: any FoodServicing
     private let calendar: Calendar
     private let now: () -> Date
     
-    init(service: any MealServicing, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+    init(service: any MealServicing, foodService: any FoodServicing, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
         
         self.service = service
+        self.foodService = foodService
         self.calendar = calendar
         self.now = now
         day = calendar.startOfDay(for: now())
@@ -155,10 +162,28 @@ final class MealsViewModel {
         
     }
     
-    // On n'ajoute qu'au jour même (l'ajout se fait toujours aujourd'hui)
+    // On n'ajoute qu'au jour même (l'ajout se fait toujours aujourd'hui) ; on modifie tous les jours
     var canAdd: Bool {
         
         isToday
+        
+    }
+    
+    // Objectif du jour pour l'anneau de la fiche de l'aliment
+    var dailyCalories: Int? {
+        
+        response?.goal?.dailyCalories
+        
+    }
+    
+    // Alerte de suppression : « Les 2 aliments du déjeuner seront supprimés. »
+    var deleteMessage: String {
+        
+        guard let meal = mealToDelete else { return "" }
+        
+        let count = meal.items.count
+        
+        return "\(count > 1 ? "Les \(count) aliments" : "L'aliment") \(meal.mealType.complement) \(count > 1 ? "seront supprimés" : "sera supprimé")."
         
     }
     
@@ -225,6 +250,96 @@ final class MealsViewModel {
     func goToToday() async {
         
         await select(day: now())
+        
+    }
+    
+    //Toucher une ligne : relire l'aliment et ses unités, puis ouvrir sa fiche
+    func open(_ item: MealItemResponse, in meal: MealResponse) async {
+        
+        do {
+            
+            let food = try await foodService.fetchFood(item.foodId)
+            editing = EditingLine(meal: meal, item: item, food: food)
+            
+        } catch {
+            
+            if case APIError.badStatus(401) = error { return }
+            
+            actionError = Self.message(for: error)
+            
+        }
+        
+    }
+    
+    //« Enregistrer » dans la fiche : nouvelle quantité et unité de la ligne ouverte
+    func save(_ selection: SelectedFood) async {
+        
+        guard let line = editing else { return }
+        
+        editing = nil
+        
+        await change { try await self.service.updateItem(mealID: line.meal.id, foodMeasureID: line.item.foodMeasureId, EditMealItemRequest(quantity: selection.quantity, foodMeasureId: selection.measure.id)) }
+        
+    }
+    
+    //« Retirer » dans la fiche de la ligne ouverte
+    func removeEditing() async {
+        
+        guard let line = editing else { return }
+        
+        editing = nil
+        await remove(line.item, from: line.meal)
+        
+    }
+    
+    //Retirer une ligne (glisser vers la gauche, ou la fiche) ; la dernière supprime le repas
+    func remove(_ item: MealItemResponse, from meal: MealResponse) async {
+        
+        await change { try await self.service.removeItem(mealID: meal.id, foodMeasureID: item.foodMeasureId) }
+        
+    }
+    
+    //Poubelle de la carte : l'alerte demande confirmation
+    func askDelete(_ meal: MealResponse) {
+        
+        mealToDelete = meal
+        
+    }
+    
+    //« Supprimer » dans l'alerte
+    func confirmDelete() async {
+        
+        guard let meal = mealToDelete else { return }
+        
+        mealToDelete = nil
+        
+        await change { try await self.service.deleteMeal(meal.id) }
+        
+    }
+    
+    //Envoyer une modification puis relire la journée (totaux, restant) ; un échec s'affiche en alerte, la journée est relue quand même
+    private func change(_ send: () async throws -> Void) async {
+        
+        do {
+            
+            try await send()
+            
+        } catch {
+            
+            // Session expirée : l'app revient déjà à la connexion, pas d'alerte en plus
+            if case APIError.badStatus(401) = error { return }
+            
+            actionError = Self.message(for: error)
+            
+        }
+        
+        await load()
+        
+    }
+    
+    private static func message(for error: any Error) -> String {
+        
+        (error as? APIError)?.message ?? APIError.invalidResponse.message
         
     }
     

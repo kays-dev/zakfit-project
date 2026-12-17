@@ -1,5 +1,6 @@
-// Repas (onglet 2) : journal du jour choisi, résumé (consommé, restant, brûlé, macros), filtres, une carte par repas.
+// Repas (onglet 2) : journal du jour choisi, résumé (consommé, restant, brûlé, macros), filtres, une carte par repas (List, pour glisser une ligne).
 // Le bouton calendrier ouvre la modale « Choisir un jour » ; un autre jour qu'aujourd'hui s'affiche sous le titre.
+// Toucher une ligne ouvre la fiche de l'aliment (modifier, retirer) ; la poubelle d'une carte supprime le repas après une alerte.
 
 import SwiftUI
 
@@ -14,9 +15,9 @@ struct MealsScreen: View {
     // « + Ajouter un aliment » : Ajouter un aliment s'ouvre sur ce repas
     let onAddFood: (MealType) -> Void
     
-    init(mealService: any MealServicing, dataVersion: Int = 0, onAddFood: @escaping (MealType) -> Void = { _ in }) {
+    init(mealService: any MealServicing, foodService: any FoodServicing, dataVersion: Int = 0, onAddFood: @escaping (MealType) -> Void = { _ in }) {
         
-        _viewModel = State(initialValue: MealsViewModel(service: mealService))
+        _viewModel = State(initialValue: MealsViewModel(service: mealService, foodService: foodService))
         self.mealService = mealService
         self.dataVersion = dataVersion
         self.onAddFood = onAddFood
@@ -28,13 +29,13 @@ struct MealsScreen: View {
         Group {
             
             switch viewModel.loadState {
-            
+                
             case .loading :
                 LoadingView()
-            
+                
             case .failed(let message) :
                 ErrorStateView(message: message) { Task { await viewModel.load() } }
-            
+                
             case .loaded :
                 content
                 
@@ -60,7 +61,7 @@ struct MealsScreen: View {
                 }
                 .accessibilityLabel("Choisir un jour")
                 .tint(Styles.toolbarButtonColor)
-
+                
             }
             
         }
@@ -74,63 +75,116 @@ struct MealsScreen: View {
             .presentationDragIndicator(.visible)
             
         }
+        .sheet(item: $viewModel.editing) { line in
+            
+            FoodDetailScreen(food: line.food, item: line.item, mealType: line.meal.mealType, dailyCalories: viewModel.dailyCalories) {
+                
+                Task { await viewModel.removeEditing() }
+                
+            } onSave: { selection in
+                
+                Task { await viewModel.save(selection) }
+                
+            }
+            .presentationDragIndicator(.visible)
+            
+        }
+        // Alerte native de suppression d'un repas
+        .alert("Supprimer ce repas ?", isPresented: Binding(get: { viewModel.mealToDelete != nil }, set: { if !$0 { viewModel.mealToDelete = nil } })) {
+            
+            Button("Supprimer", role: .destructive) { Task { await viewModel.confirmDelete() } }
+            Button("Annuler", role: .cancel) { }
+            
+        } message: {
+            
+            Text(viewModel.deleteMessage)
+            
+        }
+        .alert("Action impossible", isPresented: Binding(get: { viewModel.actionError != nil }, set: { if !$0 { viewModel.actionError = nil } })) {
+            
+            Button("OK", role: .cancel) { }
+            
+        } message: {
+            
+            Text(viewModel.actionError ?? "")
+            
+        }
         // À l'ouverture de l'onglet, puis après chaque ajout
         .task(id: dataVersion) { await viewModel.load() }
+        // Couleur de base pour tout l'écran (alertes : « Annuler » en blanc, pas l'orange de l'app)
+        .tint(Styles.baseTint)
         
     }
     
+    // List (et non ScrollView) : le glissement natif d'une ligne ; les blocs hors cartes sont dans l'en-tête de la première section
+    // (une ligne de section est découpée par l'arrondi d'iOS, qui coupait les puces aux bords)
     private var content: some View {
         
-        ScrollView(.vertical, showsIndicators: false) {
+        List {
             
-            VStack(alignment: .leading, spacing: Styles.sectionSpacing) {
+            Section {
                 
-                if let dayTitle = viewModel.dayTitle {
-                    
-                    HStack {
-                        
-                        Text(dayTitle)
-                            .zakfitFont(Styles.dayFont)
-                            .foregroundStyle(Styles.secondaryColor)
-                        
-                        Spacer()
-                        
-                        Button("Aujourd'hui") { Task { await viewModel.goToToday() } }
-                            .zakfitFont(Styles.dayButtonFont)
-                            .tint(Styles.accentColor)
-                        
-                    }
-                    
-                }
+            } header: {
                 
-                DaySummaryCard(consumed: viewModel.consumedText, burned: viewModel.burnedText, remaining: viewModel.remainingText, ringCaption: viewModel.ringCaption, ringProgress: viewModel.ringProgress, macros: viewModel.macros)
-                
-                VStack(alignment: .leading, spacing: Styles.listSpacing) {
+                VStack(alignment: .leading, spacing: Styles.sectionSpacing) {
                     
-                    filters
-                    
-                    if viewModel.meals.isEmpty {
+                    if let dayTitle = viewModel.dayTitle {
                         
-                        emptyCard
-                        
-                    } else {
-                        
-                        ForEach(viewModel.meals) { meal in
+                        HStack {
                             
-                            MealCard(meal: meal, onAdd: viewModel.canAdd ? { onAddFood(meal.mealType) } : nil)
+                            Text(dayTitle)
+                                .zakfitFont(Styles.dayFont)
+                                .foregroundStyle(Styles.secondaryColor)
+                                
+                            Spacer()
                             
+                            Button("Aujourd'hui") { Task { await viewModel.goToToday() } }
+                                .zakfitFont(Styles.dayButtonFont)
+                                .tint(Styles.accentColor)
+                                .buttonStyle(.borderless)
+                                
                         }
                         
                     }
                     
+                    DaySummaryCard(consumed: viewModel.consumedText, burned: viewModel.burnedText, remaining: viewModel.remainingText, ringCaption: viewModel.ringCaption, ringProgress: viewModel.ringProgress, macros: viewModel.macros)
+                    
+                    filters
+                    
+                    if viewModel.meals.isEmpty { emptyCard }
+                    
+                }
+                .textCase(nil)
+                .listRowInsets(Styles.plainInsets)
+                
+            }
+            
+            ForEach(viewModel.meals) { meal in
+                
+                MealCard(meal: meal, onAdd: viewModel.canAdd ? { onAddFood(meal.mealType) } : nil) { item in
+                    
+                    Task { await viewModel.open(item, in: meal) }
+                    
+                } onRemove: { item in
+                    
+                    Task { await viewModel.remove(item, from: meal) }
+                    
+                } onDelete: {
+                    
+                    viewModel.askDelete(meal)
+                    
                 }
                 
             }
-            .padding(.horizontal, Styles.padding)
-            .padding(.top, Styles.topPadding)
-            .padding(.bottom, Styles.bottomPadding)
             
         }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(Styles.listSpacing)
+        .listSectionMargins(.horizontal, Styles.padding)
+        .scrollContentBackground(.hidden)
+        .scrollIndicators(.hidden)
+        .contentMargins(.top, Styles.topPadding, for: .scrollContent)
+        .contentMargins(.bottom, Styles.bottomPadding, for: .scrollContent)
         .refreshable { await viewModel.load() }
         
     }
@@ -170,12 +224,12 @@ struct MealsScreen: View {
                 .zakfitFont(Styles.emptyTitleFont)
                 .foregroundStyle(Styles.primaryColor)
                 .multilineTextAlignment(.center)
-            
+                
             Text(viewModel.emptyMessage)
                 .zakfitFont(Styles.emptyMessageFont)
                 .foregroundStyle(Styles.secondaryColor)
                 .multilineTextAlignment(.center)
-            
+                
             if viewModel.canAdd {
                 
                 InlineButton(title: "Ajouter un aliment", icon: .plus, style: .secondary) {
@@ -203,6 +257,7 @@ fileprivate struct Styles {
     static let chipSpacing = AppToken.Spacing.xs
     static let emptySpacing = AppToken.Spacing.s
     static let padding = AppToken.Spacing.xl3
+    static let plainInsets = EdgeInsets()
     // Même écart sous le titre que les autres onglets
     static let topPadding = AppToken.Spacing.xl4
     // Place pour la barre d'onglets
@@ -219,6 +274,7 @@ fileprivate struct Styles {
     static let primaryColor = AppColor.Text.primary
     static let secondaryColor = AppColor.Text.secondary
     static let accentColor = AppColor.Accent.text
+    static let baseTint = AppColor.Text.primary
     // Boutons de la barre du haut : couleur de base, jamais l'orange de l'app
     static let toolbarButtonColor = AppColor.Text.primary
     
@@ -226,6 +282,6 @@ fileprivate struct Styles {
 
 #Preview {
     
-    NavigationStack { MealsScreen(mealService: PreviewMealService()) }
+    NavigationStack { MealsScreen(mealService: PreviewMealService(), foodService: PreviewFoodService()) }
     
 }

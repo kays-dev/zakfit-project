@@ -10,6 +10,7 @@ enum FoodError : Error {
     case unknownFoodType
     case takenName
     case invalidName
+    case notFound
     
 }
 
@@ -21,6 +22,7 @@ extension FoodError : AbortError {
             
         case .searchTooShort, .macrosOverLimit, .invalidMeasures, .unknownFoodType, .invalidName : .badRequest
         case .takenName : .conflict
+        case .notFound : .notFound
             
         }
         
@@ -36,6 +38,7 @@ extension FoodError : AbortError {
         case .unknownFoodType : "Famille à choisir dans la liste"
         case .takenName : "Tu as déjà un aliment avec ce nom."
         case .invalidName : "Nom obligatoire (150 caractères au maximum)"
+        case .notFound : "Aliment introuvable."
             
         }
         

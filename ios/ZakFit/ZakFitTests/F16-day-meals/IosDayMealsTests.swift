@@ -39,7 +39,7 @@ extension NetworkTests {
             // Arrange : préparer
             let service = StubMealService()
             service.day = DayMealsResponse(date: now, meals: PreviewMealService.meals, total: Nutrients(kcal: 1060.4, protein: 56, carbs: 139.2, fat: 18), burnedKcal: 410, goal: .init(dailyCalories: 1920, proteinG: 130, carbsG: nil, fatG: 60), remainingKcal: 1269.6)
-            let viewModel = MealsViewModel(service: service, calendar: calendar, now: { now })
+            let viewModel = MealsViewModel(service: service, foodService: StubFoodService(), calendar: calendar, now: { now })
             
             // Act : agir
             await viewModel.load()
@@ -79,7 +79,7 @@ extension NetworkTests {
             
             // Arrange : préparer
             let service = StubMealService()
-            let viewModel = MealsViewModel(service: service, calendar: calendar, now: { now })
+            let viewModel = MealsViewModel(service: service, foodService: StubFoodService(), calendar: calendar, now: { now })
             await viewModel.load()
             
             // Act : agir
@@ -134,7 +134,7 @@ extension NetworkTests {
             // Arrange : préparer
             let service = StubMealService()
             let clock = Clock(now)
-            let viewModel = MealsViewModel(service: service, calendar: calendar, now: { clock.date })
+            let viewModel = MealsViewModel(service: service, foodService: StubFoodService(), calendar: calendar, now: { clock.date })
             await viewModel.load()
             
             // Assert : vérifier
@@ -214,7 +214,7 @@ extension NetworkTests {
             // Arrange : préparer
             let service = StubMealService()
             service.dayError = APIError.unreachable
-            let viewModel = MealsViewModel(service: service, calendar: calendar, now: { now })
+            let viewModel = MealsViewModel(service: service, foodService: StubFoodService(), calendar: calendar, now: { now })
             
             // Act : agir
             await viewModel.load()
@@ -260,7 +260,7 @@ extension NetworkTests {
             await session.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             client.onUnauthorized = { session.expireSession() }
-            let viewModel = MealsViewModel(service: MealService(apiClient: client))
+            let viewModel = MealsViewModel(service: MealService(apiClient: client), foodService: StubFoodService())
             StubURLProtocol.result = .success(401)
             StubURLProtocol.body = Data("{}".utf8)
             

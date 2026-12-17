@@ -31,4 +31,10 @@ struct PreviewFoodService: FoodServicing {
         
     }
     
+    func fetchFood(_ foodID: UUID) async throws -> FoodResponse {
+        
+        Self.foods[1]
+        
+    }
+    
 }

@@ -1219,7 +1219,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         mealType: { type: string, enum: [breakfast, lunch, dinner, snack] }
-        date: { type: string, format: date-time, description: Jour du repas (minuit UTC du jour de l'iPhone) }
+        date: { type: string, format: date-time, description: "Jour du repas : minuit UTC du jour de l'iPhone pour un repas créé par l'app ; un repas importé peut porter une heure de ce jour" }
         items:
           type: array
           items:

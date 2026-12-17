@@ -185,6 +185,8 @@ extension UserController {
     //Apports des repas du jour : valeur pour 100 g × quantité × grammes par unité / 100, additionnée sur toutes les lignes
     private func consumedNutrients(userID: UUID, day: Date, on sql: any SQLDatabase) async throws -> NutrientsDTO {
         
+        // Toute la journée (B08) : un repas enregistré à 12:30 est du jour
+        let (dayStart, dayEnd) = GoalDay.mealDayRange(day)
         let row = try await sql.raw("""
             SELECT
                 CAST(COALESCE(SUM(f.kcal_100g * mi.quantity * fm.grams_per_unit / 100), 0) AS DOUBLE) AS kcal,
@@ -195,7 +197,7 @@ extension UserController {
             JOIN meal_items mi ON mi.meal_id = m.id
             JOIN food_measures fm ON fm.id = mi.food_measure_id
             JOIN foods f ON f.id = fm.food_id
-            WHERE m.user_id = \(bind: userID) AND m.date = \(bind: day)
+            WHERE m.user_id = \(bind: userID) AND m.date >= \(bind: dayStart) AND m.date < \(bind: dayEnd)
             """).first()
         
         guard let row else { return .zero }

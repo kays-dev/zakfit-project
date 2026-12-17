@@ -19,6 +19,7 @@ final class UiSummaryMealsTests: XCTestCase {
         app.buttons["Ajouter"].tap()
         let searchFood = app.buttons["Rechercher un aliment"]
         XCTAssertTrue(searchFood.waitForExistence(timeout: 5))
+        attach(app, name: "Menu « + » sans voile")
         searchFood.tap()
         let field = app.textFields["Rechercher un aliment"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))

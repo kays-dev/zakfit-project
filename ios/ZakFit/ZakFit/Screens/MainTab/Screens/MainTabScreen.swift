@@ -80,8 +80,9 @@ struct MainTabScreen: View {
                 
                 ZStack(alignment: .bottom) {
                     
-                    // Voile : toucher en dehors referme le menu
-                    AppColor.Background.scrim
+                    // Sans voile (comme Bevel, F35) : la page et la barre d'onglets restent visibles ; toucher en dehors referme le menu
+                    Styles.menuBackdrop
+                        .contentShape(Rectangle())
                         .ignoresSafeArea()
                         .onTapGesture { viewModel.closeAddMenu() }
                         .accessibilityLabel("Fermer le menu")
@@ -176,6 +177,9 @@ extension MainTabScreen {
 }
 
 fileprivate struct Styles {
+    
+    // Fond du menu « + » : transparent, il ne sert qu'à capter le toucher en dehors
+    static let menuBackdrop = Color.clear
     
     static let menuHorizontalPadding = AppToken.Spacing.l
     // Hauteur de la barre d'onglets + écart, au-dessus de la zone sûre : le menu flotte juste au-dessus de la barre

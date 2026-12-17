@@ -76,6 +76,42 @@ extension DatabaseTests {
             }
         }
         
+        @Test("Un ajout le 12 au déjeuner ne rejoint jamais le déjeuner d'un autre utilisateur enregistré à 12:30 : un nouveau repas est créé à minuit, celui de l'autre reste intact")
+        func testAddNeverJoinsOthersMeal() async throws {
+            try await withTestApp { app in
+                
+                // Arrange : préparer
+                let user = try await createUser(on: app.db)
+                let other = try await createUser(on: app.db, email: "noah@zakfit.app")
+                let egg = try await createFood("Œuf, entier, cuit dur", kcal: 134, on: app.db)
+                let grams = try await addMeasure("g", grams: 1, to: egg, on: app.db)
+                let othersLunch = try await createMeal(user: other, type: "lunch", at: time("2026-12-12", hours: 12.5), lines: [(grams, 100)], on: app.db)
+                let token = try makeToken(for: try user.requireID())
+                
+                // Act : agir
+                try await app.testing().test(.POST, "/main/meals/items", beforeRequest: { req in
+                    
+                    req.headers.bearerAuthorization = BearerAuthorization(token: token)
+                    try req.content.encode(AddMealItemDTO(mealType: "lunch", day: "2026-12-12", foodMeasureId: try grams.requireID(), quantity: 50))
+                    
+                }, afterResponse: { res in
+                    
+                    // Assert : vérifier
+                    #expect(res.status == .created, "\(res.body.string)")
+                    let meal = try res.content.decode(MealResponseDTO.self)
+                    let othersID = try othersLunch.requireID()
+                    let midnight = try GoalDay.day(from: "2026-12-12")
+                    #expect(meal.id != othersID && meal.date == midnight)
+                    
+                })
+                
+                let othersItems = try await MealItem.query(on: app.db).filter(\.$id.$meal.$id == othersLunch.requireID()).all()
+                #expect(othersItems.map(\.quantity) == [100])
+                #expect(try await Meal.query(on: app.db).count() == 2)
+                
+            }
+        }
+        
         @Test("Une ligne déplacée vers le dîner rejoint le dîner du même jour enregistré à 19:45")
         func testMoveJoinsMealAtAnHour() async throws {
             try await withTestApp { app in

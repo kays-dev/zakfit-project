@@ -187,7 +187,6 @@ extension UserController {
         
         // Toute la journée (B08) : un repas enregistré à 12:30 est du jour
         let (dayStart, dayEnd) = GoalDay.mealDayRange(day)
-        
         let row = try await sql.raw("""
             SELECT
                 CAST(COALESCE(SUM(f.kcal_100g * mi.quantity * fm.grams_per_unit / 100), 0) AS DOUBLE) AS kcal,

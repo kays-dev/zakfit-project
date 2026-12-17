@@ -1,4 +1,4 @@
-// Jours des objectifs, partagés par le DTO et le contrôleur.
+// Jours des objectifs et des repas, partagés par les DTO et les contrôleurs.
 
 import Foundation
 
@@ -39,7 +39,8 @@ enum GoalDay {
         
         let start = startOfDay(date)
         
-        return (start, utcCalendar.date(byAdding: .day, value: 1, to: start) ?? start)
+        // Un jour UTC n'a pas de changement d'heure : 24 h en repli
+        return (start, utcCalendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400))
         
     }
     

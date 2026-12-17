@@ -218,7 +218,6 @@ extension MealController {
                 
                 // Toute la journée du repas de départ (B08) ; un nouveau repas est enregistré à minuit UTC
                 let (dayStart, dayEnd) = GoalDay.mealDayRange(meal.date)
-
                 target = try await Meal.query(on: db)
                     .filter(\.$user.$id == userID)
                     .filter(\.$mealType.$id == targetTypeID)
@@ -418,7 +417,7 @@ extension MealController {
             .filter(\.$performedAt < localEnd)
             .all()
             
-        // Les repas sont au jour de l'iPhone (minuit UTC) ; les activités à leur heure, ramenée au jour dans le fuseau de l'iPhone
+        // Les repas sont au jour de l'iPhone (minuit UTC, ou une heure de ce jour) ; les activités à leur heure, ramenée au jour dans le fuseau de l'iPhone
         let filledMeals = meals.filter { $0.id.map(filledMealIDs.contains) ?? false }
         let mealDays = Set(filledMeals.map { GoalDay.text(from: $0.date, in: GoalDay.utcCalendar) })
         let activityDays = Set(activities.map { GoalDay.text(from: $0.performedAt, in: phoneCalendar) })

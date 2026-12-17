@@ -94,31 +94,38 @@ struct MealCard: View {
                     .fill(Styles.divider)
                     .frame(height: Styles.dividerHeight)
                     
-                HStack {
+                // Aujourd'hui : « + Ajouter un aliment » et la poubelle ; un autre jour : « Supprimer » centré (F35)
+                if let onAdd {
                     
-                    if let onAdd {
+                    HStack {
                         
                         InlineButton(title: "Ajouter un aliment", icon: .plus, action: onAdd)
                             .accessibilityLabel("Ajouter un aliment \(meal.mealType.destination)")
                             
-                    }
-                    
-                    Spacer()
-                    
-                    Button(action: onDelete) {
+                        Spacer()
                         
-                        AppImage.Icon.trash.image
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: Styles.iconSize, height: Styles.iconSize)
-                            .frame(width: Styles.touchSize, height: Styles.touchSize)
-                            .contentShape(Rectangle())
+                        Button(action: onDelete) {
                             
+                            AppImage.Icon.trash.image
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: Styles.iconSize, height: Styles.iconSize)
+                                .frame(width: Styles.touchSize, height: Styles.touchSize)
+                                .contentShape(Rectangle())
+                                
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Styles.dangerColor)
+                        .accessibilityLabel("Supprimer le repas")
+                        
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Styles.dangerColor)
-                    .accessibilityLabel("Supprimer le repas")
                     
+                } else {
+                    
+                    InlineButton(title: "Supprimer", icon: .trash, style: .danger, action: onDelete)
+                        .accessibilityLabel("Supprimer le repas")
+                        .frame(maxWidth: .infinity)
+                        
                 }
                 
             }

@@ -227,9 +227,9 @@ extension MealController {
     func removeItem(req: Request) async throws -> Response {
         
         let userID = try req.auth.require(UserPayload.self).id
-        let (meal, _) = try await ownedItem(req: req, userID: userID)
+        let (meal, item) = try await ownedItem(req: req, userID: userID)
         let mealID = try meal.requireID()
-        let measureID = try req.parameters.require("foodMeasureID", as: UUID.self)
+        let measureID = try item.requireID().$foodMeasure.id
         
         let isEmpty = try await req.db.transaction { db in
             

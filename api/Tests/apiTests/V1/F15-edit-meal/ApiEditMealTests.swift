@@ -52,6 +52,9 @@ extension DatabaseTests {
                     #expect(res.status == .ok, "\(res.body.string)")
                     let updated = try res.content.decode(MealResponseDTO.self)
                     #expect(Set(updated.items.map(\.unit)) == ["piece", "serving"])
+                    #expect(updated.items.first { $0.unit == "serving" }?.quantity == 1)
+                    // 3 × 60 g + 100 g = 280 g à 134 kcal pour 100 g
+                    #expect(updated.total.kcal == 375.2)
                     
                 })
                 

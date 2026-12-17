@@ -61,17 +61,23 @@ struct FoodDetailScreen: View {
                     
                     if !isIngredient {
                         
+                        // Capsules avec l'icône de leur repas (F35) : défilement horizontal si elles dépassent
                         section("Repas") {
                             
-                            HStack(spacing: Styles.chipSpacing) {
+                            ScrollView(.horizontal, showsIndicators: false) {
                                 
-                                ForEach(MealType.allCases) { type in
+                                HStack(spacing: Styles.chipSpacing) {
                                     
-                                    Chip(title: type.title, isSelected: viewModel.mealType == type, tone: .food) { viewModel.mealType = type }
+                                    ForEach(MealType.allCases) { type in
+                                        
+                                        Chip(title: type.title, icon: type.icon, isSelected: viewModel.mealType == type, tone: .food) { viewModel.mealType = type }
+                                        
+                                    }
                                     
                                 }
                                 
                             }
+                            .scrollClipDisabled()
                             
                         }
                         

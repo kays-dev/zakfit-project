@@ -40,6 +40,15 @@ final class MealsViewModel {
             
         }
         
+        // Icône du repas (F35) ; « Tous » et « > 500 kcal » n'en ont pas
+        var icon: AppImage.Icon? {
+            
+            if case .mealType(let type) = self { return type.icon }
+            
+            return nil
+            
+        }
+        
     }
     
     static let minKcal = 500

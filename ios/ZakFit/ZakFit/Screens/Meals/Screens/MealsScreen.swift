@@ -215,7 +215,7 @@ struct MealsScreen: View {
                 
                 ForEach(MealsViewModel.Filter.allCases) { filter in
                     
-                    Chip(title: filter.title, isSelected: viewModel.filter == filter) {
+                    Chip(title: filter.title, icon: filter.icon, isSelected: viewModel.filter == filter) {
                         
                         Task { await viewModel.select(filter) }
                         

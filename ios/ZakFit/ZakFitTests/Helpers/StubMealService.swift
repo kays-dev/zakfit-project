@@ -1,4 +1,5 @@
-// Double du service des repas : garde les ajouts reçus, et peut échouer à partir d'un ajout donné ; renvoie la journée préparée.
+// Double du service des repas : garde les ajouts reçus, et peut échouer à partir d'un ajout donné ; renvoie la journée préparée ;
+// garde les modifications, retraits et suppressions reçus (F15), qui peuvent échouer.
 
 import Foundation
 @testable import ZakFit
@@ -19,6 +20,11 @@ final class StubMealService: MealServicing {
     // Jours notés renvoyés par fetchCalendar, et mois demandés
     var calendarDays: [CalendarDayResponse] = []
     private(set) var calendarCalls: [Date] = []
+    // Modifications (F15) : erreur préparée, et appels reçus (repas, mesure de la ligne, corps)
+    var editError: (any Error)?
+    private(set) var updateCalls: [(mealID: UUID, foodMeasureID: UUID, request: EditMealItemRequest)] = []
+    private(set) var removeCalls: [(mealID: UUID, foodMeasureID: UUID)] = []
+    private(set) var deleteCalls: [UUID] = []
     
     func addItem(_ request: AddMealItemRequest) async throws -> MealResponse {
         
@@ -50,6 +56,30 @@ final class StubMealService: MealServicing {
         if let dayError { throw dayError }
         
         return calendarDays
+        
+    }
+    
+    func updateItem(mealID: UUID, foodMeasureID: UUID, _ request: EditMealItemRequest) async throws {
+        
+        updateCalls.append((mealID, foodMeasureID, request))
+        
+        if let editError { throw editError }
+        
+    }
+    
+    func removeItem(mealID: UUID, foodMeasureID: UUID) async throws {
+        
+        removeCalls.append((mealID, foodMeasureID))
+        
+        if let editError { throw editError }
+        
+    }
+    
+    func deleteMeal(_ mealID: UUID) async throws {
+        
+        deleteCalls.append(mealID)
+        
+        if let editError { throw editError }
         
     }
     

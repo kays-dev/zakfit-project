@@ -1,4 +1,4 @@
-// Fiche d'un aliment : unité et quantité, repas, apports calculés en direct ; « Ajouter » renvoie l'aliment choisi au cadre.
+// Fiche d'un aliment : unité et quantité, repas, apports calculés en direct ; « Ajouter » (ou « Enregistrer » pour une ligne de repas) renvoie l'aliment choisi au cadre.
 
 import Foundation
 import Observation
@@ -31,6 +31,31 @@ final class FoodDetailViewModel {
         
         measure = start ?? FoodMeasureResponse(id: UUID(), unit: "g", grams: 1)
         quantityText = start?.isGrams == false ? "1" : "100"
+        
+    }
+    
+    // Ligne d'un repas à modifier : son unité et sa quantité ; une unité absente du menu (« 100 g ») passe en grammes
+    // (« g » existe pour tout aliment : créé d'office par l'API ; sinon, l'unité de la ligne est gardée)
+    init(food: FoodResponse, item: MealItemResponse, mealType: MealType, dailyCalories: Int?) {
+        
+        self.food = food
+        self.mealType = mealType
+        self.dailyCalories = dailyCalories
+        
+        let measures = Self.choices(for: food)
+        
+        if let current = measures.first(where: { $0.id == item.foodMeasureId }) {
+            
+            measure = current
+            quantityText = FoodMeasureResponse.format(item.quantity)
+            
+        } else {
+            
+            let grams = measures.first(where: \.isGrams) ?? FoodMeasureResponse(id: item.foodMeasureId, unit: item.unit, grams: item.gramsPerUnit)
+            measure = grams
+            quantityText = FoodMeasureResponse.format(item.quantity * item.gramsPerUnit / grams.grams)
+            
+        }
         
     }
     
@@ -161,7 +186,7 @@ final class FoodDetailViewModel {
         food.measures
             .filter { $0.unit != "100_g" }
             .sorted { ($0.isGrams ? 0 : $0.grams) < ($1.isGrams ? 0 : $1.grams) }
-        
+            
     }
     
 }

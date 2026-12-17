@@ -8,7 +8,7 @@ enum MealType : String, Codable, CaseIterable, Identifiable {
     case lunch = "lunch"
     case dinner = "dinner"
     case snack = "snack"
-    
+        
     var id: String { rawValue }
     
     // Puces de la fiche et étiquette du cadre (maquettes)
@@ -48,6 +48,20 @@ enum MealType : String, Codable, CaseIterable, Identifiable {
         case .lunch : .sun
         case .dinner : .moonStar
         case .snack : .cookie
+            
+        }
+        
+    }
+    
+    // « Les 2 aliments du déjeuner seront supprimés. »
+    var complement: String {
+        
+        switch self {
+            
+        case .breakfast : "du petit-déjeuner"
+        case .lunch : "du déjeuner"
+        case .dinner : "du dîner"
+        case .snack : "de la collation"
             
         }
         

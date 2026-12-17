@@ -1,5 +1,6 @@
 // Fiche d'un aliment (2ᵉ modale .sheet, par-dessus Ajouter un aliment) : informations nutritionnelles, quantité, repas, « Ajouter au déjeuner ».
 // En mode ingrédient (Créer un aliment) : sans repas, « Ajouter l'ingrédient ».
+// En modification (ligne d'un repas, écran Repas) : sans repas, « Retirer » et « Enregistrer ».
 // « Personnaliser » (aliment Ciqual) ouvre Aliment personnalisé, pré-rempli avec cet aliment.
 
 import SwiftUI
@@ -15,6 +16,8 @@ struct FoodDetailScreen: View {
     // « Personnaliser » : absent en mode ingrédient et pour mes propres aliments
     let onCustomize: (() -> Void)?
     let onAdd: (SelectedFood) -> Void
+    // Modification d'une ligne de repas : « Retirer » ; nil à l'ajout
+    var onRemove: (() -> Void)? = nil
     
     @ScaledMetric(relativeTo: .largeTitle) private var emojiSize = AppToken.Scale.primitive56
     
@@ -24,6 +27,17 @@ struct FoodDetailScreen: View {
         self.isIngredient = isIngredient
         self.onCustomize = onCustomize
         self.onAdd = onAdd
+        
+    }
+    
+    // Modifier une ligne d'un repas : unité et quantité de la ligne
+    init(food: FoodResponse, item: MealItemResponse, mealType: MealType, dailyCalories: Int?, onRemove: @escaping () -> Void, onSave: @escaping (SelectedFood) -> Void) {
+        
+        _viewModel = State(initialValue: FoodDetailViewModel(food: food, item: item, mealType: mealType, dailyCalories: dailyCalories))
+        isIngredient = false
+        onCustomize = nil
+        onAdd = onSave
+        self.onRemove = onRemove
         
     }
     
@@ -45,7 +59,7 @@ struct FoodDetailScreen: View {
                     
                     section("Quantité") { QuantityPicker(viewModel: viewModel, isFocused: $isQuantityFocused) }
                     
-                    if !isIngredient {
+                    if !isIngredient, onRemove == nil {
                         
                         section("Repas") {
                             
@@ -75,13 +89,17 @@ struct FoodDetailScreen: View {
                 // « Personnaliser » à gauche (maquettes), le bouton principal à droite
                 HStack(spacing: Styles.innerSpacing) {
                     
-                    if let onCustomize, !viewModel.food.isMine {
+                    if let onRemove {
+                        
+                        AppButton(title: "Retirer", style: .dangerText, action: onRemove)
+                        
+                    } else if let onCustomize, !viewModel.food.isMine {
                         
                         AppButton(title: "Personnaliser", style: .secondary, action: onCustomize)
                         
                     }
                     
-                    AppButton(title: isIngredient ? "Ajouter l'ingrédient" : viewModel.addTitle) {
+                    AppButton(title: buttonTitle) {
                         
                         guard let selected = viewModel.makeSelection() else { return }
                         
@@ -103,7 +121,7 @@ struct FoodDetailScreen: View {
                     Button(role: .close) { dismiss() }
                         .accessibilityLabel("Fermer")
                         .tint(Styles.toolbarButtonColor)
-                    
+                        
                 }
                 
                 ToolbarItemGroup(placement: .keyboard) {
@@ -119,6 +137,15 @@ struct FoodDetailScreen: View {
         
     }
     
+    // Bouton principal : ajout au repas, ingrédient, ou modification d'une ligne
+    private var buttonTitle: String {
+        
+        if onRemove != nil { return "Enregistrer" }
+        
+        return isIngredient ? "Ajouter l'ingrédient" : viewModel.addTitle
+        
+    }
+    
     // Emoji de la famille, nom, kcal pour 100 g et famille
     private var header: some View {
         
@@ -129,18 +156,18 @@ struct FoodDetailScreen: View {
                 .frame(width: emojiSize, height: emojiSize)
                 .background(Styles.raisedFill, in: RoundedRectangle(cornerRadius: Styles.emojiRadius))
                 .accessibilityHidden(true)
-            
+                
             VStack(alignment: .leading, spacing: Styles.textSpacing) {
                 
                 Text(viewModel.food.name)
                     .zakfitFont(Styles.titleFont)
                     .foregroundStyle(Styles.primaryColor)
                     .accessibilityAddTraits(.isHeader)
-                
+                    
                 Text(viewModel.food.per100gText)
                     .zakfitFont(Styles.subtitleFont)
                     .foregroundStyle(Styles.secondaryColor)
-                
+                    
             }
             
         }
@@ -156,7 +183,7 @@ struct FoodDetailScreen: View {
                 .zakfitFont(Styles.labelFont)
                 .foregroundStyle(Styles.tertiaryColor)
                 .accessibilityAddTraits(.isHeader)
-            
+                
             content()
             
         }

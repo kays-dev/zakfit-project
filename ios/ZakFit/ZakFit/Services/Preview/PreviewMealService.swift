@@ -30,6 +30,12 @@ struct PreviewMealService: MealServicing {
         
     }
     
+    func updateItem(mealID: UUID, foodMeasureID: UUID, _ request: EditMealItemRequest) async throws { }
+    
+    func removeItem(mealID: UUID, foodMeasureID: UUID) async throws { }
+    
+    func deleteMeal(_ mealID: UUID) async throws { }
+    
     // Petit-déjeuner et déjeuner des maquettes
     static let meals = [
         MealResponse(id: UUID(), mealType: .breakfast, items: [

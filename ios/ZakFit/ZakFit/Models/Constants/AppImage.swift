@@ -26,6 +26,7 @@ enum AppImage {
         case moonStar = "Icon/moon-star"
         case cookie = "Icon/cookie"
         case pencil = "Icon/pencil"
+        case trash = "Icon/trash-2"
         case dumbbell = "Icon/dumbbell"
         case wifiOff = "Icon/wifi-off"
         case chevronLeft = "Icon/chevron-left"
@@ -54,7 +55,7 @@ enum AppImage {
         case waves = "Icon/waves"
         case personStanding = "Icon/person-standing"
         case mountain = "Icon/mountain"
-        
+            
         var image: Image {
             
             Image(rawValue)

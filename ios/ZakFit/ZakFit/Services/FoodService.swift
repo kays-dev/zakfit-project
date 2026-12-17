@@ -1,4 +1,4 @@
-// Service des aliments : recherche dans Ciqual et dans « Mes aliments », familles, création d'un aliment personnalisé (routes protégées).
+// Service des aliments : recherche dans Ciqual et dans « Mes aliments », familles, création d'un aliment personnalisé, fiche d'un aliment (routes protégées).
 
 import Foundation
 
@@ -34,6 +34,13 @@ struct FoodService: FoodServicing {
     func createFood(_ request: CreateFoodRequest) async throws -> FoodResponse {
         
         try await apiClient.request(path: "main/foods", method: .post, body: request)
+        
+    }
+    
+    // MARK: Lire un aliment et ses unités (modifier une ligne de repas)
+    func fetchFood(_ foodID: UUID) async throws -> FoodResponse {
+        
+        try await apiClient.request(path: "main/foods/\(foodID.uuidString)")
         
     }
     

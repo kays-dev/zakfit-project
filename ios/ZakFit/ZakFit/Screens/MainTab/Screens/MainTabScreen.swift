@@ -35,7 +35,7 @@ struct MainTabScreen: View {
                 
                 NavigationStack {
                     
-                    MealsScreen(mealService: mealService, dataVersion: viewModel.dataVersion) { mealType in
+                    MealsScreen(mealService: mealService, foodService: foodService, dataVersion: viewModel.dataVersion) { mealType in
                         
                         viewModel.addFood(to: mealType)
                         
@@ -90,7 +90,7 @@ struct MainTabScreen: View {
                         .onTapGesture { viewModel.closeAddMenu() }
                         .accessibilityLabel("Fermer le menu")
                         .accessibilityAddTraits(.isButton)
-                    
+                        
                     AddMenuScreen { action in
                         
                         viewModel.open(action)
@@ -146,7 +146,7 @@ struct MainTabScreen: View {
                 Toast(message: message)
                     .padding(.bottom, Styles.menuBottomPadding)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
-                
+                    
             }
             
         }
@@ -193,5 +193,5 @@ fileprivate struct Styles {
     MainTabScreen(profileService: PreviewProfileService(), goalService: PreviewGoalService(), foodService: PreviewFoodService(), activityService: PreviewActivityService(), mealService: PreviewMealService())
         .environment(SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()))
         .environment(ProfileStore(service: PreviewProfileService()))
-    
+        
 }

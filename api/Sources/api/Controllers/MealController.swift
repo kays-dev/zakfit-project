@@ -1,4 +1,4 @@
-// Repas : types de repas, ajout d'un aliment au repas du jour (F14), repas d'une journée (F16) ; toujours pour l'utilisateur du jeton.
+// Repas : types de repas, ajout d'un aliment au repas du jour (F14), repas d'une journée (F16), modification et suppression (F15) ; toujours pour l'utilisateur du jeton.
 
 import Fluent
 import SQLKit
@@ -23,6 +23,15 @@ struct MealController: RouteCollection {
         //POST /main/meals/items
         meals.post("items", use: addItem)
         
+        //DELETE /main/meals/:mealID
+        meals.delete(":mealID", use: deleteMeal)
+        
+        //PATCH /main/meals/:mealID/items/:foodMeasureID
+        meals.patch(":mealID", "items", ":foodMeasureID", use: editItem)
+        
+        //DELETE /main/meals/:mealID/items/:foodMeasureID
+        meals.delete(":mealID", "items", ":foodMeasureID", use: removeItem)
+        
     }
     
 }
@@ -39,7 +48,7 @@ extension MealController {
             .sort(\.$mealOrder)
             .all()
             .map { try $0.toDTO() }
-        
+            
     }
     
     //Ajouter un aliment au repas du type et du jour : le repas est créé au besoin, la même mesure additionne les quantités (ADR-0010)
@@ -85,7 +94,7 @@ extension MealController {
                 .filter(\.$mealType.$id == typeID)
                 .filter(\.$date == day)
                 .first() ?? Meal()
-            
+                
             if meal.id == nil {
                 
                 meal.$user.id = userID
@@ -131,6 +140,135 @@ extension MealController {
 
 extension MealController {
     
+    //MARK: F15(modifier un repas) methods
+    
+    //Changer la quantité ou l'unité d'une ligne : une unité déjà dans le repas fusionne les deux lignes (quantités additionnées)
+    @Sendable
+    func editItem(req: Request) async throws -> MealResponseDTO {
+        
+        let userID = try req.auth.require(UserPayload.self).id
+        let (meal, item) = try await ownedItem(req: req, userID: userID)
+        
+        // Corps illisible ou incomplet : même message générique que les valeurs hors bornes
+        guard let dto = try? req.content.decode(EditMealItemDTO.self) else {
+            
+            throw MealError.invalidData
+            
+        }
+        
+        let quantity = try dto.validate()
+        let mealID = try meal.requireID()
+        let oldMeasureID = try item.requireID().$foodMeasure.id
+        let newMeasureID = dto.foodMeasureId ?? oldMeasureID
+        
+        // Nouvelle unité : une mesure du même aliment, sinon introuvable
+        if newMeasureID != oldMeasureID {
+            
+            let measures = try await FoodMeasure.query(on: req.db)
+                .filter(\.$id ~~ [oldMeasureID, newMeasureID])
+                .all()
+                
+            guard let old = measures.first(where: { $0.id == oldMeasureID }),
+                  let new = measures.first(where: { $0.id == newMeasureID }),
+                  old.$food.id == new.$food.id else {
+                
+                throw MealError.foodNotFound
+                
+            }
+            
+        }
+        
+        try await req.db.transaction { db in
+            
+            guard newMeasureID != oldMeasureID else {
+                
+                item.quantity = quantity
+                try await item.update(on: db)
+                
+                return
+                
+            }
+            
+            // La ligne change de mesure (clé composée) : l'ancienne part, la nouvelle la remplace ou s'additionne
+            try await MealItem.query(on: db)
+                .filter(\.$id.$meal.$id == mealID)
+                .filter(\.$id.$foodMeasure.$id == oldMeasureID)
+                .delete()
+                
+            if let existing = try await MealItem.query(on: db)
+                .filter(\.$id.$meal.$id == mealID)
+                .filter(\.$id.$foodMeasure.$id == newMeasureID)
+                .first() {
+                
+                existing.quantity += quantity
+                
+                guard existing.quantity <= AddMealItemDTO.maxQuantity else { throw MealError.invalidData }
+                
+                try await existing.update(on: db)
+                
+            } else {
+                
+                let line = MealItem()
+                line.$id.$meal.id = mealID
+                line.$id.$foodMeasure.id = newMeasureID
+                line.quantity = quantity
+                try await line.create(on: db)
+                
+            }
+            
+        }
+        
+        return try await mealResponse(meal, type: meal.mealType, on: req.db)
+        
+    }
+    
+    //Retirer une ligne : le repas mis à jour, ou 204 si c'était sa dernière ligne (le repas vide est supprimé)
+    @Sendable
+    func removeItem(req: Request) async throws -> Response {
+        
+        let userID = try req.auth.require(UserPayload.self).id
+        let (meal, _) = try await ownedItem(req: req, userID: userID)
+        let mealID = try meal.requireID()
+        let measureID = try req.parameters.require("foodMeasureID", as: UUID.self)
+        
+        let isEmpty = try await req.db.transaction { db in
+            
+            try await MealItem.query(on: db)
+                .filter(\.$id.$meal.$id == mealID)
+                .filter(\.$id.$foodMeasure.$id == measureID)
+                .delete()
+                
+            guard try await MealItem.query(on: db).filter(\.$id.$meal.$id == mealID).count() == 0 else { return false }
+            
+            try await meal.delete(on: db)
+            
+            return true
+            
+        }
+        
+        if isEmpty { return Response(status: .noContent) }
+        
+        return try await mealResponse(meal, type: meal.mealType, on: req.db).encodeResponse(for: req)
+        
+    }
+    
+    //Supprimer un repas et ses lignes (suppression en cascade dans la base)
+    @Sendable
+    func deleteMeal(req: Request) async throws -> HTTPStatus {
+        
+        let userID = try req.auth.require(UserPayload.self).id
+        let meal = try await ownedMeal(req: req, userID: userID)
+        
+        try await meal.delete(on: req.db)
+        
+        return .noContent
+        
+    }
+    
+}
+
+extension MealController {
+    
     //MARK: F16(consulter les repas du jour) methods
     
     //Repas d'une journée : les filtres réduisent la liste, les totaux, les kcal brûlées et le restant comptent toute la journée
@@ -163,7 +301,7 @@ extension MealController {
             .filter(\.$startDate <= day)
             .sort(\.$startDate, .descending)
             .first()
-        
+            
         let filtered = meals.filter { meal in
             
             (query.mealType.map { meal.mealType == $0 } ?? true) && (minKcal.map { meal.total.kcal > $0 } ?? true)
@@ -204,19 +342,19 @@ extension MealController {
             .filter(\.$date >= utcStart)
             .filter(\.$date < utcEnd)
             .all()
-        
+            
         // Repas vidés de leurs aliments : pas de point
         let filledMealIDs = meals.isEmpty ? [] : Set(try await MealItem.query(on: req.db)
             .filter(\.$id.$meal.$id ~~ meals.compactMap(\.id))
             .all()
             .compactMap { $0.id?.$meal.id })
-        
+            
         let activities = try await Activity.query(on: req.db)
             .filter(\.$user.$id == userID)
             .filter(\.$performedAt >= localStart)
             .filter(\.$performedAt < localEnd)
             .all()
-        
+            
         // Les repas sont au jour de l'iPhone (minuit UTC) ; les activités à leur heure, ramenée au jour dans le fuseau de l'iPhone
         let filledMeals = meals.filter { $0.id.map(filledMealIDs.contains) ?? false }
         let mealDays = Set(filledMeals.map { GoalDay.text(from: $0.date, in: GoalDay.utcCalendar) })
@@ -245,17 +383,17 @@ extension MealController {
             .with(\.$mealType)
             .all()
             .sorted { $0.mealType.mealOrder < $1.mealType.mealOrder }
-        
+            
         let items = try await MealItem.query(on: db)
             .filter(\.$id.$meal.$id ~~ meals.compactMap(\.id))
             .all()
-        
+            
         let measures = try await FoodMeasure.query(on: db)
             .filter(\.$id ~~ items.compactMap { $0.id?.$foodMeasure.id })
             .with(\.$food)
             .with(\.$foodUnit)
             .all()
-        
+            
         return try meals.map { meal in
             
             try meal.toDTO(type: meal.mealType, items: items.filter { $0.id?.$meal.id == meal.id }, measures: measures)
@@ -274,8 +412,51 @@ extension MealController {
             FROM activities
             WHERE user_id = \(bind: userID) AND performed_at >= \(bind: start) AND performed_at < \(bind: end)
             """).first()
-        
+            
         return try row?.decode(column: "burned", as: Int.self) ?? 0
+        
+    }
+    
+}
+
+extension MealController {
+    
+    //MARK: F15(modifier un repas) helpers
+    
+    //Repas de l'utilisateur du jeton, avec son type ; celui d'un autre, ou un identifiant illisible, est introuvable
+    private func ownedMeal(req: Request, userID: UUID) async throws -> Meal {
+        
+        guard let mealID = req.parameters.get("mealID", as: UUID.self),
+              let meal = try await Meal.query(on: req.db)
+            .filter(\.$id == mealID)
+            .filter(\.$user.$id == userID)
+            .with(\.$mealType)
+            .first() else {
+            
+            throw MealError.mealNotFound
+            
+        }
+        
+        return meal
+        
+    }
+    
+    //Ligne d'un de mes repas ; une mesure absente du repas est introuvable
+    private func ownedItem(req: Request, userID: UUID) async throws -> (Meal, MealItem) {
+        
+        let meal = try await ownedMeal(req: req, userID: userID)
+        
+        guard let measureID = req.parameters.get("foodMeasureID", as: UUID.self),
+              let item = try await MealItem.query(on: req.db)
+            .filter(\.$id.$meal.$id == meal.requireID())
+            .filter(\.$id.$foodMeasure.$id == measureID)
+            .first() else {
+            
+            throw MealError.foodNotFound
+            
+        }
+        
+        return (meal, item)
         
     }
     
@@ -291,13 +472,13 @@ extension MealController {
         let items = try await MealItem.query(on: db)
             .filter(\.$id.$meal.$id == meal.requireID())
             .all()
-        
+            
         let measures = try await FoodMeasure.query(on: db)
             .filter(\.$id ~~ items.compactMap { $0.id?.$foodMeasure.id })
             .with(\.$food)
             .with(\.$foodUnit)
             .all()
-        
+            
         return try meal.toDTO(type: type, items: items, measures: measures)
         
     }

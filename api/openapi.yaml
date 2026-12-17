@@ -598,6 +598,37 @@ paths:
               example:
                 error: true
                 reason: Tu as déjà un aliment avec ce nom.
+  /main/foods/{foodId}:
+    get:
+      tags: [Aliments]
+      summary: Fiche d'un aliment
+      description: Aliment Ciqual ou personnalisé de l'utilisateur du jeton, avec ses unités (changer l'unité d'une ligne de repas).
+      operationId: getFood
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: foodId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Aliment et ses mesures
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Food'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Aliment inconnu, ou aliment personnalisé d'un autre utilisateur
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Aliment introuvable.
   /main/food-types:
     get:
       tags: [Aliments]
@@ -767,7 +798,110 @@ paths:
               example:
                 error: true
                 reason: Aliment introuvable.
+  /main/meals/{mealId}:
+    delete:
+      tags: [Repas]
+      summary: Supprimer un repas
+      description: Le repas et toutes ses lignes sont supprimés (l'app demande une confirmation avant l'envoi).
+      operationId: deleteMeal
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/MealId'
+      responses:
+        '204':
+          description: Repas supprimé
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/MealNotFound'
+  /main/meals/{mealId}/items/{foodMeasureId}:
+    patch:
+      tags: [Repas]
+      summary: Modifier une ligne d'un repas
+      description: |
+        Change la quantité, et l'unité si `foodMeasureId` désigne une autre mesure du même aliment.
+        Si l'aliment est déjà dans le repas avec la nouvelle unité, les deux lignes fusionnent et les quantités s'additionnent (99 999,9 au plus).
+        Mêmes validations que l'ajout.
+      operationId: editMealItem
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/MealId'
+        - $ref: '#/components/parameters/FoodMeasureId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditMealItemRequest'
+      responses:
+        '200':
+          description: Repas mis à jour avec ses lignes et ses totaux
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealResponse'
+        '400':
+          description: Quantité hors 0–99 999,9 (après fusion comprise) ou corps mal formé ; rien ne change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Erreur lors de l'enregistrement des données.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Repas d'un autre utilisateur ou inconnu (« Repas introuvable. ») ; ligne absente du repas, ou unité qui n'est pas prévue pour cet aliment (« Aliment introuvable. »)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: true
+                reason: Aliment introuvable.
+    delete:
+      tags: [Repas]
+      summary: Retirer une ligne d'un repas
+      description: Renvoie le repas mis à jour ; si c'était sa dernière ligne, le repas vide est supprimé (204).
+      operationId: removeMealItem
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/MealId'
+        - $ref: '#/components/parameters/FoodMeasureId'
+      responses:
+        '200':
+          description: Repas mis à jour avec ses lignes et ses totaux
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealResponse'
+        '204':
+          description: Dernière ligne retirée, le repas est supprimé
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Repas d'un autre utilisateur ou inconnu (« Repas introuvable. »), ou ligne absente du repas (« Aliment introuvable. »)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
+  parameters:
+    MealId:
+      name: mealId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    FoodMeasureId:
+      name: foodMeasureId
+      in: path
+      required: true
+      description: Mesure de l'aliment de la ligne (identifie la ligne dans le repas)
+      schema: { type: string, format: uuid }
   securitySchemes:
     bearerAuth:
       type: http
@@ -784,6 +918,15 @@ components:
           example:
             error: true
             reason: Session expirée ou invalide. Reconnecte-toi.
+    MealNotFound:
+      description: Repas d'un autre utilisateur ou inconnu
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: true
+            reason: Repas introuvable.
   schemas:
     RegisterRequest:
       type: object
@@ -1042,6 +1185,12 @@ components:
         day: { type: string, format: date, description: Jour de l'iPhone (AAAA-MM-JJ), example: '2026-12-12' }
         foodMeasureId: { type: string, format: uuid }
         quantity: { type: number, minimum: 0, exclusiveMinimum: true, maximum: 99999.9, description: Nombre d'unités de la mesure, example: 150 }
+    EditMealItemRequest:
+      type: object
+      required: [quantity]
+      properties:
+        quantity: { type: number, minimum: 0, exclusiveMinimum: true, maximum: 99999.9, description: Nombre d'unités de la mesure, example: 3 }
+        foodMeasureId: { type: string, format: uuid, nullable: true, description: Autre mesure du même aliment pour changer d'unité ; absente, l'unité ne change pas }
     Nutrients:
       type: object
       required: [kcal, protein, carbs, fat]

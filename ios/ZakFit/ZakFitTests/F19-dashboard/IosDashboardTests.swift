@@ -54,7 +54,7 @@ extension NetworkTests {
             #expect(viewModel.lastActivityText == "Course à pied · lun. 18:30")
             #expect(viewModel.mealCards.map(\.mealType) == [.breakfast, .lunch, .dinner, .snack])
             #expect(viewModel.mealCards.map(\.kcalText) == ["420", nil, nil, nil])
-            #expect(viewModel.activities.count == 1 && viewModel.canAdd)
+            #expect(viewModel.activities.count == 1)
             // Bande : lundi 14 au dimanche 20, mercredi choisi, jeudi et après indisponibles, points du lundi
             #expect(viewModel.weekDays.map(\.number) == [14, 15, 16, 17, 18, 19, 20])
             #expect(viewModel.weekDays.map(\.letter) == ["L", "M", "M", "J", "V", "S", "D"])
@@ -101,7 +101,7 @@ extension NetworkTests {
             #expect(profile.summaryDays == [Self.calendar.startOfDay(for: Self.now), monday])
             #expect(Self.calendar.isDate(viewModel.day, inSameDayAs: monday))
             #expect(viewModel.remainingText == "1270")
-            #expect(!viewModel.canAdd && viewModel.weekDays[0].isSelected && !viewModel.showsGoalBanner)
+            #expect(viewModel.weekDays[0].isSelected && !viewModel.showsGoalBanner)
             // La dernière séance est de ce jour-là : l'heure seule
             #expect(viewModel.lastActivityText == "Course à pied · 18:30")
             
@@ -176,7 +176,7 @@ extension NetworkTests {
             #expect(noahStore.profile?.gender == .male && !other.showsGenderBanner)
             #expect(noahService.updateCalls.count == 1)
             defaults.removePersistentDomain(forName: "IosDashboardTests")
-            
+                
         }
         
         @Test("Une session expirée au chargement ramène à la connexion (jeton effacé) ; la synthèse est demandée sur /main/me/summary avec le jour et le fuseau")
@@ -191,7 +191,7 @@ extension NetworkTests {
             client.onUnauthorized = { session.expireSession() }
             let profileStore = ProfileStore(service: ProfileService(apiClient: client))
             let summaryRequest = try await summaryRequestURL(service: ProfileService(apiClient: client))
-            let viewModel = SummaryViewModel(profileStore: profileStore, profileService: ProfileService(apiClient: client), mealService: MealService(apiClient: client), activityService: ActivityService(apiClient: client))
+            let viewModel = SummaryViewModel(profileStore: profileStore, profileService: ProfileService(apiClient: client), mealService: MealService(apiClient: client), foodService: StubFoodService(), activityService: ActivityService(apiClient: client))
             StubURLProtocol.result = .success(401)
             StubURLProtocol.body = Data("{}".utf8)
             
@@ -218,7 +218,7 @@ extension NetworkTests.IosDashboardTests {
     
     private func makeViewModel(profile: StubProfileService, profileStore: ProfileStore, meals: StubMealService, activities: StubActivityService, defaults: UserDefaults = UserDefaults(suiteName: "IosDashboardTestsDefault") ?? .standard) -> SummaryViewModel {
         
-        SummaryViewModel(profileStore: profileStore, profileService: profile, mealService: meals, activityService: activities, defaults: defaults, calendar: Self.calendar, now: { Self.now })
+        SummaryViewModel(profileStore: profileStore, profileService: profile, mealService: meals, foodService: StubFoodService(), activityService: activities, defaults: defaults, calendar: Self.calendar, now: { Self.now })
         
     }
     

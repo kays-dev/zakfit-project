@@ -1,4 +1,4 @@
-// Tests d'interface de la story ios-dashboard (F19) : Résumé de Kayla (cartes du jour, repas, « + Ajouter un aliment » qui ouvre la recherche sur ce repas) ;
+// Tests d'interface de la story ios-dashboard (F19) : Résumé de Kayla (cartes du jour, repas sans « + Ajouter un aliment » depuis F35) ;
 // Léa (genre non précisé, sans objectif, sans séance) : encadré « Affine ton objectif » masqué par la croix, anneau en « — », encadré « Aucun objectif calorique » qui ouvre Objectifs, « Rien de noté pour ce jour » dans Activités.
 
 import XCTest
@@ -12,7 +12,7 @@ final class UiDashboardTests: XCTestCase {
     }
     
     @MainActor
-    func testSummaryShowsDayAndOpensAddFood() async throws {
+    func testSummaryShowsDayAndMeals() async throws {
         
         // Arrange : préparer
         // L'app ouverte sur le Résumé avec la session de Kayla
@@ -27,14 +27,8 @@ final class UiDashboardTests: XCTestCase {
         // La carte d'un repas se lit d'un bloc (« Petit-déjeuner, 420 kcal »)
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Petit-déjeuner'")).firstMatch.exists)
         
-        // Act : agir
-        let addLunch = app.buttons["Ajouter un aliment au déjeuner"]
-        XCTAssertTrue(addLunch.waitForExistence(timeout: 5))
-        addLunch.tap()
-        
-        // Assert : vérifier
-        // La recherche d'aliment s'ouvre
-        XCTAssertTrue(app.textFields["Rechercher un aliment"].waitForExistence(timeout: 10))
+        // Le Résumé sert à voir sa journée : aucun « + Ajouter un aliment » (F35)
+        XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Ajouter un aliment'")).firstMatch.exists)
         
     }
     

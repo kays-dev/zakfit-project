@@ -1,4 +1,5 @@
-// Repas en version courte du Résumé (composant MealCardCompact) : pastille et type, total en kcal ou « — » s'il est vide, « + Ajouter un aliment ».
+// Repas en version courte du Résumé (composant MealCardCompact) : pastille et type, total en kcal ou « — » s'il est vide, une ligne par aliment (nom, kcal).
+// Toucher un aliment ouvre sa fiche en modification, comme dans l'écran Repas (F35) ; pas d'ajout ici.
 
 import SwiftUI
 
@@ -7,8 +8,8 @@ struct MealCardCompact: View {
     let mealType: MealType
     // nil : repas vide
     let kcal: String?
-    // nil : jour passé, l'ajout se fait seulement aujourd'hui
-    let onAdd: (() -> Void)?
+    var items: [MealItemResponse] = []
+    var onOpen: (MealItemResponse) -> Void = { _ in }
     
     var body: some View {
         
@@ -22,7 +23,7 @@ struct MealCardCompact: View {
                     .zakfitFont(Styles.titleFont)
                     .foregroundStyle(Styles.primaryColor)
                     .lineLimit(1)
-                
+                    
                 Spacer(minLength: Styles.valueSpacing)
                 
                 HStack(alignment: .firstTextBaseline, spacing: Styles.valueSpacing) {
@@ -31,16 +32,16 @@ struct MealCardCompact: View {
                         
                         Text(kcal)
                             .zakfitFont(Styles.valueFont)
-                        
+                            
                         Text("kcal")
                             .zakfitFont(Styles.unitFont)
-                        
+                            
                     } else {
                         
                         // Le tiret en police du texte : en Doto il se lit « -- »
                         Text("—")
                             .zakfitFont(Styles.missingFont)
-                        
+                            
                     }
                     
                 }
@@ -51,10 +52,38 @@ struct MealCardCompact: View {
             }
             .accessibilityElement(children: .combine)
             
-            if let onAdd {
+            ForEach(items) { item in
                 
-                InlineButton(title: "Ajouter un aliment", icon: .plus, action: onAdd)
-                    .accessibilityLabel("Ajouter un aliment au \(mealType.name.lowercased())")
+                Button { onOpen(item) } label: {
+                    
+                    HStack {
+                        
+                        Text(item.foodName)
+                            .zakfitFont(Styles.nameFont)
+                            .foregroundStyle(Styles.primaryColor)
+                            .multilineTextAlignment(.leading)
+                            
+                        Spacer(minLength: Styles.spacing)
+                        
+                        HStack(alignment: .firstTextBaseline, spacing: Styles.valueSpacing) {
+                            
+                            Text("\(Int(item.nutrients.kcal.rounded()))")
+                                .zakfitFont(Styles.valueFont)
+                                
+                            Text("kcal")
+                                .zakfitFont(Styles.unitFont)
+                                
+                        }
+                        .foregroundStyle(Styles.primaryColor)
+                        
+                    }
+                    .padding(.vertical, Styles.itemPadding)
+                    .contentShape(Rectangle())
+                    
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Touche pour modifier la quantité ou le repas")
                 
             }
             
@@ -72,11 +101,13 @@ fileprivate struct Styles {
     
     static let spacing = AppToken.Spacing.s
     static let valueSpacing = AppToken.Spacing.xs3
+    static let itemPadding = AppToken.Spacing.xs
     static let horizontalPadding = AppToken.Spacing.xl2
     static let verticalPadding = AppToken.Spacing.l
     static let radius = AppToken.Radius.card
     static let background = AppColor.Background.surface
     static let titleFont = AppFont.Title.title2
+    static let nameFont = AppFont.Text.body
     static let valueFont = AppFont.Number.numberM
     static let unitFont = AppFont.Text.footnote
     static let missingFont = AppFont.Text.body
@@ -89,9 +120,8 @@ fileprivate struct Styles {
     
     VStack(spacing: AppToken.Spacing.l) {
         
-        MealCardCompact(mealType: .breakfast, kcal: "420") { }
-        MealCardCompact(mealType: .dinner, kcal: nil) { }
-        MealCardCompact(mealType: .snack, kcal: nil, onAdd: nil)
+        MealCardCompact(mealType: .breakfast, kcal: "420", items: PreviewMealService.meals[0].items)
+        MealCardCompact(mealType: .dinner, kcal: nil)
         
     }
     .padding()

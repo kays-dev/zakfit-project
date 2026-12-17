@@ -21,11 +21,7 @@ struct MainTabScreen: View {
                 
                 NavigationStack {
                     
-                    SummaryScreen(profileStore: profileStore, profileService: profileService, goalService: goalService, mealService: mealService, activityService: activityService, dataVersion: viewModel.dataVersion) { mealType in
-                        
-                        viewModel.addFood(to: mealType)
-                        
-                    }
+                    SummaryScreen(profileStore: profileStore, profileService: profileService, goalService: goalService, mealService: mealService, foodService: foodService, activityService: activityService, dataVersion: viewModel.dataVersion, onDataChange: { viewModel.didChangeData() })
                     
                 }
                 

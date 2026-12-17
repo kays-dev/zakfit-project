@@ -13,16 +13,20 @@ final class SummaryViewModel {
         case loading
         case failed(String)
         case loaded
-        
+            
     }
     
-    // Carte courte d'un repas : type, total en kcal ou « — » s'il est vide
+    // Carte courte d'un repas : type, total en kcal ou « — » s'il est vide, ses aliments (F35)
     struct MealCardItem: Identifiable {
         
         let mealType: MealType
         let kcalText: String?
+        // nil : repas vide
+        let meal: MealResponse?
         
         var id: MealType { mealType }
+        
+        var items: [MealItemResponse] { meal?.items ?? [] }
         
     }
     
@@ -44,20 +48,24 @@ final class SummaryViewModel {
     private let profileService: any ProfileServicing
     private let mealService: any MealServicing
     private let activityService: any ActivityServicing
+    // Fiche d'un aliment touché (F35) : la même que dans Repas
+    let editor: MealLineEditor
     private let defaults: UserDefaults
     private let calendar: Calendar
     private let now: () -> Date
     
-    init(profileStore: ProfileStore, profileService: any ProfileServicing, mealService: any MealServicing, activityService: any ActivityServicing, defaults: UserDefaults = .standard, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+    init(profileStore: ProfileStore, profileService: any ProfileServicing, mealService: any MealServicing, foodService: any FoodServicing, activityService: any ActivityServicing, defaults: UserDefaults = .standard, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
         
         self.profileStore = profileStore
         self.profileService = profileService
         self.mealService = mealService
         self.activityService = activityService
+        editor = MealLineEditor(service: mealService, foodService: foodService)
         self.defaults = defaults
         self.calendar = calendar
         self.now = now
         day = calendar.startOfDay(for: now())
+        editor.reload = { [weak self] in await self?.load() }
         
     }
     
@@ -85,10 +93,10 @@ final class SummaryViewModel {
         
     }
     
-    // « + Ajouter un aliment » : le repas du jour seulement, comme l'écran Repas
-    var canAdd: Bool {
+    // Objectif du jour pour l'anneau de la fiche d'un aliment
+    var dailyCalories: Int? {
         
-        isToday
+        summary?.goal?.dailyCalories
         
     }
     
@@ -217,7 +225,7 @@ final class SummaryViewModel {
         
     }
     
-    // Les 4 repas, toujours affichés, même vides
+    // Les 4 repas, toujours affichés, même vides, avec leurs aliments
     var mealCards: [MealCardItem] {
         
         MealType.allCases.map { type in
@@ -225,7 +233,7 @@ final class SummaryViewModel {
             // Repas sans aliment (ou vidé) : « — »
             let meal = meals.first { $0.mealType == type && !$0.items.isEmpty }
             
-            return MealCardItem(mealType: type, kcalText: meal.map { "\(Int($0.total.kcal.rounded()))" })
+            return MealCardItem(mealType: type, kcalText: meal.map { "\(Int($0.total.kcal.rounded()))" }, meal: meal)
             
         }
         
@@ -294,7 +302,7 @@ final class SummaryViewModel {
         
         dismissedBannerAccounts.insert(id)
         defaults.set(true, forKey: Self.bannerKey(for: id))
-        
+            
     }
     
 }

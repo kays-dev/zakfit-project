@@ -75,7 +75,7 @@ struct MealCard: View {
                 .listRowInsets(Styles.itemInsets)
                 .swipeActions(edge: .trailing) {
                     
-                    // Fond gris, poubelle et « Retirer » en rouge : dessinés dans une image (iOS écrit le titre d'une action en blanc)
+                    // Sans fond (le fond de la page), poubelle et « Retirer » en rouge : dessinés dans une image (iOS écrit le titre d'une action en blanc)
                     Button(role: .destructive) { onRemove(item) } label: {
                         
                         Label { Text("Retirer") } icon: { removeImage }
@@ -193,7 +193,8 @@ fileprivate struct Styles {
     static let touchSize = AppToken.Size.touchTarget
     static let dividerHeight = AppToken.Border.thin
     static let background = AppColor.Background.surface
-    static let swipeBackground = AppColor.Background.raised
+    // Action « Retirer » sans fond : on voit le fond de la page
+    static let swipeBackground = Color.clear
     static let divider = AppColor.Border.divider
     static let titleFont = AppFont.Title.title2
     static let nameFont = AppFont.Text.body

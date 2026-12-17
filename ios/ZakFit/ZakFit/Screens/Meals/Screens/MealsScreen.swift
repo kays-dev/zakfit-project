@@ -111,6 +111,8 @@ struct MealsScreen: View {
         }
         // À l'ouverture de l'onglet, puis après chaque ajout
         .task(id: dataVersion) { await viewModel.load() }
+        // Couleur de base pour tout l'écran (alertes : « Annuler » en blanc, pas l'orange de l'app)
+        .tint(Styles.baseTint)
         
     }
     
@@ -270,6 +272,7 @@ fileprivate struct Styles {
     static let primaryColor = AppColor.Text.primary
     static let secondaryColor = AppColor.Text.secondary
     static let accentColor = AppColor.Accent.text
+    static let baseTint = AppColor.Text.primary
     // Boutons de la barre du haut : couleur de base, jamais l'orange de l'app
     static let toolbarButtonColor = AppColor.Text.primary
     

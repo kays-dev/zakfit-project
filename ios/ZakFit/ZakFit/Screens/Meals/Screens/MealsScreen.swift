@@ -15,9 +15,12 @@ struct MealsScreen: View {
     // « + Ajouter un aliment » : Ajouter un aliment s'ouvre sur ce repas
     let onAddFood: (MealType) -> Void
     
-    init(mealService: any MealServicing, foodService: any FoodServicing, dataVersion: Int = 0, onAddFood: @escaping (MealType) -> Void = { _ in }) {
+    init(mealService: any MealServicing, foodService: any FoodServicing, dataVersion: Int = 0, onDataChange: @escaping () -> Void = { }, onAddFood: @escaping (MealType) -> Void = { _ in }) {
         
-        _viewModel = State(initialValue: MealsViewModel(service: mealService, foodService: foodService))
+        let viewModel = MealsViewModel(service: mealService, foodService: foodService)
+        // Une modification recharge aussi les autres onglets (Résumé, Historique)
+        viewModel.editor.onChange = onDataChange
+        _viewModel = State(initialValue: viewModel)
         self.mealService = mealService
         self.dataVersion = dataVersion
         self.onAddFood = onAddFood
@@ -75,15 +78,15 @@ struct MealsScreen: View {
             .presentationDragIndicator(.visible)
             
         }
-        .sheet(item: $viewModel.editing) { line in
+        .sheet(item: Binding(get: { viewModel.editor.editing }, set: { viewModel.editor.editing = $0 })) { line in
             
             FoodDetailScreen(food: line.food, item: line.item, mealType: line.meal.mealType, dailyCalories: viewModel.dailyCalories) {
                 
-                Task { await viewModel.removeEditing() }
+                Task { await viewModel.editor.removeEditing() }
                 
             } onSave: { selection in
                 
-                Task { await viewModel.save(selection) }
+                Task { await viewModel.editor.save(selection) }
                 
             }
             .presentationDragIndicator(.visible)
@@ -100,13 +103,13 @@ struct MealsScreen: View {
             Text(viewModel.deleteMessage)
             
         }
-        .alert("Action impossible", isPresented: Binding(get: { viewModel.actionError != nil }, set: { if !$0 { viewModel.actionError = nil } })) {
+        .alert("Action impossible", isPresented: Binding(get: { viewModel.editor.actionError != nil }, set: { if !$0 { viewModel.editor.actionError = nil } })) {
             
             Button("OK", role: .cancel) { }
             
         } message: {
             
-            Text(viewModel.actionError ?? "")
+            Text(viewModel.editor.actionError ?? "")
             
         }
         // À l'ouverture de l'onglet, puis après chaque ajout
@@ -163,11 +166,11 @@ struct MealsScreen: View {
                 
                 MealCard(meal: meal, onAdd: viewModel.canAdd ? { onAddFood(meal.mealType) } : nil) { item in
                     
-                    Task { await viewModel.open(item, in: meal) }
+                    Task { await viewModel.editor.open(item, in: meal) }
                     
                 } onRemove: { item in
                     
-                    Task { await viewModel.remove(item, from: meal) }
+                    Task { await viewModel.editor.remove(item, from: meal) }
                     
                 } onDelete: {
                     

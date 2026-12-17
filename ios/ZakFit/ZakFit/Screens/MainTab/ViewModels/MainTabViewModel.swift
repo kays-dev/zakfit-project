@@ -94,6 +94,13 @@ final class MainTabViewModel {
         
     }
     
+    //Une ligne de repas modifiée, déplacée ou retirée, un repas supprimé (Repas, Résumé) : tous les onglets se rechargent
+    func didChangeData() {
+        
+        dataVersion += 1
+        
+    }
+    
     //Fermer le menu (toucher en dehors)
     func closeAddMenu() {
         

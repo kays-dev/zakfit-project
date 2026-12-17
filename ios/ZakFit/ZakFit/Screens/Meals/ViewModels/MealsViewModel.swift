@@ -1,5 +1,5 @@
 // Repas : journée choisie (aujourd'hui par défaut), filtres appliqués par l'API, résumé du jour (consommé, restant, brûlé, macros) ;
-// modifier ou retirer une ligne, supprimer un repas (après confirmation), puis relire la journée.
+// modifier ou retirer une ligne (MealLineEditor), supprimer un repas (après confirmation), puis relire la journée.
 
 import Foundation
 import Observation
@@ -50,26 +50,26 @@ final class MealsViewModel {
     private(set) var filter: Filter = .all
     // Aucun jour choisi : l'écran suit aujourd'hui, même après minuit
     private(set) var followsToday = true
-    // Ligne ouverte dans la fiche de l'aliment, repas à supprimer (alerte), échec d'une modification (alerte)
-    var editing: EditingLine?
+    // Repas à supprimer (alerte)
     var mealToDelete: MealResponse?
-    var actionError: String?
     
     // MARK: - Données
     private(set) var response: DayMealsResponse?
     
     private let service: any MealServicing
-    private let foodService: any FoodServicing
+    // Fiche d'une ligne (ouvrir, enregistrer, retirer), partagée avec le Résumé
+    let editor: MealLineEditor
     private let calendar: Calendar
     private let now: () -> Date
     
     init(service: any MealServicing, foodService: any FoodServicing, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
         
         self.service = service
-        self.foodService = foodService
+        editor = MealLineEditor(service: service, foodService: foodService)
         self.calendar = calendar
         self.now = now
         day = calendar.startOfDay(for: now())
+        editor.reload = { [weak self] in await self?.load() }
         
     }
     
@@ -253,52 +253,6 @@ final class MealsViewModel {
         
     }
     
-    //Toucher une ligne : relire l'aliment et ses unités, puis ouvrir sa fiche
-    func open(_ item: MealItemResponse, in meal: MealResponse) async {
-        
-        do {
-            
-            let food = try await foodService.fetchFood(item.foodId)
-            editing = EditingLine(meal: meal, item: item, food: food)
-            
-        } catch {
-            
-            if case APIError.badStatus(401) = error { return }
-            
-            actionError = Self.message(for: error)
-            
-        }
-        
-    }
-    
-    //« Enregistrer » dans la fiche : nouvelle quantité et unité de la ligne ouverte
-    func save(_ selection: SelectedFood) async {
-        
-        guard let line = editing else { return }
-        
-        editing = nil
-        
-        await change { try await self.service.updateItem(mealID: line.meal.id, foodMeasureID: line.item.foodMeasureId, EditMealItemRequest(quantity: selection.quantity, foodMeasureId: selection.measure.id)) }
-        
-    }
-    
-    //« Retirer » dans la fiche de la ligne ouverte
-    func removeEditing() async {
-        
-        guard let line = editing else { return }
-        
-        editing = nil
-        await remove(line.item, from: line.meal)
-        
-    }
-    
-    //Retirer une ligne (glisser vers la gauche, ou la fiche) ; la dernière supprime le repas
-    func remove(_ item: MealItemResponse, from meal: MealResponse) async {
-        
-        await change { try await self.service.removeItem(mealID: meal.id, foodMeasureID: item.foodMeasureId) }
-        
-    }
-    
     //Poubelle de la carte : l'alerte demande confirmation
     func askDelete(_ meal: MealResponse) {
         
@@ -313,33 +267,7 @@ final class MealsViewModel {
         
         mealToDelete = nil
         
-        await change { try await self.service.deleteMeal(meal.id) }
-        
-    }
-    
-    //Envoyer une modification puis relire la journée (totaux, restant) ; un échec s'affiche en alerte, la journée est relue quand même
-    private func change(_ send: () async throws -> Void) async {
-        
-        do {
-            
-            try await send()
-            
-        } catch {
-            
-            // Session expirée : l'app revient déjà à la connexion, pas d'alerte en plus
-            if case APIError.badStatus(401) = error { return }
-            
-            actionError = Self.message(for: error)
-            
-        }
-        
-        await load()
-        
-    }
-    
-    private static func message(for error: any Error) -> String {
-        
-        (error as? APIError)?.message ?? APIError.invalidResponse.message
+        await editor.perform { try await self.service.deleteMeal(meal.id) }
         
     }
     

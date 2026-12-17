@@ -35,7 +35,7 @@ struct MainTabScreen: View {
                 
                 NavigationStack {
                     
-                    MealsScreen(mealService: mealService, foodService: foodService, dataVersion: viewModel.dataVersion) { mealType in
+                    MealsScreen(mealService: mealService, foodService: foodService, dataVersion: viewModel.dataVersion, onDataChange: { viewModel.didChangeData() }) { mealType in
                         
                         viewModel.addFood(to: mealType)
                         

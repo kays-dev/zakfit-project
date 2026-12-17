@@ -15,9 +15,12 @@ struct MealsScreen: View {
     // « + Ajouter un aliment » : Ajouter un aliment s'ouvre sur ce repas
     let onAddFood: (MealType) -> Void
     
-    init(mealService: any MealServicing, foodService: any FoodServicing, dataVersion: Int = 0, onAddFood: @escaping (MealType) -> Void = { _ in }) {
+    init(mealService: any MealServicing, foodService: any FoodServicing, dataVersion: Int = 0, onDataChange: @escaping () -> Void = { }, onAddFood: @escaping (MealType) -> Void = { _ in }) {
         
-        _viewModel = State(initialValue: MealsViewModel(service: mealService, foodService: foodService))
+        let viewModel = MealsViewModel(service: mealService, foodService: foodService)
+        // Une modification recharge aussi les autres onglets (Résumé, Historique)
+        viewModel.editor.onChange = onDataChange
+        _viewModel = State(initialValue: viewModel)
         self.mealService = mealService
         self.dataVersion = dataVersion
         self.onAddFood = onAddFood
@@ -47,20 +50,22 @@ struct MealsScreen: View {
         .screenTitle("Repas")
         .toolbar {
             
-            // Bouton natif de la barre du haut (verre d'iOS 26) : modale « Choisir un jour »
+            // Bouton natif de la barre du haut (verre d'iOS 26) : modale « Choisir un jour » ; orange (verre teinté) quand un autre jour est choisi
             ToolbarItem(placement: .topBarTrailing) {
                 
-                Button {
+                if viewModel.isCalendarActive {
                     
-                    isCalendarPresented = true
+                    calendarButton
+                        .buttonStyle(.glassProminent)
+                        .tint(Styles.calendarActiveColor)
+                        .accessibilityAddTraits(.isSelected)
+                        
+                } else {
                     
-                } label: {
-                    
-                    AppImage.Icon.calendar.image
-                    
+                    calendarButton
+                        .tint(Styles.toolbarButtonColor)
+                        
                 }
-                .accessibilityLabel("Choisir un jour")
-                .tint(Styles.toolbarButtonColor)
                 
             }
             
@@ -75,44 +80,56 @@ struct MealsScreen: View {
             .presentationDragIndicator(.visible)
             
         }
-        .sheet(item: $viewModel.editing) { line in
+        .sheet(item: Binding(get: { viewModel.editor.editing }, set: { viewModel.editor.editing = $0 })) { line in
             
             FoodDetailScreen(food: line.food, item: line.item, mealType: line.meal.mealType, dailyCalories: viewModel.dailyCalories) {
                 
-                Task { await viewModel.removeEditing() }
+                Task { await viewModel.editor.removeEditing() }
                 
             } onSave: { selection in
                 
-                Task { await viewModel.save(selection) }
+                Task { await viewModel.editor.save(selection) }
                 
             }
             .presentationDragIndicator(.visible)
             
         }
         // Alerte native de suppression d'un repas
-        .alert("Supprimer ce repas ?", isPresented: Binding(get: { viewModel.mealToDelete != nil }, set: { if !$0 { viewModel.mealToDelete = nil } })) {
+        .alert("Supprimer ce repas ?", isPresented: Binding(get: { viewModel.mealToDelete != nil }, set: { if !$0 { viewModel.mealToDelete = nil } }), presenting: viewModel.mealToDelete) { meal in
             
-            Button("Supprimer", role: .destructive) { Task { await viewModel.confirmDelete() } }
+            Button("Supprimer", role: .destructive) { Task { await viewModel.confirmDelete(meal) } }
             Button("Annuler", role: .cancel) { }
             
-        } message: {
+        } message: { meal in
             
-            Text(viewModel.deleteMessage)
+            Text(viewModel.deleteMessage(for: meal))
             
         }
-        .alert("Action impossible", isPresented: Binding(get: { viewModel.actionError != nil }, set: { if !$0 { viewModel.actionError = nil } })) {
+        .alert("Action impossible", isPresented: Binding(get: { viewModel.editor.actionError != nil }, set: { if !$0 { viewModel.editor.actionError = nil } })) {
             
             Button("OK", role: .cancel) { }
             
         } message: {
             
-            Text(viewModel.actionError ?? "")
+            Text(viewModel.editor.actionError ?? "")
             
         }
         // À l'ouverture de l'onglet, puis après chaque ajout
         .task(id: dataVersion) { await viewModel.load() }
         // Couleur de base pour tout l'écran (alertes : « Annuler » en blanc, pas l'orange de l'app)
         .tint(Styles.baseTint)
+        
+    }
+    
+    // Bouton calendrier : modale « Choisir un jour »
+    private var calendarButton: some View {
+        
+        Button { isCalendarPresented = true } label: {
+            
+            AppImage.Icon.calendar.image
+            
+        }
+        .accessibilityLabel("Choisir un jour")
         
     }
     
@@ -163,11 +180,11 @@ struct MealsScreen: View {
                 
                 MealCard(meal: meal, onAdd: viewModel.canAdd ? { onAddFood(meal.mealType) } : nil) { item in
                     
-                    Task { await viewModel.open(item, in: meal) }
+                    Task { await viewModel.editor.open(item, in: meal) }
                     
                 } onRemove: { item in
                     
-                    Task { await viewModel.remove(item, from: meal) }
+                    Task { await viewModel.editor.remove(item, from: meal) }
                     
                 } onDelete: {
                     
@@ -198,7 +215,7 @@ struct MealsScreen: View {
                 
                 ForEach(MealsViewModel.Filter.allCases) { filter in
                     
-                    Chip(title: filter.title, isSelected: viewModel.filter == filter) {
+                    Chip(title: filter.title, icon: filter.icon, isSelected: viewModel.filter == filter) {
                         
                         Task { await viewModel.select(filter) }
                         
@@ -277,6 +294,8 @@ fileprivate struct Styles {
     static let baseTint = AppColor.Text.primary
     // Boutons de la barre du haut : couleur de base, jamais l'orange de l'app
     static let toolbarButtonColor = AppColor.Text.primary
+    // Calendrier quand un autre jour est choisi (comme l'Historique)
+    static let calendarActiveColor = AppColor.Accent.graphic
     
 }
 

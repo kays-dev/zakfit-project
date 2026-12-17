@@ -1,6 +1,6 @@
 // Fiche d'un aliment (2ᵉ modale .sheet, par-dessus Ajouter un aliment) : informations nutritionnelles, quantité, repas, « Ajouter au déjeuner ».
 // En mode ingrédient (Créer un aliment) : sans repas, « Ajouter l'ingrédient ».
-// En modification (ligne d'un repas, écran Repas) : sans repas, « Retirer » et « Enregistrer ».
+// En modification (ligne d'un repas, écrans Repas et Résumé) : repas modifiable (F35), « Retirer » et « Enregistrer ».
 // « Personnaliser » (aliment Ciqual) ouvre Aliment personnalisé, pré-rempli avec cet aliment.
 
 import SwiftUI
@@ -59,19 +59,25 @@ struct FoodDetailScreen: View {
                     
                     section("Quantité") { QuantityPicker(viewModel: viewModel, isFocused: $isQuantityFocused) }
                     
-                    if !isIngredient, onRemove == nil {
+                    if !isIngredient {
                         
+                        // Capsules avec l'icône de leur repas (F35) : défilement horizontal si elles dépassent
                         section("Repas") {
                             
-                            HStack(spacing: Styles.chipSpacing) {
+                            ScrollView(.horizontal, showsIndicators: false) {
                                 
-                                ForEach(MealType.allCases) { type in
+                                HStack(spacing: Styles.chipSpacing) {
                                     
-                                    Chip(title: type.title, isSelected: viewModel.mealType == type, tone: .food) { viewModel.mealType = type }
+                                    ForEach(MealType.allCases) { type in
+                                        
+                                        Chip(title: type.title, icon: type.icon, isSelected: viewModel.mealType == type, tone: .food) { viewModel.mealType = type }
+                                        
+                                    }
                                     
                                 }
                                 
                             }
+                            .scrollClipDisabled()
                             
                         }
                         

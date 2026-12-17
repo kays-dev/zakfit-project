@@ -1,15 +1,16 @@
-// Bouton à sa taille avec une icône (composant Button, styles Texte et Secondaire) : « + Ajouter un aliment » des cartes de repas et des états vides.
+// Bouton à sa taille avec une icône (composant Button, styles Texte, Secondaire et Danger texte) : « + Ajouter un aliment » des cartes de repas et des états vides, « Supprimer » d'un repas.
 
 import SwiftUI
 
 struct InlineButton: View {
     
-    // Texte : sans fond, gris (cartes) ; secondaire : verre (état vide)
+    // Texte : sans fond, gris (cartes) ; secondaire : verre (état vide) ; danger : sans fond, rouge (supprimer)
     enum Style {
         
         case text
         case secondary
-        
+        case danger
+            
     }
     
     let title: String
@@ -23,15 +24,27 @@ struct InlineButton: View {
         
         switch style {
             
-        case .text :
+        case .text, .danger :
             button
                 .buttonStyle(.borderless)
-            
+                
         case .secondary :
             button
                 .padding(.horizontal, Styles.horizontalPadding)
                 .buttonStyle(.glass)
                 .buttonBorderShape(.capsule)
+                
+        }
+        
+    }
+    
+    private var color: Color {
+        
+        switch style {
+            
+        case .text : Styles.textColor
+        case .secondary : Styles.secondaryColor
+        case .danger : Styles.dangerColor
             
         }
         
@@ -48,13 +61,13 @@ struct InlineButton: View {
                     .scaledToFit()
                     .frame(width: iconSize, height: iconSize)
                     .accessibilityHidden(true)
-                
+                    
                 Text(title)
                     .zakfitFont(Styles.font)
-                
+                    
             }
-            .foregroundStyle(style == .text ? Styles.textColor : Styles.secondaryColor)
-            .padding(.horizontal, style == .text ? Styles.textPadding : Styles.none)
+            .foregroundStyle(color)
+            .padding(.horizontal, style == .secondary ? Styles.none : Styles.textPadding)
             .frame(minHeight: Styles.height)
             .contentShape(Rectangle())
             
@@ -74,6 +87,7 @@ fileprivate struct Styles {
     static let font = AppFont.Text.callout
     static let textColor = AppColor.Text.secondary
     static let secondaryColor = AppColor.Text.primary
+    static let dangerColor = AppColor.Status.dangerText
     
 }
 
@@ -83,6 +97,7 @@ fileprivate struct Styles {
         
         InlineButton(title: "Ajouter un aliment", icon: .plus) { }
         InlineButton(title: "Ajouter un aliment", icon: .plus, style: .secondary) { }
+        InlineButton(title: "Supprimer", icon: .trash, style: .danger) { }
         
     }
     .padding()

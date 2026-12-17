@@ -1,4 +1,4 @@
-// Résumé (onglet 1) : « Bonjour Kayla » et l'avatar (Profil), encadrés du genre et de l'objectif calorique, bande des jours, cartes Aujourd'hui, Nutrition et Activité, les 4 repas et les séances du jour (« Rien de noté pour ce jour » sans séance).
+// Résumé (onglet 1) : « Bonjour Kayla » et l'avatar (Profil), encadrés du genre et de l'objectif calorique, bande des jours, cartes Aujourd'hui, Nutrition et Activité, les 4 repas et leurs aliments (toucher : fiche « Modifier », F35), les séances du jour (« Rien de noté pour ce jour » sans séance).
 
 import SwiftUI
 
@@ -12,18 +12,19 @@ struct SummaryScreen: View {
     let profileStore: ProfileStore
     let profileService: any ProfileServicing
     let goalService: any GoalServicing
-    // Change après chaque ajout (menu « + » ou carte d'un repas) : le jour se recharge
+    // Change après chaque ajout (menu « + ») ou modification d'une ligne : le jour se recharge
     let dataVersion: Int
-    let onAddFood: (MealType) -> Void
     
-    init(profileStore: ProfileStore, profileService: any ProfileServicing, goalService: any GoalServicing, mealService: any MealServicing, activityService: any ActivityServicing, dataVersion: Int = 0, onAddFood: @escaping (MealType) -> Void = { _ in }) {
+    init(profileStore: ProfileStore, profileService: any ProfileServicing, goalService: any GoalServicing, mealService: any MealServicing, foodService: any FoodServicing, activityService: any ActivityServicing, dataVersion: Int = 0, onDataChange: @escaping () -> Void = { }) {
         
-        _viewModel = State(initialValue: SummaryViewModel(profileStore: profileStore, profileService: profileService, mealService: mealService, activityService: activityService))
+        let viewModel = SummaryViewModel(profileStore: profileStore, profileService: profileService, mealService: mealService, foodService: foodService, activityService: activityService)
+        // Une modification recharge aussi les autres onglets (Repas, Historique)
+        viewModel.editor.onChange = onDataChange
+        _viewModel = State(initialValue: viewModel)
         self.profileStore = profileStore
         self.profileService = profileService
         self.goalService = goalService
         self.dataVersion = dataVersion
-        self.onAddFood = onAddFood
         
     }
     
@@ -32,16 +33,16 @@ struct SummaryScreen: View {
         Group {
             
             switch viewModel.loadState {
-            
+                
             case .loading :
                 LoadingView()
-            
+                
             case .failed(let message) :
                 ErrorStateView(message: message) { Task { await viewModel.load() } }
-            
+                
             case .loaded :
                 content
-            
+                
             }
             
         }
@@ -78,7 +79,30 @@ struct SummaryScreen: View {
             GoalsScreen(goalService: goalService)
             
         }
-        // À l'ouverture de l'onglet, puis après chaque ajout
+        .sheet(item: Binding(get: { viewModel.editor.editing }, set: { viewModel.editor.editing = $0 })) { line in
+            
+            FoodDetailScreen(food: line.food, item: line.item, mealType: line.meal.mealType, dailyCalories: viewModel.dailyCalories) {
+                
+                Task { await viewModel.editor.removeEditing() }
+                
+            } onSave: { selection in
+                
+                Task { await viewModel.editor.save(selection) }
+                
+            }
+            .presentationDragIndicator(.visible)
+            
+        }
+        .alert("Action impossible", isPresented: Binding(get: { viewModel.editor.actionError != nil }, set: { if !$0 { viewModel.editor.actionError = nil } })) {
+            
+            Button("OK", role: .cancel) { }
+            
+        } message: {
+            
+            Text(viewModel.editor.actionError ?? "")
+            
+        }
+        // À l'ouverture de l'onglet, puis après chaque ajout ou modification
         .task(id: dataVersion) { await viewModel.load() }
         
     }
@@ -117,12 +141,18 @@ struct SummaryScreen: View {
                     
                 }
                 
-                // Les 4 repas, toujours affichés, même un jour vide
+                // Les 4 repas, toujours affichés, même un jour vide ; leurs aliments en lignes
                 section("Repas") {
                     
                     ForEach(viewModel.mealCards) { card in
                         
-                        MealCardCompact(mealType: card.mealType, kcal: card.kcalText, onAdd: viewModel.canAdd ? { onAddFood(card.mealType) } : nil)
+                        MealCardCompact(mealType: card.mealType, kcal: card.kcalText, items: card.items) { item in
+                            
+                            guard let meal = card.meal else { return }
+                            
+                            Task { await viewModel.editor.open(item, in: meal) }
+                            
+                        }
                         
                     }
                     
@@ -137,7 +167,7 @@ struct SummaryScreen: View {
                             .zakfitFont(Styles.emptyFont)
                             .foregroundStyle(Styles.emptyColor)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        
+                            
                     } else {
                         
                         ForEach(viewModel.activities, id: \.id) { activity in
@@ -220,8 +250,8 @@ fileprivate struct Styles {
     
     let profileStore = ProfileStore(service: PreviewProfileService())
     
-    NavigationStack { SummaryScreen(profileStore: profileStore, profileService: PreviewProfileService(), goalService: PreviewGoalService(), mealService: PreviewMealService(), activityService: PreviewActivityService()) }
+    NavigationStack { SummaryScreen(profileStore: profileStore, profileService: PreviewProfileService(), goalService: PreviewGoalService(), mealService: PreviewMealService(), foodService: PreviewFoodService(), activityService: PreviewActivityService()) }
         .environment(SessionStore(keychain: KeychainService(service: "Preview"), service: PreviewAuthService()))
         .task { _ = try? await profileStore.load() }
-    
+        
 }

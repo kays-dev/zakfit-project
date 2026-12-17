@@ -15,17 +15,24 @@ struct MainTabScreen: View {
     
     var body: some View {
         
-        TabView(selection: Binding(get: { viewModel.selectedTab }, set: { viewModel.select($0) })) {
+        // « + » est un onglet : iOS le sélectionne avant que l'app ne revienne à l'onglet courant ; ce retour se fait sans animation (pas d'effet de resélection)
+        TabView(selection: Binding(get: { viewModel.selectedTab }, set: { tab in
+            
+            guard tab == .add else { return viewModel.select(tab) }
+            
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            
+            withTransaction(transaction) { viewModel.returnToContentTab() }
+            withAnimation(.easeOut(duration: Styles.animationDuration)) { viewModel.toggleAddMenu() }
+            
+        })) {
             
             Tab("Résumé", image: AppImage.Icon.layoutGrid.rawValue, value: MainTab.summary) {
                 
                 NavigationStack {
                     
-                    SummaryScreen(profileStore: profileStore, profileService: profileService, goalService: goalService, mealService: mealService, activityService: activityService, dataVersion: viewModel.dataVersion) { mealType in
-                        
-                        viewModel.addFood(to: mealType)
-                        
-                    }
+                    SummaryScreen(profileStore: profileStore, profileService: profileService, goalService: goalService, mealService: mealService, foodService: foodService, activityService: activityService, dataVersion: viewModel.dataVersion, onDataChange: { viewModel.didChangeData() })
                     
                 }
                 
@@ -35,7 +42,7 @@ struct MainTabScreen: View {
                 
                 NavigationStack {
                     
-                    MealsScreen(mealService: mealService, foodService: foodService, dataVersion: viewModel.dataVersion) { mealType in
+                    MealsScreen(mealService: mealService, foodService: foodService, dataVersion: viewModel.dataVersion, onDataChange: { viewModel.didChangeData() }) { mealType in
                         
                         viewModel.addFood(to: mealType)
                         
@@ -84,8 +91,9 @@ struct MainTabScreen: View {
                 
                 ZStack(alignment: .bottom) {
                     
-                    // Voile : toucher en dehors referme le menu
-                    AppColor.Background.scrim
+                    // Sans voile (comme Bevel, F35) : la page et la barre d'onglets restent visibles ; toucher en dehors referme le menu
+                    Styles.menuBackdrop
+                        .contentShape(Rectangle())
                         .ignoresSafeArea()
                         .onTapGesture { viewModel.closeAddMenu() }
                         .accessibilityLabel("Fermer le menu")
@@ -97,13 +105,14 @@ struct MainTabScreen: View {
                         
                     }
                     .padding(.horizontal, Styles.menuHorizontalPadding)
-                    .padding(.bottom, Styles.menuBottomPadding)
+                    .padding(.bottom, Styles.addMenuBottomPadding)
                     // VoiceOver : le menu se lit seul, et le geste « Z » le referme
                     .accessibilityAddTraits(.isModal)
                     .accessibilityAction(.escape) { viewModel.closeAddMenu() }
                     
                 }
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                // Apparaît en fondu, à peine agrandi depuis la barre (comme Bevel), sans glisser du bas
+                .transition(.opacity.combined(with: .scale(scale: Styles.menuAppearScale, anchor: .bottom)))
                 
             }
             
@@ -181,9 +190,15 @@ extension MainTabScreen {
 
 fileprivate struct Styles {
     
+    // Fond du menu « + » : transparent, il ne sert qu'à capter le toucher en dehors
+    static let menuBackdrop = Color.clear
+    
     static let menuHorizontalPadding = AppToken.Spacing.l
     // Hauteur de la barre d'onglets + écart, au-dessus de la zone sûre : le menu flotte juste au-dessus de la barre
     static let menuBottomPadding = AppToken.Size.tabBar + AppToken.Spacing.xl2
+    // Menu « + » plus près de la barre (comme Bevel) ; échelle de départ de son apparition (réglage d'animation, pas du design)
+    static let addMenuBottomPadding = AppToken.Size.tabBar + AppToken.Spacing.s
+    static let menuAppearScale = 0.96
     static let animationDuration = AppToken.Animation.base
     
 }

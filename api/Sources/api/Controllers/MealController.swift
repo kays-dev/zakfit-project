@@ -142,7 +142,8 @@ extension MealController {
     
     //MARK: F15(modifier un repas) methods
     
-    //Changer la quantité ou l'unité d'une ligne : une unité déjà dans le repas fusionne les deux lignes (quantités additionnées)
+    //Changer la quantité, l'unité ou le repas d'une ligne (F35 : repas du même type le même jour, créé au besoin) ;
+    //la même mesure déjà dans le repas d'arrivée fusionne les deux lignes (quantités additionnées) ; un repas de départ vidé est supprimé
     @Sendable
     func editItem(req: Request) async throws -> MealResponseDTO {
         
@@ -161,6 +162,24 @@ extension MealController {
         let oldMeasureID = try item.requireID().$foodMeasure.id
         let newMeasureID = dto.foodMeasureId ?? oldMeasureID
         
+        // Nouveau repas : un type de la liste, sinon saisie invalide
+        var targetType = meal.mealType
+        
+        if let name = dto.mealType, name != meal.mealType.name {
+            
+            guard let type = try await MealType.query(on: req.db).filter(\.$name == name).first() else {
+                
+                throw MealError.invalidData
+                
+            }
+            
+            targetType = type
+            
+        }
+        
+        let targetTypeID = try targetType.requireID()
+        let isMoved = targetTypeID != meal.$mealType.id
+        
         // Nouvelle unité : une mesure du même aliment, sinon introuvable
         if newMeasureID != oldMeasureID {
             
@@ -178,25 +197,54 @@ extension MealController {
             
         }
         
-        try await req.db.transaction { db in
+        let target = try await req.db.transaction { db -> Meal in
             
-            guard newMeasureID != oldMeasureID else {
+            // Même repas, même unité : seule la quantité change
+            guard newMeasureID != oldMeasureID || isMoved else {
                 
                 item.quantity = quantity
                 try await item.update(on: db)
                 
-                return
+                return meal
                 
             }
             
-            // La ligne change de mesure (clé composée) : l'ancienne part, la nouvelle la remplace ou s'additionne
+            // Repas d'arrivée : celui de départ, ou celui du type choisi le même jour (créé au besoin)
+            let target: Meal
+            
+            if isMoved {
+                
+                target = try await Meal.query(on: db)
+                    .filter(\.$user.$id == userID)
+                    .filter(\.$mealType.$id == targetTypeID)
+                    .filter(\.$date == meal.date)
+                    .first() ?? Meal()
+                    
+                if target.id == nil {
+                    
+                    target.$user.id = userID
+                    target.$mealType.id = targetTypeID
+                    target.date = meal.date
+                    try await target.save(on: db)
+                    
+                }
+                
+            } else {
+                
+                target = meal
+                
+            }
+            
+            let targetID = try target.requireID()
+            
+            // La ligne change de clé (repas, mesure) : l'ancienne part, la nouvelle la remplace ou s'additionne
             try await MealItem.query(on: db)
                 .filter(\.$id.$meal.$id == mealID)
                 .filter(\.$id.$foodMeasure.$id == oldMeasureID)
                 .delete()
                 
             if let existing = try await MealItem.query(on: db)
-                .filter(\.$id.$meal.$id == mealID)
+                .filter(\.$id.$meal.$id == targetID)
                 .filter(\.$id.$foodMeasure.$id == newMeasureID)
                 .first() {
                 
@@ -209,16 +257,25 @@ extension MealController {
             } else {
                 
                 let line = MealItem()
-                line.$id.$meal.id = mealID
+                line.$id.$meal.id = targetID
                 line.$id.$foodMeasure.id = newMeasureID
                 line.quantity = quantity
                 try await line.create(on: db)
                 
             }
             
+            // Repas de départ vidé par le déplacement : supprimé
+            if isMoved, try await MealItem.query(on: db).filter(\.$id.$meal.$id == mealID).count() == 0 {
+                
+                try await meal.delete(on: db)
+                
+            }
+            
+            return target
+            
         }
         
-        return try await mealResponse(meal, type: meal.mealType, on: req.db)
+        return try await mealResponse(target, type: targetType, on: req.db)
         
     }
     

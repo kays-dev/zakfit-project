@@ -13,7 +13,7 @@ final class ActivitiesViewModel {
         case loading
         case failed(String)
         case loaded
-        
+            
     }
     
     // Puce « ≥ 30 min »
@@ -74,11 +74,18 @@ final class ActivitiesViewModel {
     
     // Bouton « Aujourd'hui » à côté de la période, sauf quand elle s'appelle déjà « Aujourd'hui » (jour en cours)
     var showsTodayButton: Bool {
-
+        
         !(period == .day && calendar.isDate(day, inSameDayAs: now()))
-
+        
     }
-
+    
+    // Bouton calendrier en orange dès qu'on quitte la semaine en cours (un jour, une autre semaine, un mois), comme l'Historique (F35)
+    var isCalendarActive: Bool {
+        
+        !isDefault
+        
+    }
+    
     // « Cette semaine · 3 séances · 135 min » ; sans la période quand elle est déjà sous le titre
     var countText: String {
         

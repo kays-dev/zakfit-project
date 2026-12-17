@@ -26,11 +26,26 @@ struct PreviewActivityService: ActivityServicing {
         
         let monday = calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
         let at = { (offset: Int, hour: Int) in calendar.date(byAdding: .hour, value: offset * 24 + hour, to: monday) ?? monday }
-        let activities = [
+        let all = [
             ActivityResponse(id: UUID(), activityType: Self.types[0], performedAt: at(3, 18), durationMin: 45, burnedCalories: 410),
             ActivityResponse(id: UUID(), activityType: Self.types[4], performedAt: at(1, 12), durationMin: 60, burnedCalories: 320),
             ActivityResponse(id: UUID(), activityType: Self.types[5], performedAt: at(0, 7), durationMin: 30, burnedCalories: nil)
         ]
+        // Filtres et tri appliqués à peu près comme l'API (F35) : l'aperçu réagit aux puces et au menu de tri
+        let activities = all
+            .filter { activity in (typeID.map { activity.activityType.id == $0 } ?? true) && (minDuration.map { activity.durationMin >= $0 } ?? true) }
+            .sorted { lhs, rhs in
+                
+                switch sort {
+                    
+                case .dateDesc : lhs.performedAt > rhs.performedAt
+                case .dateAsc : lhs.performedAt < rhs.performedAt
+                case .type : lhs.activityType.title < rhs.activityType.title
+                case .duration : lhs.durationMin > rhs.durationMin
+                    
+                }
+                
+            }
         let days = (0..<7).map { offset in
             
             let date = calendar.date(byAdding: .day, value: offset, to: monday) ?? monday
@@ -42,7 +57,7 @@ struct PreviewActivityService: ActivityServicing {
         
         return ActivityHistoryResponse(
             activities: activities,
-            summary: ActivityTotal(sessions: 3, minutes: 135),
+            summary: ActivityTotal(sessions: activities.count, minutes: activities.map(\.durationMin).reduce(0, +)),
             week: ActivityWeek(start: days[0].date, days: days, total: ActivityTotal(sessions: 3, minutes: 135), goal: WeekGoal(sessions: 4, activeMinutes: 180)),
             usedTypes: [Self.types[0], Self.types[4], Self.types[5], Self.types[2]]
         )

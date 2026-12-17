@@ -35,12 +35,12 @@ extension NetworkTests {
             await viewModel.select(day: calendar.date(byAdding: .day, value: -3, to: now)!)
             
             // Act : agir
-            await viewModel.open(meal.items[0], in: meal)
+            await viewModel.editor.open(meal.items[0], in: meal)
             
             // Assert : vérifier
             #expect(!viewModel.canAdd)
             #expect(foods.fetchCalls == [egg.id])
-            let line = try #require(viewModel.editing)
+            let line = try #require(viewModel.editor.editing)
             #expect(line.meal.id == meal.id && line.food.id == egg.id)
             let detail = FoodDetailViewModel(food: line.food, item: line.item, mealType: line.meal.mealType, dailyCalories: viewModel.dailyCalories)
             #expect(detail.measure.id == piece.id && detail.quantityText == "2")
@@ -66,7 +66,7 @@ extension NetworkTests {
             let meal = lunch(quantity: 2)
             service.day = day(with: [meal])
             await viewModel.load()
-            await viewModel.open(meal.items[0], in: meal)
+            await viewModel.editor.open(meal.items[0], in: meal)
             let detail = FoodDetailViewModel(food: egg, item: meal.items[0], mealType: .lunch, dailyCalories: nil)
             // 2 pièces de 60 g passent en grammes (120 g), puis + 10 g
             detail.select(grams)
@@ -75,16 +75,16 @@ extension NetworkTests {
             service.day = day(with: [lunch(quantity: 3)])
             
             // Act : agir
-            await viewModel.save(selection)
+            await viewModel.editor.save(selection)
             
             // Assert : vérifier
             let call = try #require(service.updateCalls.first)
             #expect(call.mealID == meal.id && call.foodMeasureID == piece.id)
-            #expect(call.request == EditMealItemRequest(quantity: 130, foodMeasureId: grams.id))
-            #expect(viewModel.editing == nil)
+            #expect(call.request == EditMealItemRequest(quantity: 130, foodMeasureId: grams.id, mealType: .lunch))
+            #expect(viewModel.editor.editing == nil)
             #expect(service.dayCalls.count == 2)
             #expect(viewModel.meals.first?.items.first?.quantity == 3)
-            #expect(viewModel.actionError == nil)
+            #expect(viewModel.editor.actionError == nil)
             
         }
         
@@ -100,7 +100,7 @@ extension NetworkTests {
             
             // Act : agir
             // Glisser la ligne vers la gauche, « Retirer »
-            await viewModel.remove(meal.items[0], from: meal)
+            await viewModel.editor.remove(meal.items[0], from: meal)
             
             // Assert : vérifier
             #expect(service.removeCalls.count == 1)
@@ -110,15 +110,15 @@ extension NetworkTests {
             // Arrange : préparer
             service.day = day(with: [meal])
             await viewModel.load()
-            await viewModel.open(meal.items[0], in: meal)
+            await viewModel.editor.open(meal.items[0], in: meal)
             
             // Act : agir
             // « Retirer » dans la fiche ouverte
-            await viewModel.removeEditing()
+            await viewModel.editor.removeEditing()
             
             // Assert : vérifier
             #expect(service.removeCalls.count == 2)
-            #expect(viewModel.editing == nil)
+            #expect(viewModel.editor.editing == nil)
             
         }
         
@@ -136,12 +136,11 @@ extension NetworkTests {
             
             // Assert : vérifier
             #expect(viewModel.mealToDelete?.id == meal.id)
-            #expect(viewModel.deleteMessage == "Les 2 aliments du déjeuner seront supprimés.")
+            #expect(viewModel.deleteMessage(for: meal) == "Les 2 aliments du déjeuner seront supprimés.")
             
             // Act : agir
-            // « Annuler » ferme l'alerte : confirmer ensuite ne supprime rien
+            // « Annuler » ferme l'alerte sans rien envoyer
             viewModel.mealToDelete = nil
-            await viewModel.confirmDelete()
             
             // Assert : vérifier
             #expect(service.deleteCalls.isEmpty)
@@ -150,9 +149,11 @@ extension NetworkTests {
             // Un repas d'un seul aliment : « Supprimer »
             let snack = MealResponse(id: UUID(), mealType: .snack, items: [line(quantity: 1)], total: .zero)
             viewModel.askDelete(snack)
-            let message = viewModel.deleteMessage
+            let message = viewModel.deleteMessage(for: snack)
             service.day = day(with: [meal])
-            await viewModel.confirmDelete()
+            // L'alerte transmet le repas : SwiftUI vide mealToDelete en la fermant, avant l'action
+            viewModel.mealToDelete = nil
+            await viewModel.confirmDelete(snack)
             
             // Assert : vérifier
             #expect(message == "L'aliment de la collation sera supprimé.")
@@ -173,21 +174,21 @@ extension NetworkTests {
             foods.fetchError = APIError.unreachable
             
             // Act : agir
-            await viewModel.open(meal.items[0], in: meal)
+            await viewModel.editor.open(meal.items[0], in: meal)
             
             // Assert : vérifier
-            #expect(viewModel.editing == nil)
-            #expect(viewModel.actionError == APIError.unreachable.message)
+            #expect(viewModel.editor.editing == nil)
+            #expect(viewModel.editor.actionError == APIError.unreachable.message)
             
             // Arrange : préparer
-            viewModel.actionError = nil
+            viewModel.editor.actionError = nil
             service.editError = APIError.rejected(400, "Erreur lors de l'enregistrement des données.")
             
             // Act : agir
-            await viewModel.remove(meal.items[0], from: meal)
+            await viewModel.editor.remove(meal.items[0], from: meal)
             
             // Assert : vérifier
-            #expect(viewModel.actionError == "Erreur lors de l'enregistrement des données.")
+            #expect(viewModel.editor.actionError == "Erreur lors de l'enregistrement des données.")
             #expect(service.dayCalls.count == 2)
             
             // Arrange : préparer
@@ -201,10 +202,10 @@ extension NetworkTests {
             StubURLProtocol.result = .success(401)
             StubURLProtocol.body = Data("{}".utf8)
             let selection = SelectedFood(food: egg, measure: piece, quantity: 3, mealType: .lunch)
-            expired.editing = EditingLine(meal: meal, item: meal.items[0], food: egg)
+            expired.editor.editing = EditingLine(meal: meal, item: meal.items[0], food: egg)
             
             // Act : agir
-            await expired.save(selection)
+            await expired.editor.save(selection)
             StubURLProtocol.result = .success(200)
             
             // Assert : vérifier
@@ -213,7 +214,7 @@ extension NetworkTests {
             #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer jeton-expire")
             #expect(!session.isLoggedIn)
             #expect(tokens.token == nil)
-            #expect(expired.actionError == nil)
+            #expect(expired.editor.actionError == nil)
             
         }
         

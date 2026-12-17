@@ -1,4 +1,4 @@
-// Carte d'un repas du journal (composant MealCard), en section de List : pastille et titre, total en kcal, une ligne par aliment, séparateur, « + Ajouter un aliment » et poubelle.
+// Carte d'un repas du journal (composant MealCard), en section de List : pastille et titre, total en kcal, une ligne par aliment, séparateur ; aujourd'hui « + Ajouter un aliment » et la poubelle, un autre jour « Supprimer » centré.
 // Toucher une ligne l'ouvre dans la fiche de l'aliment ; la glisser vers la gauche montre « Retirer » (action native, lue par VoiceOver).
 
 import SwiftUI
@@ -71,7 +71,7 @@ struct MealCard: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
-                .accessibilityHint("Touche pour modifier la quantité")
+                .accessibilityHint("Ouvre la fiche pour modifier la quantité ou le repas")
                 .listRowInsets(Styles.itemInsets)
                 .swipeActions(edge: .trailing) {
                     
@@ -94,31 +94,38 @@ struct MealCard: View {
                     .fill(Styles.divider)
                     .frame(height: Styles.dividerHeight)
                     
-                HStack {
+                // Aujourd'hui : « + Ajouter un aliment » et la poubelle ; un autre jour : « Supprimer » centré (F35)
+                if let onAdd {
                     
-                    if let onAdd {
+                    HStack {
                         
                         InlineButton(title: "Ajouter un aliment", icon: .plus, action: onAdd)
                             .accessibilityLabel("Ajouter un aliment \(meal.mealType.destination)")
                             
-                    }
-                    
-                    Spacer()
-                    
-                    Button(action: onDelete) {
+                        Spacer()
                         
-                        AppImage.Icon.trash.image
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: Styles.iconSize, height: Styles.iconSize)
-                            .frame(width: Styles.touchSize, height: Styles.touchSize)
-                            .contentShape(Rectangle())
+                        Button(action: onDelete) {
                             
+                            AppImage.Icon.trash.image
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: Styles.iconSize, height: Styles.iconSize)
+                                .frame(width: Styles.touchSize, height: Styles.touchSize)
+                                .contentShape(Rectangle())
+                                
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Styles.dangerColor)
+                        .accessibilityLabel("Supprimer le repas")
+                        
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Styles.dangerColor)
-                    .accessibilityLabel("Supprimer le repas")
                     
+                } else {
+                    
+                    InlineButton(title: "Supprimer", icon: .trash, style: .danger, action: onDelete)
+                        .accessibilityLabel("Supprimer le repas")
+                        .frame(maxWidth: .infinity)
+                        
                 }
                 
             }
@@ -213,6 +220,8 @@ fileprivate struct Styles {
     List {
         
         MealCard(meal: PreviewMealService.meals[0], onAdd: { }, onOpen: { _ in }, onRemove: { _ in }, onDelete: { })
+        // Un autre jour : « Supprimer » centré
+        MealCard(meal: PreviewMealService.meals[1], onAdd: nil, onOpen: { _ in }, onRemove: { _ in }, onDelete: { })
         
     }
     .scrollContentBackground(.hidden)

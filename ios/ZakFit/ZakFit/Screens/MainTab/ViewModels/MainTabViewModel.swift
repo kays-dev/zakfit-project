@@ -49,7 +49,21 @@ final class MainTabViewModel {
             
         }
         
+        returnToContentTab()
+        toggleAddMenu()
+        
+    }
+    
+    //« + » touché : l'onglet courant reste choisi (« + » n'est pas une page)
+    func returnToContentTab() {
+        
         selectedTab = lastContentTab
+        
+    }
+    
+    //Ouvrir ou fermer le menu « + »
+    func toggleAddMenu() {
+        
         isAddMenuOpen.toggle()
         
     }
@@ -91,6 +105,13 @@ final class MainTabViewModel {
         
         dataVersion += 1
         showToast(message)
+        
+    }
+    
+    //Une ligne de repas modifiée, déplacée ou retirée, un repas supprimé (Repas, Résumé) : tous les onglets se rechargent
+    func didChangeData() {
+        
+        dataVersion += 1
         
     }
     

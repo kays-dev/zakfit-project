@@ -74,7 +74,8 @@ final class MealLineEditor {
         
     }
     
-    //Envoyer un changement, prévenir les autres onglets, puis relire l'écran ; un échec s'affiche en alerte, l'écran est relu quand même
+    //Envoyer un changement de l'écran (ligne, ou repas supprimé dans Repas), prévenir les autres onglets, puis relire l'écran ;
+    //un échec s'affiche en alerte, l'écran est relu quand même (dans l'app, le rechargement des onglets relit aussi cet écran : une lecture de plus, sans effet visible)
     func perform(_ send: () async throws -> Void) async {
         
         do {

@@ -83,7 +83,7 @@ struct MealCardCompact: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
-                .accessibilityHint("Touche pour modifier la quantité ou le repas")
+                .accessibilityHint("Ouvre la fiche pour modifier la quantité ou le repas")
                 
             }
             

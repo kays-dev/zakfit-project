@@ -12,7 +12,7 @@ struct SummaryScreen: View {
     let profileStore: ProfileStore
     let profileService: any ProfileServicing
     let goalService: any GoalServicing
-    // Change après chaque ajout (menu « + » ou carte d'un repas) : le jour se recharge
+    // Change après chaque ajout (menu « + ») ou modification d'une ligne : le jour se recharge
     let dataVersion: Int
     
     init(profileStore: ProfileStore, profileService: any ProfileServicing, goalService: any GoalServicing, mealService: any MealServicing, foodService: any FoodServicing, activityService: any ActivityServicing, dataVersion: Int = 0, onDataChange: @escaping () -> Void = { }) {
@@ -79,7 +79,6 @@ struct SummaryScreen: View {
             GoalsScreen(goalService: goalService)
             
         }
-        // À l'ouverture de l'onglet, puis après chaque ajout
         .sheet(item: Binding(get: { viewModel.editor.editing }, set: { viewModel.editor.editing = $0 })) { line in
             
             FoodDetailScreen(food: line.food, item: line.item, mealType: line.meal.mealType, dailyCalories: viewModel.dailyCalories) {
@@ -103,6 +102,7 @@ struct SummaryScreen: View {
             Text(viewModel.editor.actionError ?? "")
             
         }
+        // À l'ouverture de l'onglet, puis après chaque ajout ou modification
         .task(id: dataVersion) { await viewModel.load() }
         
     }

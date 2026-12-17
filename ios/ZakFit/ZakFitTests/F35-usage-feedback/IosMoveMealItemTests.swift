@@ -122,7 +122,7 @@ extension NetworkTests {
             
         }
         
-        @Test("Une session expirée au déplacement ramène à la connexion sans alerte ; le corps porte le nouveau repas")
+        @Test("Une session expirée au déplacement ramène à la connexion sans alerte (PATCH de la ligne avec le jeton)")
         func testExpiredSessionOnMove() async throws {
             
             // Arrange : préparer
@@ -143,7 +143,6 @@ extension NetworkTests {
             StubURLProtocol.result = .success(200)
             
             // Assert : vérifier
-            // Le corps de la requête est lu par URLProtocol en flux : on vérifie la route, le jeton et la session
             let request = try #require(StubURLProtocol.lastRequest)
             #expect(request.httpMethod == "PATCH" && request.url?.path == "/main/meals/\(meal.id.uuidString)/items/\(piece.id.uuidString)")
             #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer jeton-expire")

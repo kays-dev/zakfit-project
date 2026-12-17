@@ -1,4 +1,4 @@
-// Test d'interface des stories ios-summary-meals et ios-move-meal-item (F35) : un œuf ajouté au petit-déjeuner → Résumé, sa ligne → fiche « Modifier », « Dîner », « Enregistrer » → l'œuf est au dîner.
+// Test d'interface des stories ios-summary-meals et ios-move-meal-item (F35) : un œuf ajouté au petit-déjeuner → Résumé, sa ligne → fiche « Modifier », « Dîner », « Enregistrer » → l'œuf est au dîner → « Retirer » (données remises en état).
 
 import XCTest
 
@@ -51,12 +51,25 @@ final class UiSummaryMealsTests: XCTestCase {
         save.tap()
         
         // Assert : vérifier
-        // La fiche se ferme ; l'œuf est maintenant dans la carte du dîner (le libellé de la carte commence par « Dîner »)
+        // La fiche se ferme ; la ligne de l'œuf est maintenant sous l'en-tête du dîner et au-dessus de celui de la collation
         XCTAssertTrue(save.waitForNonExistence(timeout: 10))
         let dinner = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Dîner'")).firstMatch
+        let snack = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Collation'")).firstMatch
         XCTAssertTrue(dinner.waitForExistence(timeout: 10))
-        XCTAssertFalse(dinner.label.contains("vide"))
+        // D'autres œufs peuvent être notés ailleurs (autres tests) : on cherche celui qui est entre le dîner et la collation
+        let eggs = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Oeuf, cru'"))
+        let isInDinner: (XCUIElement) -> Bool = { $0.frame.minY > dinner.frame.minY && $0.frame.minY < snack.frame.minY }
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in eggs.allElementsBoundByIndex.contains(where: isInDinner) }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: 10), .completed)
         attach(app, name: "Résumé · œuf déplacé au dîner")
+        
+        // Remise en état : la ligne du dîner est retirée depuis sa fiche
+        let dinnerEgg = try XCTUnwrap(eggs.allElementsBoundByIndex.first(where: isInDinner))
+        dinnerEgg.tap()
+        let remove = app.buttons["Retirer"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 10))
+        remove.tap()
+        XCTAssertTrue(remove.waitForNonExistence(timeout: 10))
         
     }
     

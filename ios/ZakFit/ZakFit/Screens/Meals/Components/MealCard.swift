@@ -71,7 +71,7 @@ struct MealCard: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
-                .accessibilityHint("Touche pour modifier la quantité")
+                .accessibilityHint("Ouvre la fiche pour modifier la quantité ou le repas")
                 .listRowInsets(Styles.itemInsets)
                 .swipeActions(edge: .trailing) {
                     

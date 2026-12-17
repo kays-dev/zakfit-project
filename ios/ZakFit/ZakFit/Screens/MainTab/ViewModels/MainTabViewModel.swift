@@ -49,7 +49,21 @@ final class MainTabViewModel {
             
         }
         
+        returnToContentTab()
+        toggleAddMenu()
+        
+    }
+    
+    //« + » touché : l'onglet courant reste choisi (« + » n'est pas une page)
+    func returnToContentTab() {
+        
         selectedTab = lastContentTab
+        
+    }
+    
+    //Ouvrir ou fermer le menu « + »
+    func toggleAddMenu() {
+        
         isAddMenuOpen.toggle()
         
     }

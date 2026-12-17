@@ -15,7 +15,18 @@ struct MainTabScreen: View {
     
     var body: some View {
         
-        TabView(selection: Binding(get: { viewModel.selectedTab }, set: { viewModel.select($0) })) {
+        // « + » est un onglet : iOS le sélectionne avant que l'app ne revienne à l'onglet courant ; ce retour se fait sans animation (pas d'effet de resélection)
+        TabView(selection: Binding(get: { viewModel.selectedTab }, set: { tab in
+            
+            guard tab == .add else { return viewModel.select(tab) }
+            
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            
+            withTransaction(transaction) { viewModel.returnToContentTab() }
+            withAnimation(.easeOut(duration: Styles.animationDuration)) { viewModel.toggleAddMenu() }
+            
+        })) {
             
             Tab("Résumé", image: AppImage.Icon.layoutGrid.rawValue, value: MainTab.summary) {
                 
@@ -94,13 +105,14 @@ struct MainTabScreen: View {
                         
                     }
                     .padding(.horizontal, Styles.menuHorizontalPadding)
-                    .padding(.bottom, Styles.menuBottomPadding)
+                    .padding(.bottom, Styles.addMenuBottomPadding)
                     // VoiceOver : le menu se lit seul, et le geste « Z » le referme
                     .accessibilityAddTraits(.isModal)
                     .accessibilityAction(.escape) { viewModel.closeAddMenu() }
                     
                 }
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                // Apparaît en fondu, à peine agrandi depuis la barre (comme Bevel), sans glisser du bas
+                .transition(.opacity.combined(with: .scale(scale: Styles.menuAppearScale, anchor: .bottom)))
                 
             }
             
@@ -184,6 +196,9 @@ fileprivate struct Styles {
     static let menuHorizontalPadding = AppToken.Spacing.l
     // Hauteur de la barre d'onglets + écart, au-dessus de la zone sûre : le menu flotte juste au-dessus de la barre
     static let menuBottomPadding = AppToken.Size.tabBar + AppToken.Spacing.xl2
+    // Menu « + » plus près de la barre (comme Bevel) ; échelle de départ de son apparition (réglage d'animation, pas du design)
+    static let addMenuBottomPadding = AppToken.Size.tabBar + AppToken.Spacing.s
+    static let menuAppearScale = 0.96
     static let animationDuration = AppToken.Animation.base
     
 }

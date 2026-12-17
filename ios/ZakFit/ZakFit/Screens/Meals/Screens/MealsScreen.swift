@@ -116,12 +116,15 @@ struct MealsScreen: View {
         
     }
     
-    // List (et non ScrollView) : le glissement natif d'une ligne ; les blocs hors cartes n'ont ni fond ni séparateur
+    // List (et non ScrollView) : le glissement natif d'une ligne ; les blocs hors cartes sont dans l'en-tête de la première section
+    // (une ligne de section est découpée par l'arrondi d'iOS, qui coupait les puces aux bords)
     private var content: some View {
         
         List {
             
             Section {
+                
+            } header: {
                 
                 VStack(alignment: .leading, spacing: Styles.sectionSpacing) {
                     
@@ -151,9 +154,8 @@ struct MealsScreen: View {
                     if viewModel.meals.isEmpty { emptyCard }
                     
                 }
+                .textCase(nil)
                 .listRowInsets(Styles.plainInsets)
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
                 
             }
             

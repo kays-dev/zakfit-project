@@ -5,7 +5,7 @@ import Foundation
 enum HistoryChartScale {
     
     // Place au-dessus de la plus haute valeur pour la bulle (25 %)
-    private static let headroom = 1.25
+    static let headroom = 1.25
     
     //Un jour par repère entier, centré dans sa colonne
     static func domain(count: Int) -> ClosedRange<Double> {

@@ -1,39 +1,45 @@
-// Habillage commun des graphiques par jour de l'Historique : initiale ou numéro sous chaque jour (jour touché en gras), valeur de l'objectif à gauche de sa ligne, échelles, toucher d'un jour (doigt ou VoiceOver).
+// Habillage commun des graphiques de l'Historique : repère sous chaque point (initiale, numéro, heure ou icône ; point touché en gras), valeurs de l'échelle à gauche, valeur grisée au-dessus de chaque barre, échelles, toucher d'un point (doigt ou VoiceOver).
 
 import Charts
 import SwiftUI
 
 struct HistoryChartAxes: ViewModifier {
     
-    let days: [HistoryChartDay]
+    let points: [HistoryChartPoint]
     let selectedIndex: Int?
-    let goalLabel: Int?
+    // Valeurs écrites à gauche : l'objectif au bout de sa ligne, ou l'échelle (0, 15, 30, 45, 60)
+    let axisValues: [Int]
     let top: Double
-    // Bulle du jour touché et hauteur de sa valeur (au-dessus du point ou de la barre)
+    // Bulle du point touché et hauteur de sa valeur (au-dessus du point ou de la barre)
     let tooltip: String?
     let tooltipValue: Double?
-    // VoiceOver : le graphique se lit d'un bloc (titre, puis jour touché et sa valeur) ; balayer vers le haut ou le bas passe au jour suivant ou précédent
+    // Valeur écrite au-dessus de chaque barre, en haut du graphique (calories par repas) ; nil : aucune
+    let valueLabel: ((HistoryChartPoint) -> String?)?
+    // VoiceOver : le graphique se lit d'un bloc (titre, puis point touché et sa valeur) ; balayer vers le haut ou le bas passe au point suivant ou précédent
     let accessibilityLabel: String
     let accessibilityValue: String
+    let accessibilityHint: String
     let onTouch: (Int) -> Void
     let onAdjust: (Bool) -> Void
+    
+    @ScaledMetric(relativeTo: .caption) private var iconSize = AppToken.Size.iconMini
     
     func body(content: Content) -> some View {
         
         content
-            .chartXScale(domain: HistoryChartScale.domain(count: days.count))
+            .chartXScale(domain: HistoryChartScale.domain(count: points.count))
             .chartYScale(domain: 0...top)
-            // Axe natif masqué : il décale les initiales vers la droite ; elles sont posées sous leur jour, plus bas
+            // Axe natif masqué : il décale les repères vers la droite ; ils sont posés sous leur point, plus bas
             .chartXAxis(.hidden)
             .chartYAxis {
                 
-                AxisMarks(position: .leading, values: goalLabel.map { [$0] } ?? []) { value in
+                AxisMarks(position: .leading, values: axisValues) { value in
                     
                     AxisValueLabel {
                         
-                        if let goal = value.as(Int.self) {
+                        if let number = value.as(Int.self) {
                             
-                            Text("\(goal)")
+                            Text("\(number)")
                                 .zakfitFont(Styles.font)
                                 .foregroundStyle(Styles.color)
                                 
@@ -46,7 +52,7 @@ struct HistoryChartAxes: ViewModifier {
             }
             .chartOverlay { proxy in
                 
-                // Toucher un jour : le repère le plus proche du doigt ; initiales centrées sous leur jour
+                // Toucher un point : le repère le plus proche du doigt ; repères centrés sous leur point
                 GeometryReader { geometry in
                     
                     if let plot = proxy.plotFrame {
@@ -75,15 +81,23 @@ struct HistoryChartAxes: ViewModifier {
                                 
                         }
                         
-                        ForEach(days) { day in
+                        ForEach(points) { point in
                             
-                            if let x = proxy.position(forX: day.id), !day.label.isEmpty {
+                            if let x = proxy.position(forX: point.id) {
                                 
-                                Text(day.label)
-                                    .zakfitFont(Styles.font)
-                                    .fontWeight(day.id == selectedIndex ? .bold : nil)
-                                    .foregroundStyle(day.id == selectedIndex ? Styles.selectedColor : Styles.color)
-                                    .fixedSize()
+                                // Valeur grisée au-dessus de la barre
+                                if let text = valueLabel?(point) {
+                                    
+                                    Text(text)
+                                        .zakfitFont(Styles.font)
+                                        .foregroundStyle(point.id == selectedIndex ? Styles.selectedColor : Styles.valueColor)
+                                        .fixedSize()
+                                        .position(x: frame.origin.x + x, y: frame.minY - Styles.labelOffset)
+                                        .accessibilityHidden(true)
+                                        
+                                }
+                                
+                                label(of: point)
                                     .position(x: frame.origin.x + x, y: frame.maxY + Styles.labelOffset)
                                     .accessibilityHidden(true)
                                     
@@ -96,11 +110,12 @@ struct HistoryChartAxes: ViewModifier {
                 }
                 
             }
+            .padding(.top, valueLabel == nil ? Styles.none : Styles.labelSpace)
             .padding(.bottom, Styles.labelSpace)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityLabel)
             .accessibilityValue(accessibilityValue)
-            .accessibilityHint("Balaie vers le haut ou le bas pour choisir un jour")
+            .accessibilityHint(accessibilityHint)
             .accessibilityAdjustableAction { direction in
                 
                 switch direction {
@@ -115,14 +130,40 @@ struct HistoryChartAxes: ViewModifier {
             
     }
     
+    // Repère sous le point : son icône, sinon son texte (rien entre deux repères)
+    @ViewBuilder
+    private func label(of point: HistoryChartPoint) -> some View {
+        
+        let isSelected = point.id == selectedIndex
+        
+        if let icon = point.icon {
+            
+            icon.image
+                .resizable()
+                .scaledToFit()
+                .frame(width: iconSize, height: iconSize)
+                .foregroundStyle(isSelected ? Styles.selectedColor : Styles.valueColor)
+                
+        } else if !point.label.isEmpty {
+            
+            Text(point.label)
+                .zakfitFont(Styles.font)
+                .fontWeight(isSelected ? .bold : nil)
+                .foregroundStyle(isSelected ? Styles.selectedColor : Styles.color)
+                .fixedSize()
+                
+        }
+        
+    }
+    
 }
 
 extension View {
     
-    //Axes, échelles et toucher d'un graphique par jour de l'Historique
-    func historyChartAxes(days: [HistoryChartDay], selectedIndex: Int?, goalLabel: Int?, top: Double, tooltip: String?, tooltipValue: Double?, accessibilityLabel: String, accessibilityValue: String, onTouch: @escaping (Int) -> Void, onAdjust: @escaping (Bool) -> Void) -> some View {
+    //Axes, échelles et toucher d'un graphique de l'Historique
+    func historyChartAxes(points: [HistoryChartPoint], selectedIndex: Int?, axisValues: [Int], top: Double, tooltip: String?, tooltipValue: Double?, valueLabel: ((HistoryChartPoint) -> String?)? = nil, accessibilityLabel: String, accessibilityValue: String, accessibilityHint: String, onTouch: @escaping (Int) -> Void, onAdjust: @escaping (Bool) -> Void) -> some View {
         
-        modifier(HistoryChartAxes(days: days, selectedIndex: selectedIndex, goalLabel: goalLabel, top: top, tooltip: tooltip, tooltipValue: tooltipValue, accessibilityLabel: accessibilityLabel, accessibilityValue: accessibilityValue, onTouch: onTouch, onAdjust: onAdjust))
+        modifier(HistoryChartAxes(points: points, selectedIndex: selectedIndex, axisValues: axisValues, top: top, tooltip: tooltip, tooltipValue: tooltipValue, valueLabel: valueLabel, accessibilityLabel: accessibilityLabel, accessibilityValue: accessibilityValue, accessibilityHint: accessibilityHint, onTouch: onTouch, onAdjust: onAdjust))
         
     }
     
@@ -130,7 +171,7 @@ extension View {
 
 fileprivate struct Styles {
     
-    // Place des initiales sous le graphique (axe masqué), et leur centre
+    // Place des repères sous le graphique (axe masqué), et leur centre ; même place pour les valeurs au-dessus des barres
     static let none = AppToken.Spacing.none
     // Bulle : à 12 pt au-dessus de la valeur (au-dessus du point de 14 pt), jamais coupée sur les bords (moitié d'une bulle « 1060 kcal »)
     static let tooltipSpacing = AppToken.Spacing.s
@@ -139,6 +180,8 @@ fileprivate struct Styles {
     static let labelOffset = AppToken.Spacing.xl / 2 + AppToken.Spacing.xs3
     static let font = AppFont.Text.axis
     static let color = AppColor.Text.tertiary
+    // Valeurs au-dessus des barres et icônes des repas : gris secondaire (maquette « single-day »)
+    static let valueColor = AppColor.Text.secondary
     static let selectedColor = AppColor.Text.primary
     
 }

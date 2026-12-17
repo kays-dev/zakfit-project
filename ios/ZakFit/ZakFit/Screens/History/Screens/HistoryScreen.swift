@@ -1,5 +1,6 @@
-// Historique (onglet 4) : période sous le titre (semaine en cours par défaut, « Aujourd'hui » pour y revenir), 5 graphiques en deux sections (Nutrition, Activité).
+// Historique (onglet 4) : période sous le titre (semaine en cours par défaut, « Cette semaine » pour y revenir), 5 graphiques en deux sections (Nutrition, Activité).
 // Le calendrier en haut à droite (modale « Choisir une période ») passe en orange quand une période ou un jour est choisi ; toucher un jour sur un graphique le met en avant partout.
+// Jour seul : calories par repas (icône du repas, valeur grisée au-dessus), macros du jour, minutes par heure, calories brûlées en cumul depuis minuit, séances par type.
 
 import SwiftUI
 
@@ -15,7 +16,7 @@ struct HistoryScreen: View {
     
     init(profileService: any ProfileServicing, activityService: any ActivityServicing, mealService: any MealServicing, dataVersion: Int = 0) {
         
-        _viewModel = State(initialValue: HistoryViewModel(profileService: profileService))
+        _viewModel = State(initialValue: HistoryViewModel(profileService: profileService, mealService: mealService, activityService: activityService))
         self.activityService = activityService
         self.mealService = mealService
         self.dataVersion = dataVersion
@@ -43,6 +44,11 @@ struct HistoryScreen: View {
                     if viewModel.isEmpty {
                         
                         EmptyStateView(title: "Rien sur cette période", message: "Note un repas ou une séance : tes graphiques apparaîtront ici.", icon: .chartColumn)
+                        
+                    } else if viewModel.isSingleDay {
+                        
+                        dayNutrition
+                        dayActivity
                         
                     } else {
                         
@@ -93,7 +99,7 @@ struct HistoryScreen: View {
                 
             }, onToday: {
                 
-                Task { await viewModel.goToToday() }
+                Task { await viewModel.goToCurrentWeek() }
                 
             })
             .presentationDragIndicator(.visible)
@@ -105,6 +111,8 @@ struct HistoryScreen: View {
             if let announcement = viewModel.selectedAnnouncement { AccessibilityNotification.Announcement(announcement).post() }
             
         }
+        .onChange(of: viewModel.selectedMeal) { announce(viewModel.mealAnnouncement) }
+        .onChange(of: viewModel.selectedHour) { announce(viewModel.hourAnnouncement) }
         // À l'ouverture de l'onglet, puis après chaque ajout
         .task(id: dataVersion) { await viewModel.load() }
         
@@ -121,7 +129,7 @@ struct HistoryScreen: View {
         
     }
     
-    // Période sous le titre (« Cette semaine », « Semaine du 9 novembre »…) et « Aujourd'hui » pour revenir à la semaine en cours
+    // Période sous le titre (« Cette semaine », « Semaine du 9 novembre »…) et « Cette semaine » pour revenir à la semaine en cours
     private var periodLine: some View {
         
         HStack {
@@ -132,9 +140,9 @@ struct HistoryScreen: View {
                 
             Spacer()
             
-            if viewModel.showsTodayButton {
+            if viewModel.showsCurrentWeekButton {
                 
-                Button("Aujourd'hui") { Task { await viewModel.goToToday() } }
+                Button("Cette semaine") { Task { await viewModel.goToCurrentWeek() } }
                     .zakfitFont(Styles.periodButtonFont)
                     .tint(Styles.accentColor)
                     
@@ -149,25 +157,13 @@ struct HistoryScreen: View {
         
         section("Nutrition") {
             
-            HistoryChartCard(icon: .utensils, title: "Calories consommées", tone: .food, legend: legend("consommées", color: Styles.foodColor, hasGoal: !viewModel.calorieGoal.isEmpty)) {
+            HistoryChartCard(icon: .utensils, title: "Calories consommées", tone: .food, legend: legend("consommées", color: Styles.foodColor, goal: viewModel.calorieGoal.isEmpty ? nil : viewModel.kcalGoalLegend)) {
                 
-                HistoryLineChart(days: viewModel.chartDays, value: \.kcal, goals: viewModel.calorieGoal, color: Styles.foodColor, selectedIndex: viewModel.selectedIndex, tooltip: viewModel.calorieTooltip, accessibilityLabel: "Calories consommées", accessibilityValue: viewModel.calorieAccessibilityValue, onTouch: touch, onAdjust: adjust)
+                HistoryLineChart(points: viewModel.chartDays, value: \.kcal, goals: viewModel.calorieGoal, color: Styles.foodColor, selectedIndex: viewModel.selectedIndex, tooltip: viewModel.calorieTooltip, accessibilityLabel: "Calories consommées", accessibilityValue: viewModel.calorieAccessibilityValue, onTouch: touch, onAdjust: adjust)
                 
             }
             
-            HistoryChartCard(icon: .salad, title: viewModel.macrosTitle, tone: .food) {
-                
-                VStack(spacing: Styles.macroSpacing) {
-                    
-                    ForEach(viewModel.macros) { macro in
-                        
-                        MacroBar(title: macro.title, progress: macro.progress, value: macro.text, layout: .normal)
-                        
-                    }
-                    
-                }
-                
-            }
+            macrosCard
             
         }
         
@@ -178,33 +174,99 @@ struct HistoryScreen: View {
         
         section("Activité") {
             
-            HistoryChartCard(icon: .activity, title: "Minutes d'activité", tone: .activity, legend: legend("minutes", color: Styles.activityColor, hasGoal: !viewModel.minutesGoal.isEmpty)) {
+            HistoryChartCard(icon: .activity, title: "Minutes d'activité", tone: .activity, legend: legend("minutes", color: Styles.activityColor, goal: viewModel.minutesGoal.isEmpty ? nil : viewModel.minutesGoalLegend)) {
                 
-                HistoryBarChart(days: viewModel.chartDays, goals: viewModel.minutesGoal, selectedIndex: viewModel.selectedIndex, tooltip: viewModel.minutesTooltip, accessibilityLabel: "Minutes d'activité", accessibilityValue: viewModel.minutesAccessibilityValue, onTouch: touch, onAdjust: adjust)
-                
-            }
-            
-            HistoryChartCard(icon: .flame, title: "Calories brûlées · cumul", tone: .activity, legend: legend("kcal brûlées", color: Styles.activityColor, hasGoal: viewModel.burnedGoal != nil)) {
-                
-                HistoryLineChart(days: viewModel.chartDays, value: { Double($0.burnedTotal) }, goals: viewModel.burnedGoal.map { [$0] } ?? [], color: Styles.activityColor, selectedIndex: viewModel.selectedIndex, tooltip: viewModel.burnedTooltip, accessibilityLabel: "Calories brûlées, cumul", accessibilityValue: viewModel.burnedAccessibilityValue, onTouch: touch, onAdjust: adjust)
+                HistoryBarChart(points: viewModel.chartDays, value: { Double($0.minutes) }, goals: viewModel.minutesGoal, selectedIndex: viewModel.selectedIndex, tooltip: viewModel.minutesTooltip, accessibilityLabel: "Minutes d'activité", accessibilityValue: viewModel.minutesAccessibilityValue, onTouch: touch, onAdjust: adjust)
                 
             }
             
-            HistoryChartCard(icon: .calendarCheck, title: viewModel.sessionsTitle, tone: .activity) {
+            HistoryChartCard(icon: .flame, title: "Calories brûlées · cumul", tone: .activity, legend: legend("kcal brûlées", color: Styles.activityColor, goal: viewModel.burnedGoal == nil ? nil : viewModel.kcalGoalLegend)) {
                 
-                if viewModel.typeSlices.isEmpty {
+                HistoryLineChart(points: viewModel.chartDays, value: { Double($0.burnedTotal) }, goals: viewModel.burnedGoal.map { [$0] } ?? [], color: Styles.activityColor, selectedIndex: viewModel.selectedIndex, tooltip: viewModel.burnedTooltip, accessibilityLabel: "Calories brûlées, cumul", accessibilityValue: viewModel.burnedAccessibilityValue, onTouch: touch, onAdjust: adjust)
+                
+            }
+            
+            sessionsCard
+            
+        }
+        
+    }
+    
+    // Macros de la période, du jour touché ou du jour seul
+    private var macrosCard: some View {
+        
+        HistoryChartCard(icon: .salad, title: viewModel.macrosTitle, tone: .food) {
+            
+            VStack(spacing: Styles.macroSpacing) {
+                
+                ForEach(viewModel.macros) { macro in
                     
-                    Text(viewModel.noSessionText)
-                        .zakfitFont(Styles.emptyFont)
-                        .foregroundStyle(Styles.secondaryColor)
-                        
-                } else {
-                    
-                    SessionsDonut(slices: viewModel.typeSlices, minutes: viewModel.typesMinutesText, sessions: viewModel.typesSessionsText)
+                    MacroBar(title: macro.title, progress: macro.progress, value: macro.text, layout: .normal)
                     
                 }
                 
             }
+            
+        }
+        
+    }
+    
+    // Séances par type de la période, du jour touché ou du jour seul
+    private var sessionsCard: some View {
+        
+        HistoryChartCard(icon: .calendarCheck, title: viewModel.sessionsTitle, tone: .activity) {
+            
+            if viewModel.typeSlices.isEmpty {
+                
+                Text(viewModel.noSessionText)
+                    .zakfitFont(Styles.emptyFont)
+                    .foregroundStyle(Styles.secondaryColor)
+                    
+            } else {
+                
+                SessionsDonut(slices: viewModel.typeSlices, minutes: viewModel.typesMinutesText, sessions: viewModel.typesSessionsText)
+                
+            }
+            
+        }
+        
+    }
+    
+    // NUTRITION d'un jour seul : calories par repas, macros du jour
+    private var dayNutrition: some View {
+        
+        section("Nutrition") {
+            
+            HistoryChartCard(icon: .utensils, title: "Calories par repas", tone: .food, legend: legend("consommées", color: Styles.foodColor, goal: nil), legendDetail: viewModel.mealTotalText) {
+                
+                HistoryBarChart(points: viewModel.mealPoints, value: \.kcal, color: Styles.foodColor, selectedIndex: viewModel.selectedMeal, tooltip: nil, valueLabel: viewModel.mealValue, accessibilityLabel: "Calories par repas", accessibilityValue: viewModel.mealAccessibilityValue, accessibilityHint: viewModel.mealHint, onTouch: { viewModel.touchMeal(index: $0) }, onAdjust: { viewModel.touchAdjacentMeal(forward: $0) })
+                
+            }
+            
+            macrosCard
+            
+        }
+        
+    }
+    
+    // ACTIVITÉ d'un jour seul : minutes par heure, calories brûlées en cumul depuis minuit, séances par type
+    private var dayActivity: some View {
+        
+        section("Activité") {
+            
+            HistoryChartCard(icon: .activity, title: "Minutes par heure", tone: .activity, legend: legend("minutes", color: Styles.activityColor, goal: nil)) {
+                
+                HistoryBarChart(points: viewModel.hourPoints, value: { Double($0.minutes) }, scale: viewModel.hourScale, selectedIndex: viewModel.selectedHour, tooltip: viewModel.hourMinutesTooltip, accessibilityLabel: "Minutes par heure", accessibilityValue: viewModel.hourMinutesAccessibilityValue, accessibilityHint: viewModel.hourHint, onTouch: touchHour, onAdjust: adjustHour)
+                
+            }
+            
+            HistoryChartCard(icon: .flame, title: "Calories brûlées · cumul", tone: .activity, legend: legend("kcal brûlées", color: Styles.activityColor, goal: viewModel.dayBurnedGoal == nil ? nil : viewModel.kcalGoalLegend)) {
+                
+                HistoryLineChart(points: viewModel.hourPoints, value: { Double($0.burnedTotal) }, goals: viewModel.dayBurnedGoal.map { [$0] } ?? [], color: Styles.activityColor, selectedIndex: viewModel.selectedHour, tooltip: viewModel.hourBurnedTooltip, accessibilityLabel: "Calories brûlées, cumul depuis minuit", accessibilityValue: viewModel.hourBurnedAccessibilityValue, accessibilityHint: viewModel.hourHint, onTouch: touchHour, onAdjust: adjustHour)
+                
+            }
+            
+            sessionsCard
             
         }
         
@@ -222,6 +284,25 @@ struct HistoryScreen: View {
         
     }
     
+    private func touchHour(_ index: Int) {
+        
+        viewModel.touchHour(index: index)
+        
+    }
+    
+    private func adjustHour(_ forward: Bool) {
+        
+        viewModel.touchAdjacentHour(forward: forward)
+        
+    }
+    
+    //VoiceOver annonce le repas ou l'heure touché et sa valeur
+    private func announce(_ announcement: String?) {
+        
+        if let announcement { AccessibilityNotification.Announcement(announcement).post() }
+        
+    }
+    
     // Titre de section, puis ses cartes
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         
@@ -235,10 +316,10 @@ struct HistoryScreen: View {
         
     }
     
-    // Légende : la série, puis « objectif » s'il y en a un sur la période
-    private func legend(_ title: String, color: Color, hasGoal: Bool) -> [ChartLegendItem] {
+    // Légende : la série, puis l'objectif avec son unité (« objectif (kcal) ») s'il y en a un sur la période
+    private func legend(_ title: String, color: Color, goal: String?) -> [ChartLegendItem] {
         
-        [ChartLegendItem(title: title, kind: .series(color))] + (hasGoal ? [ChartLegendItem(title: "objectif", kind: .goal)] : [])
+        [ChartLegendItem(title: title, kind: .series(color))] + (goal.map { [ChartLegendItem(title: $0, kind: .goal)] } ?? [])
         
     }
     

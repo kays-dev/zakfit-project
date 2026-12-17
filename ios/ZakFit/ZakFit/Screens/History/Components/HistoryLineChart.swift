@@ -1,13 +1,13 @@
-// Courbe d'un graphique par jour (CalorieLineChart, BurnedCaloriesChart) : aire en dégradé jusqu'à aujourd'hui, objectif en escalier pointillé, jour touché (repère, point, bulle).
+// Courbe d'un graphique de l'Historique (CalorieLineChart, BurnedCaloriesChart, par jour ou par heure) : aire en dégradé jusqu'à maintenant, objectif en escalier pointillé, point touché (repère, point, bulle).
 
 import Charts
 import SwiftUI
 
 struct HistoryLineChart: View {
     
-    let days: [HistoryChartDay]
-    // Valeur d'un jour : kcal consommées, ou cumul des kcal brûlées
-    let value: (HistoryChartDay) -> Double
+    let points: [HistoryChartPoint]
+    // Valeur d'un point : kcal consommées, ou cumul des kcal brûlées
+    let value: (HistoryChartPoint) -> Double
     let goals: [GoalStep]
     let color: Color
     let selectedIndex: Int?
@@ -15,6 +15,7 @@ struct HistoryLineChart: View {
     // VoiceOver : titre du graphique, jour touché et sa valeur
     let accessibilityLabel: String
     let accessibilityValue: String
+    var accessibilityHint = "Balaie vers le haut ou le bas pour choisir un jour"
     let onTouch: (Int) -> Void
     let onAdjust: (Bool) -> Void
     
@@ -23,8 +24,8 @@ struct HistoryLineChart: View {
     
     var body: some View {
         
-        // Jusqu'à aujourd'hui : la courbe s'arrête au dernier jour passé
-        let past = days.filter { !$0.isFuture }
+        // Jusqu'à maintenant : la courbe s'arrête au dernier point passé
+        let past = points.filter { !$0.isFuture }
         let top = HistoryChartScale.top(values: past.map(value), goals: goals.map(\.value))
         
         Chart {
@@ -83,7 +84,7 @@ struct HistoryLineChart: View {
             }
             
         }
-        .historyChartAxes(days: days, selectedIndex: selectedIndex, goalLabel: goals.first?.value, top: top, tooltip: tooltip, tooltipValue: past.first { $0.id == selectedIndex }.map(value), accessibilityLabel: accessibilityLabel, accessibilityValue: accessibilityValue, onTouch: onTouch, onAdjust: onAdjust)
+        .historyChartAxes(points: points, selectedIndex: selectedIndex, axisValues: goals.first.map { [$0.value] } ?? [], top: top, tooltip: tooltip, tooltipValue: past.first { $0.id == selectedIndex }.map(value), accessibilityLabel: accessibilityLabel, accessibilityValue: accessibilityValue, accessibilityHint: accessibilityHint, onTouch: onTouch, onAdjust: onAdjust)
         .frame(height: height)
         
     }
@@ -107,9 +108,9 @@ fileprivate struct Styles {
 
 #Preview {
     
-    let days = zip(["L", "M", "M", "J", "V", "S", "D"], [1880.0, 1950, 1700, 1060, 0, 0, 0]).enumerated().map { HistoryChartDay(id: $0.offset, label: $0.element.0, isFuture: $0.offset > 3, kcal: $0.element.1, minutes: 0, burnedTotal: 0, calorieGoal: 1920, minutesGoal: 26, accessibilityLabel: "") }
+    let points = zip(["L", "M", "M", "J", "V", "S", "D"], [1880.0, 1950, 1700, 1060, 0, 0, 0]).enumerated().map { HistoryChartPoint(id: $0.offset, label: $0.element.0, isFuture: $0.offset > 3, kcal: $0.element.1, minutes: 0, burnedTotal: 0, calorieGoal: 1920, minutesGoal: 26, accessibilityLabel: "") }
     
-    HistoryLineChart(days: days, value: \.kcal, goals: [GoalStep(start: 0, end: 6, value: 1920)], color: AppColor.Food.graphic, selectedIndex: 3, tooltip: "1060 kcal", accessibilityLabel: "Calories consommées", accessibilityValue: "", onTouch: { _ in }, onAdjust: { _ in })
+    HistoryLineChart(points: points, value: \.kcal, goals: [GoalStep(start: 0, end: 6, value: 1920)], color: AppColor.Food.graphic, selectedIndex: 3, tooltip: "1060 kcal", accessibilityLabel: "Calories consommées", accessibilityValue: "", onTouch: { _ in }, onAdjust: { _ in })
         .padding()
         .background(AppColor.Background.surface)
         

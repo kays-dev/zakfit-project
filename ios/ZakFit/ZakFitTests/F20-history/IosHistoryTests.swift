@@ -39,7 +39,7 @@ extension NetworkTests {
             // Assert : vérifier
             #expect(viewModel.loadState == .loaded && !viewModel.isEmpty)
             #expect(profile.historyCalls.map(\.from) == [Self.monday] && profile.historyCalls.map(\.to) == [Self.date(2026, 12, 20)])
-            #expect(viewModel.periodTitle == "Cette semaine" && !viewModel.showsTodayButton && !viewModel.isCalendarActive)
+            #expect(viewModel.periodTitle == "Cette semaine" && !viewModel.showsCurrentWeekButton && !viewModel.isCalendarActive)
             #expect(viewModel.chartDays.map(\.label) == ["L", "M", "M", "J", "V", "S", "D"])
             #expect(viewModel.chartDays.map(\.isFuture) == [false, false, false, false, true, true, true])
             #expect(viewModel.calorieGoal == [GoalStep(start: 0, end: 6, value: 1920)])
@@ -56,7 +56,7 @@ extension NetworkTests {
             
         }
         
-        @Test("Calendrier : le mois (repères 1, 8, 15…, objectif du cumul au prorata de 31 jours, 3 types les plus longs et « Autres »), une semaine passée, un jour seul ; le calendrier passe en orange ; « Aujourd'hui » revient à la semaine en cours")
+        @Test("Calendrier : le mois (repères 1, 8, 15…, objectif du cumul au prorata de 31 jours, 3 types les plus longs et « Autres »), une semaine passée, un jour seul ; le calendrier passe en orange ; « Cette semaine » revient à la semaine en cours")
         func testPeriodsChosenInCalendar() async throws {
             
             // Arrange : préparer
@@ -74,7 +74,7 @@ extension NetworkTests {
             
             // Assert : vérifier
             #expect(profile.historyCalls.last?.from == Self.date(2026, 12, 1) && profile.historyCalls.last?.to == Self.date(2026, 12, 31))
-            #expect(viewModel.periodTitle == "Ce mois-ci" && viewModel.isCalendarActive && viewModel.showsTodayButton)
+            #expect(viewModel.periodTitle == "Ce mois-ci" && viewModel.isCalendarActive && viewModel.showsCurrentWeekButton)
             #expect(viewModel.chartDays.count == 31)
             #expect(viewModel.chartDays.filter { !$0.label.isEmpty }.map(\.label) == ["1", "8", "15", "22", "29"])
             // 1500 kcal par semaine × 31 jours ÷ 7 = 6643
@@ -98,11 +98,11 @@ extension NetworkTests {
             #expect(viewModel.chartDays.map(\.label) == ["M"])
             
             // Act : agir
-            await viewModel.goToToday()
+            await viewModel.goToCurrentWeek()
             
             // Assert : vérifier
             #expect(profile.historyCalls.last?.from == Self.monday)
-            #expect(viewModel.periodTitle == "Cette semaine" && !viewModel.isCalendarActive && !viewModel.showsTodayButton)
+            #expect(viewModel.periodTitle == "Cette semaine" && !viewModel.isCalendarActive && !viewModel.showsCurrentWeekButton)
             
         }
         
@@ -166,7 +166,7 @@ extension NetworkTests {
             // Act : agir
             // Retour à la semaine ; pendant sa lecture, on touche le 21e jour de l'ancien mois
             profile.whileFetchingHistory = { viewModel.touch(index: 20) }
-            await viewModel.goToToday()
+            await viewModel.goToCurrentWeek()
             
             // Assert : vérifier
             #expect(viewModel.selectedIndex == nil && viewModel.chartDays.count == 7)
@@ -198,7 +198,7 @@ extension NetworkTests {
             await session.restoreSession(checkingWith: ProfileStore(service: StubProfileService()))
             let client = APIClient(baseURL: URL(string: "http://test.local")!, keychain: tokens, session: StubURLProtocol.makeSession())
             client.onUnauthorized = { session.expireSession() }
-            let viewModel = HistoryViewModel(profileService: ProfileService(apiClient: client))
+            let viewModel = HistoryViewModel(profileService: ProfileService(apiClient: client), mealService: StubMealService(), activityService: StubActivityService())
             StubURLProtocol.result = .success(401)
             StubURLProtocol.body = Data("{}".utf8)
             
@@ -228,7 +228,7 @@ extension NetworkTests.IosHistoryTests {
     
     private func makeViewModel(profile: StubProfileService) -> HistoryViewModel {
         
-        HistoryViewModel(profileService: profile, calendar: Self.calendar, now: { Self.now })
+        HistoryViewModel(profileService: profile, mealService: StubMealService(), activityService: StubActivityService(), calendar: Self.calendar, now: { Self.now })
         
     }
     

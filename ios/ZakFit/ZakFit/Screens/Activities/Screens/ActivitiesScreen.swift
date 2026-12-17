@@ -29,13 +29,13 @@ struct ActivitiesScreen: View {
         Group {
             
             switch viewModel.loadState {
-            
+                
             case .loading :
                 LoadingView()
-            
+                
             case .failed(let message) :
                 ErrorStateView(message: message) { Task { await viewModel.load() } }
-            
+                
             case .loaded :
                 content
                 
@@ -50,17 +50,20 @@ struct ActivitiesScreen: View {
             // Deux boutons natifs : iOS 26 les réunit dans une capsule en verre (maquette)
             ToolbarItemGroup(placement: .topBarTrailing) {
                 
-                Button {
+                // Orange (verre teinté) quand une autre période ou un autre jour est choisi
+                if viewModel.isCalendarActive {
                     
-                    isCalendarPresented = true
+                    calendarButton
+                        .buttonStyle(.glassProminent)
+                        .tint(Styles.calendarActiveColor)
+                        .accessibilityAddTraits(.isSelected)
+                        
+                } else {
                     
-                } label: {
-                    
-                    AppImage.Icon.calendar.image
-                    
+                    calendarButton
+                        .tint(Styles.toolbarButtonColor)
+                        
                 }
-                .accessibilityLabel("Choisir une période")
-                .tint(Styles.toolbarButtonColor)
                 
                 Button(action: onAddActivity) {
                     
@@ -92,6 +95,18 @@ struct ActivitiesScreen: View {
         
     }
     
+    // Bouton calendrier : modale « Choisir une période »
+    private var calendarButton: some View {
+        
+        Button { isCalendarPresented = true } label: {
+            
+            AppImage.Icon.calendar.image
+            
+        }
+        .accessibilityLabel("Choisir une période")
+        
+    }
+    
     private var content: some View {
         
         ScrollView(.vertical, showsIndicators: false) {
@@ -105,15 +120,15 @@ struct ActivitiesScreen: View {
                         Text(periodTitle)
                             .zakfitFont(Styles.periodFont)
                             .foregroundStyle(Styles.secondaryColor)
-                        
+                            
                         Spacer()
-
+                        
                         if viewModel.showsTodayButton {
-
+                            
                             Button("Aujourd'hui") { Task { await viewModel.goToToday() } }
                                 .zakfitFont(Styles.periodButtonFont)
                                 .tint(Styles.accentColor)
-
+                                
                         }
                         
                     }
@@ -131,7 +146,7 @@ struct ActivitiesScreen: View {
                         Text(viewModel.countText)
                             .zakfitFont(Styles.countFont)
                             .foregroundStyle(Styles.secondaryColor)
-                        
+                            
                         Spacer()
                         
                         sortMenu
@@ -220,7 +235,7 @@ struct ActivitiesScreen: View {
             Text("\(viewModel.sort.title) ↓")
                 .zakfitFont(Styles.countFont)
                 .foregroundStyle(Styles.accentColor)
-            
+                
         }
         .accessibilityLabel("Trier : \(viewModel.sort.title)")
         
@@ -237,12 +252,12 @@ struct ActivitiesScreen: View {
                 .zakfitFont(Styles.emptyTitleFont)
                 .foregroundStyle(Styles.primaryColor)
                 .multilineTextAlignment(.center)
-            
+                
             Text(viewModel.emptyMessage)
                 .zakfitFont(Styles.emptyMessageFont)
                 .foregroundStyle(Styles.secondaryColor)
                 .multilineTextAlignment(.center)
-            
+                
             InlineButton(title: "Ajouter une séance", icon: .plus, style: .secondary, action: onAddActivity)
             
         }
@@ -281,6 +296,8 @@ fileprivate struct Styles {
     static let accentColor = AppColor.Accent.text
     // Boutons de la barre du haut : couleur de base, jamais l'orange de l'app
     static let toolbarButtonColor = AppColor.Text.primary
+    // Calendrier quand une autre période est choisie (comme l'Historique)
+    static let calendarActiveColor = AppColor.Accent.graphic
     
 }
 

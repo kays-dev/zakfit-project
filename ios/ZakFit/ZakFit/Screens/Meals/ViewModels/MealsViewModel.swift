@@ -169,6 +169,13 @@ final class MealsViewModel {
         
     }
     
+    // Bouton calendrier en orange quand un autre jour qu'aujourd'hui est choisi (comme l'Historique, F35)
+    var isCalendarActive: Bool {
+        
+        !isToday
+        
+    }
+    
     // Objectif du jour pour l'anneau de la fiche de l'aliment
     var dailyCalories: Int? {
         

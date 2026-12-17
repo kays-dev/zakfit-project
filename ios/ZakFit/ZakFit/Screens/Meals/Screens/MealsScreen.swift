@@ -50,20 +50,22 @@ struct MealsScreen: View {
         .screenTitle("Repas")
         .toolbar {
             
-            // Bouton natif de la barre du haut (verre d'iOS 26) : modale « Choisir un jour »
+            // Bouton natif de la barre du haut (verre d'iOS 26) : modale « Choisir un jour » ; orange (verre teinté) quand un autre jour est choisi
             ToolbarItem(placement: .topBarTrailing) {
                 
-                Button {
+                if viewModel.isCalendarActive {
                     
-                    isCalendarPresented = true
+                    calendarButton
+                        .buttonStyle(.glassProminent)
+                        .tint(Styles.calendarActiveColor)
+                        .accessibilityAddTraits(.isSelected)
+                        
+                } else {
                     
-                } label: {
-                    
-                    AppImage.Icon.calendar.image
-                    
+                    calendarButton
+                        .tint(Styles.toolbarButtonColor)
+                        
                 }
-                .accessibilityLabel("Choisir un jour")
-                .tint(Styles.toolbarButtonColor)
                 
             }
             
@@ -116,6 +118,18 @@ struct MealsScreen: View {
         .task(id: dataVersion) { await viewModel.load() }
         // Couleur de base pour tout l'écran (alertes : « Annuler » en blanc, pas l'orange de l'app)
         .tint(Styles.baseTint)
+        
+    }
+    
+    // Bouton calendrier : modale « Choisir un jour »
+    private var calendarButton: some View {
+        
+        Button { isCalendarPresented = true } label: {
+            
+            AppImage.Icon.calendar.image
+            
+        }
+        .accessibilityLabel("Choisir un jour")
         
     }
     
@@ -280,6 +294,8 @@ fileprivate struct Styles {
     static let baseTint = AppColor.Text.primary
     // Boutons de la barre du haut : couleur de base, jamais l'orange de l'app
     static let toolbarButtonColor = AppColor.Text.primary
+    // Calendrier quand un autre jour est choisi (comme l'Historique)
+    static let calendarActiveColor = AppColor.Accent.graphic
     
 }
 

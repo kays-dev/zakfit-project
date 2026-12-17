@@ -1,4 +1,4 @@
-// Carte d'un repas du journal (composant MealCard), en section de List : pastille et titre, total en kcal, une ligne par aliment, séparateur, « + Ajouter un aliment » et poubelle.
+// Carte d'un repas du journal (composant MealCard), en section de List : pastille et titre, total en kcal, une ligne par aliment, séparateur ; aujourd'hui « + Ajouter un aliment » et la poubelle, un autre jour « Supprimer » centré.
 // Toucher une ligne l'ouvre dans la fiche de l'aliment ; la glisser vers la gauche montre « Retirer » (action native, lue par VoiceOver).
 
 import SwiftUI
@@ -220,6 +220,8 @@ fileprivate struct Styles {
     List {
         
         MealCard(meal: PreviewMealService.meals[0], onAdd: { }, onOpen: { _ in }, onRemove: { _ in }, onDelete: { })
+        // Un autre jour : « Supprimer » centré
+        MealCard(meal: PreviewMealService.meals[1], onAdd: nil, onOpen: { _ in }, onRemove: { _ in }, onDelete: { })
         
     }
     .scrollContentBackground(.hidden)

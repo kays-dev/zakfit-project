@@ -1,4 +1,4 @@
-// Test d'interface des stories ios-summary-meals et ios-move-meal-item (F35) : un œuf ajouté au petit-déjeuner → Résumé, sa ligne → fiche « Modifier », « Dîner », « Enregistrer » → l'œuf est au dîner → « Retirer » (données remises en état).
+// Test d'interface des stories ios-summary-meals et ios-move-meal-item (F35), avec une capture du menu « + » (ios-add-menu-overlay, testé dans UiUsageFeedbackTests) : un œuf ajouté au petit-déjeuner → Résumé, sa ligne → fiche « Modifier », « Dîner », « Enregistrer » → l'œuf est au dîner → « Retirer » (données remises en état).
 
 import XCTest
 

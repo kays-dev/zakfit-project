@@ -42,8 +42,10 @@ final class PreviewMealService: MealServicing {
         
         let measure = PreviewFoodService.foods.flatMap(\.measures).first { $0.id == request.foodMeasureId }
         let grams = measure?.grams ?? item.gramsPerUnit
-        let kcalPerGram = item.quantity * item.gramsPerUnit > 0 ? item.nutrients.kcal / (item.quantity * item.gramsPerUnit) : 0
-        let moved = MealItemResponse(foodMeasureId: request.foodMeasureId, foodId: item.foodId, foodName: item.foodName, unit: measure?.unit ?? item.unit, gramsPerUnit: grams, quantity: request.quantity, nutrients: Nutrients(kcal: kcalPerGram * request.quantity * grams, protein: 0, carbs: 0, fat: 0))
+        // Apports au prorata du nouveau poids
+        let ratio = item.quantity * item.gramsPerUnit > 0 ? request.quantity * grams / (item.quantity * item.gramsPerUnit) : 0
+        let nutrients = Nutrients(kcal: item.nutrients.kcal * ratio, protein: item.nutrients.protein * ratio, carbs: item.nutrients.carbs * ratio, fat: item.nutrients.fat * ratio)
+        let moved = MealItemResponse(foodMeasureId: request.foodMeasureId, foodId: item.foodId, foodName: item.foodName, unit: measure?.unit ?? item.unit, gramsPerUnit: grams, quantity: request.quantity, nutrients: nutrients)
         
         try await removeItem(mealID: mealID, foodMeasureID: foodMeasureID)
         
@@ -76,10 +78,12 @@ final class PreviewMealService: MealServicing {
         
     }
     
-    // Repas avec ses nouvelles lignes ; total des kcal recalculé
+    // Repas avec ses nouvelles lignes ; total recalculé sur les 4 apports
     private static func meal(_ meal: MealResponse, items: [MealItemResponse]) -> MealResponse {
         
-        MealResponse(id: meal.id, mealType: meal.mealType, items: items, total: Nutrients(kcal: items.map(\.nutrients.kcal).reduce(0, +), protein: 0, carbs: 0, fat: 0))
+        let total = items.map(\.nutrients).reduce(.zero) { Nutrients(kcal: $0.kcal + $1.kcal, protein: $0.protein + $1.protein, carbs: $0.carbs + $1.carbs, fat: $0.fat + $1.fat) }
+        
+        return MealResponse(id: meal.id, mealType: meal.mealType, items: items, total: total)
         
     }
     

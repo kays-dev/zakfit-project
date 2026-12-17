@@ -97,6 +97,7 @@ fileprivate struct Styles {
         
         InlineButton(title: "Ajouter un aliment", icon: .plus) { }
         InlineButton(title: "Ajouter un aliment", icon: .plus, style: .secondary) { }
+        InlineButton(title: "Supprimer", icon: .trash, style: .danger) { }
         
     }
     .padding()

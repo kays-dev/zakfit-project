@@ -136,12 +136,11 @@ extension NetworkTests {
             
             // Assert : vérifier
             #expect(viewModel.mealToDelete?.id == meal.id)
-            #expect(viewModel.deleteMessage == "Les 2 aliments du déjeuner seront supprimés.")
+            #expect(viewModel.deleteMessage(for: meal) == "Les 2 aliments du déjeuner seront supprimés.")
             
             // Act : agir
-            // « Annuler » ferme l'alerte : confirmer ensuite ne supprime rien
+            // « Annuler » ferme l'alerte sans rien envoyer
             viewModel.mealToDelete = nil
-            await viewModel.confirmDelete()
             
             // Assert : vérifier
             #expect(service.deleteCalls.isEmpty)
@@ -150,9 +149,11 @@ extension NetworkTests {
             // Un repas d'un seul aliment : « Supprimer »
             let snack = MealResponse(id: UUID(), mealType: .snack, items: [line(quantity: 1)], total: .zero)
             viewModel.askDelete(snack)
-            let message = viewModel.deleteMessage
+            let message = viewModel.deleteMessage(for: snack)
             service.day = day(with: [meal])
-            await viewModel.confirmDelete()
+            // L'alerte transmet le repas : SwiftUI vide mealToDelete en la fermant, avant l'action
+            viewModel.mealToDelete = nil
+            await viewModel.confirmDelete(snack)
             
             // Assert : vérifier
             #expect(message == "L'aliment de la collation sera supprimé.")

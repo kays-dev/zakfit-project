@@ -84,7 +84,7 @@ extension NetworkTests {
             // Act : agir
             await viewModel.editor.remove(meal.items[0], from: meal)
             viewModel.askDelete(meal)
-            await viewModel.confirmDelete()
+            await viewModel.confirmDelete(meal)
             
             // Assert : vérifier
             #expect(changes == 2)

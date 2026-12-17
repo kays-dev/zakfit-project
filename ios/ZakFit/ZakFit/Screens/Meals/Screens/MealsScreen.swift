@@ -95,14 +95,14 @@ struct MealsScreen: View {
             
         }
         // Alerte native de suppression d'un repas
-        .alert("Supprimer ce repas ?", isPresented: Binding(get: { viewModel.mealToDelete != nil }, set: { if !$0 { viewModel.mealToDelete = nil } })) {
+        .alert("Supprimer ce repas ?", isPresented: Binding(get: { viewModel.mealToDelete != nil }, set: { if !$0 { viewModel.mealToDelete = nil } }), presenting: viewModel.mealToDelete) { meal in
             
-            Button("Supprimer", role: .destructive) { Task { await viewModel.confirmDelete() } }
+            Button("Supprimer", role: .destructive) { Task { await viewModel.confirmDelete(meal) } }
             Button("Annuler", role: .cancel) { }
             
-        } message: {
+        } message: { meal in
             
-            Text(viewModel.deleteMessage)
+            Text(viewModel.deleteMessage(for: meal))
             
         }
         .alert("Action impossible", isPresented: Binding(get: { viewModel.editor.actionError != nil }, set: { if !$0 { viewModel.editor.actionError = nil } })) {

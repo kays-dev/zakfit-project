@@ -193,9 +193,7 @@ final class MealsViewModel {
     }
     
     // Alerte de suppression : « Les 2 aliments du déjeuner seront supprimés. »
-    var deleteMessage: String {
-        
-        guard let meal = mealToDelete else { return "" }
+    func deleteMessage(for meal: MealResponse) -> String {
         
         let count = meal.items.count
         
@@ -276,10 +274,8 @@ final class MealsViewModel {
         
     }
     
-    //« Supprimer » dans l'alerte
-    func confirmDelete() async {
-        
-        guard let meal = mealToDelete else { return }
+    //« Supprimer » dans l'alerte : le repas est transmis par l'alerte (SwiftUI la ferme, et vide mealToDelete, avant l'action)
+    func confirmDelete(_ meal: MealResponse) async {
         
         mealToDelete = nil
         

@@ -31,7 +31,7 @@ struct PreviewActivityService: ActivityServicing {
             ActivityResponse(id: UUID(), activityType: Self.types[4], performedAt: at(1, 12), durationMin: 60, burnedCalories: 320),
             ActivityResponse(id: UUID(), activityType: Self.types[5], performedAt: at(0, 7), durationMin: 30, burnedCalories: nil)
         ]
-        // Filtres et tri appliqués comme l'API (F35) : l'aperçu réagit aux puces et au menu de tri
+        // Filtres et tri appliqués à peu près comme l'API (F35) : l'aperçu réagit aux puces et au menu de tri
         let activities = all
             .filter { activity in (typeID.map { activity.activityType.id == $0 } ?? true) && (minDuration.map { activity.durationMin >= $0 } ?? true) }
             .sorted { lhs, rhs in

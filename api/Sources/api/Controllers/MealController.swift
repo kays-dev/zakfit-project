@@ -88,11 +88,13 @@ extension MealController {
         
         let meal = try await req.db.transaction { db in
             
-            // Le repas du type et du jour, sinon un nouveau
+            // Le repas du type et du jour (toute la journée, B08), sinon un nouveau
+            let (dayStart, dayEnd) = GoalDay.mealDayRange(day)
             let meal = try await Meal.query(on: db)
                 .filter(\.$user.$id == userID)
                 .filter(\.$mealType.$id == typeID)
-                .filter(\.$date == day)
+                .filter(\.$date >= dayStart)
+                .filter(\.$date < dayEnd)
                 .first() ?? Meal()
                 
             if meal.id == nil {
@@ -214,17 +216,21 @@ extension MealController {
             
             if isMoved {
                 
+                // Toute la journée du repas de départ (B08) ; un nouveau repas est enregistré à minuit UTC
+                let (dayStart, dayEnd) = GoalDay.mealDayRange(meal.date)
+
                 target = try await Meal.query(on: db)
                     .filter(\.$user.$id == userID)
                     .filter(\.$mealType.$id == targetTypeID)
-                    .filter(\.$date == meal.date)
+                    .filter(\.$date >= dayStart)
+                    .filter(\.$date < dayEnd)
                     .first() ?? Meal()
                     
                 if target.id == nil {
                     
                     target.$user.id = userID
                     target.$mealType.id = targetTypeID
-                    target.date = meal.date
+                    target.date = dayStart
                     try await target.save(on: db)
                     
                 }
@@ -434,9 +440,12 @@ extension MealController {
     //Repas du jour avec leurs lignes, dans l'ordre de la journée (petit-déjeuner d'abord)
     private func dayMeals(userID: UUID, day: Date, on db: any Database) async throws -> [MealResponseDTO] {
         
+        // Toute la journée (B08) : un repas enregistré à 12:30 est du jour
+        let (dayStart, dayEnd) = GoalDay.mealDayRange(day)
         let meals = try await Meal.query(on: db)
             .filter(\.$user.$id == userID)
-            .filter(\.$date == day)
+            .filter(\.$date >= dayStart)
+            .filter(\.$date < dayEnd)
             .with(\.$mealType)
             .all()
             .sorted { $0.mealType.mealOrder < $1.mealType.mealOrder }

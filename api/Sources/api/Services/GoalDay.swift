@@ -34,6 +34,15 @@ enum GoalDay {
         
     }
     
+    //Journée d'un repas (B08) : de minuit UTC inclus au lendemain minuit exclu, quelle que soit l'heure enregistrée
+    static func mealDayRange(_ date: Date) -> (start: Date, end: Date) {
+        
+        let start = startOfDay(date)
+        
+        return (start, utcCalendar.date(byAdding: .day, value: 1, to: start) ?? start)
+        
+    }
+    
     // Calendrier en UTC : le jour stocké des repas et des objectifs
     static var utcCalendar: Calendar {
         

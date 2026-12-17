@@ -81,7 +81,7 @@ extension HistoryController {
         
         let rows = try await sql.raw("""
             SELECT
-                m.date AS day,
+                CAST(DATE(m.date) AS DATETIME) AS day,
                 CAST(COUNT(DISTINCT m.id) AS SIGNED) AS meals,
                 CAST(SUM(f.kcal_100g * mi.quantity * fm.grams_per_unit / 100) AS DOUBLE) AS kcal,
                 CAST(SUM(f.protein_100g * mi.quantity * fm.grams_per_unit / 100) AS DOUBLE) AS protein,
@@ -92,14 +92,14 @@ extension HistoryController {
             JOIN food_measures fm ON fm.id = mi.food_measure_id
             JOIN foods f ON f.id = fm.food_id
             WHERE m.user_id = \(bind: userID) AND m.date >= \(bind: start) AND m.date < \(bind: end)
-            GROUP BY m.date
+            GROUP BY DATE(m.date)
             """).all()
             
         var totals: [String: (consumed: NutrientsDTO, count: Int)] = [:]
         
         for row in rows {
             
-            // Les repas sont au jour de l'iPhone, enregistré à minuit UTC
+            // Les repas sont au jour de l'iPhone (minuit UTC, ou une heure de ce jour : regroupés par jour, B08)
             let day = GoalDay.text(from: try row.decode(column: "day", as: Date.self), in: GoalDay.utcCalendar)
             let consumed = NutrientsDTO(
                 kcal: try row.decode(column: "kcal", as: Double.self),

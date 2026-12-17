@@ -1,4 +1,4 @@
-// Test d'interface de la story ios-history-period (F20) : onglet Historique de Kayla (semaine, 5 graphiques) → lundi touché sur la courbe → calendrier, « Mois » → « Aujourd'hui ».
+// Test d'interface de la story ios-history-period (F20) : onglet Historique de Kayla (semaine, 5 graphiques) → lundi touché sur la courbe → calendrier, « Mois » → « Cette semaine ».
 
 import XCTest
 
@@ -44,7 +44,7 @@ final class UiHistoryTests: XCTestCase {
         app.buttons["Voir cette période"].tap()
         
         // Assert : vérifier
-        // « Ce mois-ci » sous le titre, avec « Aujourd'hui »
+        // « Ce mois-ci » sous le titre, avec « Cette semaine »
         XCTAssertTrue(app.staticTexts["Ce mois-ci"].waitForExistence(timeout: 10))
         XCTAssertTrue(calories.waitForExistence(timeout: 10))
         attach(app, name: "Historique · mois")
@@ -58,7 +58,7 @@ final class UiHistoryTests: XCTestCase {
         
         // Act : agir
         app.swipeDown()
-        app.buttons["Aujourd'hui"].tap()
+        app.buttons["Cette semaine"].tap()
         
         // Assert : vérifier
         XCTAssertTrue(app.staticTexts["Cette semaine"].waitForExistence(timeout: 10))

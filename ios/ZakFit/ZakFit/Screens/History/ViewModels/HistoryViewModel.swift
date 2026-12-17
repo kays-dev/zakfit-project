@@ -1,4 +1,5 @@
 // Historique : période choisie dans le calendrier (semaine en cours par défaut ; jour, semaine ou mois autour d'un jour), totaux de chaque jour pour les 5 graphiques, jour touché sur un graphique.
+// Jour seul : calories par type de repas, minutes et calories brûlées heure par heure (repas et séances du jour, rangés dans l'app).
 
 import Foundation
 import Observation
@@ -25,21 +26,31 @@ final class HistoryViewModel {
     private(set) var followsToday = true
     // Jour touché sur un graphique (rang dans la période) ; nil : toute la période
     private(set) var selectedIndex: Int?
+    // Jour seul : type de repas touché (rang dans MealType.allCases) et heure touchée (0 à 23)
+    private(set) var selectedMeal: Int?
+    private(set) var selectedHour: Int?
     
     // MARK: - Données
     private(set) var days: [HistoryResponse.Day] = []
+    // Jour seul : repas du jour (avec leur type) et séances du jour (avec leur heure)
+    private(set) var meals: [MealResponse] = []
+    private(set) var activities: [ActivityResponse] = []
     
     private let profileService: any ProfileServicing
+    private let mealService: any MealServicing
+    private let activityService: any ActivityServicing
     private let calendar: Calendar
     private let now: () -> Date
     
-    init(profileService: any ProfileServicing, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
+    init(profileService: any ProfileServicing, mealService: any MealServicing, activityService: any ActivityServicing, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
         
         // Semaines du lundi au dimanche
         var calendar = calendar
         calendar.firstWeekday = 2
         
         self.profileService = profileService
+        self.mealService = mealService
+        self.activityService = activityService
         self.calendar = calendar
         self.now = now
         day = calendar.startOfDay(for: now())
@@ -70,8 +81,8 @@ final class HistoryViewModel {
         
     }
     
-    // « Aujourd'hui » à côté de la période : retour à la semaine en cours
-    var showsTodayButton: Bool {
+    // « Cette semaine » à côté de la période : retour à la semaine en cours
+    var showsCurrentWeekButton: Bool {
         
         !followsToday
         
@@ -99,7 +110,7 @@ final class HistoryViewModel {
     }
     
     // Jours des graphiques : repère de l'axe, kcal, minutes, cumul brûlé et objectifs du jour ; rien après aujourd'hui
-    var chartDays: [HistoryChartDay] {
+    var chartDays: [HistoryChartPoint] {
         
         var burned = 0
         
@@ -109,7 +120,7 @@ final class HistoryViewModel {
             let goal = days[index].goal
             burned += days[index].burnedKcal
             
-            return HistoryChartDay(
+            return HistoryChartPoint(
                 id: index,
                 label: axisLabel(index: index, date: date),
                 isFuture: date > today,
@@ -151,7 +162,7 @@ final class HistoryViewModel {
     }
     
     // Jour touché, s'il fait partie des jours affichés
-    var selectedDay: HistoryChartDay? {
+    var selectedDay: HistoryChartPoint? {
         
         guard let selectedIndex, days.indices.contains(selectedIndex) else { return nil }
         
@@ -207,19 +218,23 @@ final class HistoryViewModel {
     // « Macros · moyenne par jour », « Macros · jeudi 11 » pour le jour touché
     var macrosTitle: String {
         
-        selectedTitle.map { "Macros · \($0)" } ?? "Macros · moyenne par jour"
+        if isSingleDay { return "Macros du jour" }
+        
+        return selectedTitle.map { "Macros · \($0)" } ?? "Macros · moyenne par jour"
         
     }
     
     var sessionsTitle: String {
         
-        selectedTitle.map { "Séances · \($0)" } ?? "Séances par type"
+        if isSingleDay { return "Séances par type" }
+        
+        return selectedTitle.map { "Séances · \($0)" } ?? "Séances par type"
         
     }
     
     var noSessionText: String {
         
-        selectedDay == nil ? "Aucune séance sur cette période." : "Aucune séance ce jour-là."
+        selectedDay == nil && !isSingleDay ? "Aucune séance sur cette période." : "Aucune séance ce jour-là."
         
     }
     
@@ -291,6 +306,205 @@ final class HistoryViewModel {
         
     }
     
+    // Jour seul
+    
+    // Période d'un jour : repas par type et activité heure par heure à la place des courbes par jour
+    var isSingleDay: Bool {
+        
+        period == .day
+        
+    }
+    
+    // Calories de chaque type de repas, dans l'ordre de la journée (icône sous la barre)
+    var mealPoints: [HistoryChartPoint] {
+        
+        MealType.allCases.enumerated().map { index, type in
+            
+            let kcal = meals.filter { $0.mealType == type }.map(\.total.kcal).reduce(0, +)
+            
+            return HistoryChartPoint(id: index, label: type.title, isFuture: false, kcal: kcal, minutes: 0, burnedTotal: 0, calorieGoal: nil, minutesGoal: nil, accessibilityLabel: type.name, icon: type.icon)
+            
+        }
+        
+    }
+    
+    // Valeur grisée au-dessus d'une barre de repas : « 680 kcal » ; rien pour un repas vide
+    func mealValue(_ point: HistoryChartPoint) -> String? {
+        
+        point.kcal > 0 ? "\(Int(point.kcal.rounded())) kcal" : nil
+        
+    }
+    
+    // À droite de la légende : « Total 1640 / 2000 kcal » (sans objectif : « Total 1640 kcal »)
+    var mealTotalText: String {
+        
+        let total = Int(mealPoints.map(\.kcal).reduce(0, +).rounded())
+        
+        return "Total \(total)\(days.first?.goal.map { " / \($0.dailyCalories)" } ?? "") kcal"
+        
+    }
+    
+    // VoiceOver : le repas touché, sinon chaque repas noté
+    var mealAccessibilityValue: String {
+        
+        if let selectedMeal, mealPoints.indices.contains(selectedMeal) {
+            
+            let point = mealPoints[selectedMeal]
+            
+            return "\(point.accessibilityLabel), \(Int(point.kcal.rounded())) kcal"
+            
+        }
+        
+        let noted = mealPoints.filter { $0.kcal > 0 }.map { "\($0.accessibilityLabel), \(Int($0.kcal.rounded())) kcal" }
+        
+        return noted.isEmpty ? "Aucun repas noté" : noted.joined(separator: " ; ")
+        
+    }
+    
+    // Les 24 heures du jour : minutes d'activité et kcal brûlées en cumul depuis minuit ; rien après l'heure actuelle
+    var hourPoints: [HistoryChartPoint] {
+        
+        var minutes = Array(repeating: 0.0, count: Self.hours)
+        var burned = Array(repeating: 0.0, count: Self.hours)
+        
+        // Une séance se répartit sur les heures qu'elle couvre (18 h 30 pendant 45 min : 30 min à 18 h, 15 min à 19 h) ; ses kcal au prorata ; après minuit, le reste compte à 23 h
+        // Seulement les séances de ce jour ; minute de départ lue à l'heure de l'iPhone (un jour de changement d'heure garde ses 24 heures)
+        for activity in activities where calendar.isDate(activity.performedAt, inSameDayAs: day) {
+            
+            let time = calendar.dateComponents([.hour, .minute], from: activity.performedAt)
+            let startMinute = (time.hour ?? 0) * 60 + (time.minute ?? 0)
+            var remaining = activity.durationMin
+            var minute = startMinute
+            
+            while remaining > 0 {
+                
+                let hour = min(minute / 60, Self.hours - 1)
+                let share = hour == Self.hours - 1 ? remaining : min(remaining, 60 - minute % 60)
+                
+                minutes[hour] += Double(share)
+                burned[hour] += Double(activity.burnedCalories ?? 0) * Double(share) / Double(activity.durationMin)
+                remaining -= share
+                minute += share
+                
+            }
+            
+        }
+        
+        let isToday = calendar.isDate(day, inSameDayAs: today)
+        let currentHour = calendar.component(.hour, from: now())
+        var total = 0.0
+        
+        return (0..<Self.hours).map { hour in
+            
+            total += burned[hour]
+            
+            return HistoryChartPoint(
+                id: hour,
+                label: hour % Self.hourStep == 0 ? "\(hour) h" : "",
+                isFuture: isToday && hour > currentHour,
+                kcal: 0,
+                minutes: Int(minutes[hour].rounded()),
+                burnedTotal: Int(total.rounded()),
+                calorieGoal: nil,
+                minutesGoal: nil,
+                accessibilityLabel: "\(hour) h"
+            )
+            
+        }
+        
+    }
+    
+    // Échelle des minutes par heure : 0, 15, 30, 45, 60
+    var hourScale: [Int] {
+        
+        Array(stride(from: 0, through: 60, by: 15))
+        
+    }
+    
+    // Objectif du cumul brûlé sur un jour : celui de la semaine ÷ 7 (1500 kcal → 214)
+    var dayBurnedGoal: GoalStep? {
+        
+        days.first?.goal?.weeklyBurnedCalories.map { GoalStep(start: 0, end: Self.hours - 1, value: Int((Double($0) / 7).rounded())) }
+        
+    }
+    
+    // Heure touchée, si elle est passée
+    var selectedHourPoint: HistoryChartPoint? {
+        
+        guard let selectedHour, hourPoints.indices.contains(selectedHour) else { return nil }
+        
+        return hourPoints[selectedHour]
+        
+    }
+    
+    // Bulles de l'heure touchée
+    var hourMinutesTooltip: String? {
+        
+        selectedHourPoint.map { "\($0.minutes) min" }
+        
+    }
+    
+    var hourBurnedTooltip: String? {
+        
+        selectedHourPoint.map { "\($0.burnedTotal) kcal" }
+        
+    }
+    
+    // VoiceOver : l'heure touchée et sa valeur
+    var hourMinutesAccessibilityValue: String {
+        
+        selectedHourPoint.map { "\($0.accessibilityLabel), \($0.minutes) minutes" } ?? Self.noHourText
+        
+    }
+    
+    var hourBurnedAccessibilityValue: String {
+        
+        selectedHourPoint.map { "\($0.accessibilityLabel), \($0.burnedTotal) kcal depuis minuit\(dayBurnedGoal.map { ", objectif \($0.value)" } ?? "")" } ?? Self.noHourText
+        
+    }
+    
+    // VoiceOver, quand un repas est touché : « Déjeuner, 680 kcal »
+    var mealAnnouncement: String? {
+        
+        guard let selectedMeal, mealPoints.indices.contains(selectedMeal) else { return nil }
+        
+        return mealAccessibilityValue
+        
+    }
+    
+    // VoiceOver, quand une heure est touchée : « 18 h, 30 min »
+    var hourAnnouncement: String? {
+        
+        selectedHourPoint.map { "\($0.accessibilityLabel), \($0.minutes) min" }
+        
+    }
+    
+    // Légende de l'objectif, avec son unité
+    var kcalGoalLegend: String {
+        
+        "objectif (kcal)"
+        
+    }
+    
+    var minutesGoalLegend: String {
+        
+        "objectif (min)"
+        
+    }
+    
+    // VoiceOver, jour seul : balayer passe au repas ou à l'heure suivante
+    var mealHint: String {
+        
+        "Balaie vers le haut ou le bas pour choisir un repas"
+        
+    }
+    
+    var hourHint: String {
+        
+        "Balaie vers le haut ou le bas pour choisir une heure"
+        
+    }
+    
     // MARK: - Intentions
     
     //Charger la période ; garde le contenu affiché pendant un rechargement ; la réponse d'une période quittée est ignorée
@@ -307,14 +521,23 @@ final class HistoryViewModel {
         if days.isEmpty || loadState != .loaded { loadState = .loading }
         
         let requested = (start, end)
+        // Jour seul : en plus des totaux, les repas et les séances du jour, lus ensemble
+        let isDay = isSingleDay
         
         do {
             
-            let response = try await profileService.fetchHistory(from: requested.0, to: requested.1)
+            async let history = profileService.fetchHistory(from: requested.0, to: requested.1)
+            async let dayMeals = isDay ? mealService.fetchDay(requested.0, mealType: nil, minKcal: nil).meals : []
+            async let dayActivities = isDay ? activityService.fetchActivities(day: requested.0, period: .day, typeID: nil, minDuration: nil, sort: .dateAsc).activities : []
+            let response = try await history
+            let loadedMeals = try await dayMeals
+            let loadedActivities = try await dayActivities
             
             guard requested == (start, end), !Task.isCancelled else { return }
             
             days = response.days
+            meals = loadedMeals
+            activities = loadedActivities
             
             // Un jour touché qui ne fait plus partie des jours reçus est oublié
             if let selectedIndex, !days.indices.contains(selectedIndex) { self.selectedIndex = nil }
@@ -341,6 +564,8 @@ final class HistoryViewModel {
         
         followsToday = isCurrentWeek
         selectedIndex = nil
+        selectedMeal = nil
+        selectedHour = nil
         
         guard target != day || period != self.period else { return }
         
@@ -351,8 +576,8 @@ final class HistoryViewModel {
         
     }
     
-    //« Aujourd'hui » : retour à la semaine en cours
-    func goToToday() async {
+    //« Cette semaine » : retour à la semaine en cours
+    func goToCurrentWeek() async {
         
         await select(day: now(), period: .week)
         
@@ -364,6 +589,45 @@ final class HistoryViewModel {
         guard loadState == .loaded, days.indices.contains(index), !chartDays[index].isFuture else { return }
         
         selectedIndex = selectedIndex == index ? nil : index
+        
+    }
+    
+    //Jour seul, toucher un type de repas : mis en avant ; retoucher revient au jour
+    func touchMeal(index: Int) {
+        
+        guard loadState == .loaded, mealPoints.indices.contains(index) else { return }
+        
+        selectedMeal = selectedMeal == index ? nil : index
+        
+    }
+    
+    //Jour seul, toucher une heure : mise en avant sur les minutes et le cumul ; retoucher revient au jour ; jamais une heure à venir
+    func touchHour(index: Int) {
+        
+        guard loadState == .loaded, hourPoints.indices.contains(index), !hourPoints[index].isFuture else { return }
+        
+        selectedHour = selectedHour == index ? nil : index
+        
+    }
+    
+    //VoiceOver, jour seul : repas ou heure suivante ou précédente
+    func touchAdjacentMeal(forward: Bool) {
+        
+        let target = selectedMeal.map { forward ? min($0 + 1, mealPoints.count - 1) : max($0 - 1, 0) } ?? (forward ? 0 : mealPoints.count - 1)
+        
+        if target != selectedMeal { touchMeal(index: target) }
+        
+    }
+    
+    func touchAdjacentHour(forward: Bool) {
+        
+        let past = hourPoints.filter { !$0.isFuture }.map(\.id)
+        
+        guard let first = past.first, let last = past.last else { return }
+        
+        let target = selectedHour.map { forward ? min($0 + 1, last) : max($0 - 1, first) } ?? (forward ? first : last)
+        
+        if target != selectedHour { touchHour(index: target) }
         
     }
     
@@ -391,6 +655,13 @@ extension HistoryViewModel {
     private static let maxSlices = 4
     
     private static let noDayText = "Aucun jour choisi"
+    
+    private static let noHourText = "Aucune heure choisie"
+    
+    // Jour seul : 24 heures, un repère toutes les 6 heures (0 h, 6 h, 12 h, 18 h)
+    private static let hours = 24
+    
+    private static let hourStep = 6
     
     //Objectif de minutes par jour : celui de la semaine ÷ 7, arrondi
     private static func dailyMinutes(_ weekly: Int) -> Int {
@@ -434,11 +705,15 @@ extension HistoryViewModel {
         
     }
     
-    //Nouvelle période : plus de jour touché ni d'anciens chiffres (sous les dates de la nouvelle période)
+    //Nouvelle période : plus de jour, de repas ni d'heure touchés, ni d'anciens chiffres (sous les dates de la nouvelle période)
     private func clear() {
         
         selectedIndex = nil
+        selectedMeal = nil
+        selectedHour = nil
         days = []
+        meals = []
+        activities = []
         loadState = .loading
         
     }

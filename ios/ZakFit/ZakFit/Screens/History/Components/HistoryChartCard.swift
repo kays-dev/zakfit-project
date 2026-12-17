@@ -1,4 +1,4 @@
-// Carte d'un graphique de l'Historique (CalorieLineChart, AverageMacrosCard, ActivityBarChart, BurnedCaloriesChart, SessionsByTypeChart) : pastille et titre, contenu, légende (LegendItem).
+// Carte d'un graphique de l'Historique (CalorieLineChart, AverageMacrosCard, ActivityBarChart, BurnedCaloriesChart, SessionsByTypeChart, MealCaloriesChart) : pastille et titre, contenu, légende (LegendItem) et texte à sa droite.
 
 import SwiftUI
 
@@ -25,6 +25,8 @@ struct HistoryChartCard<Content: View>: View {
     let title: String
     var tone: IconChip.Tone = .food
     var legend: [ChartLegendItem] = []
+    // À droite de la légende : « Total 1640 / 2000 kcal »
+    var legendDetail: String? = nil
     @ViewBuilder let content: Content
     
     @ScaledMetric(relativeTo: .caption) private var legendMark = AppToken.Size.legendDot
@@ -37,7 +39,7 @@ struct HistoryChartCard<Content: View>: View {
             
             content
             
-            if !legend.isEmpty {
+            if !legend.isEmpty || legendDetail != nil {
                 
                 HStack(spacing: Styles.legendSpacing) {
                     
@@ -70,6 +72,16 @@ struct HistoryChartCard<Content: View>: View {
                                 
                         }
                         
+                    }
+                    
+                    if let legendDetail {
+                        
+                        Spacer(minLength: Styles.legendSpacing)
+                        
+                        Text(legendDetail)
+                            .zakfitFont(Styles.legendFont)
+                            .foregroundStyle(Styles.legendColor)
+                            
                     }
                     
                 }

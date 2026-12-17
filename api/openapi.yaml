@@ -820,9 +820,10 @@ paths:
       tags: [Repas]
       summary: Modifier une ligne d'un repas
       description: |
-        Change la quantité, et l'unité si `foodMeasureId` désigne une autre mesure du même aliment.
-        Si l'aliment est déjà dans le repas avec la nouvelle unité, les deux lignes fusionnent et les quantités s'additionnent (99 999,9 au plus).
-        Mêmes validations que l'ajout.
+        Change la quantité, l'unité si `foodMeasureId` désigne une autre mesure du même aliment, et le repas si `mealType` désigne un autre type :
+        la ligne passe dans le repas de ce type le même jour (créé au besoin), et le repas de départ vidé est supprimé.
+        Si l'aliment est déjà dans le repas d'arrivée avec la même unité, les deux lignes fusionnent et les quantités s'additionnent (99 999,9 au plus).
+        Mêmes validations que l'ajout. La réponse est le repas d'arrivée.
       operationId: editMealItem
       security:
         - bearerAuth: []
@@ -843,7 +844,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/MealResponse'
         '400':
-          description: Quantité hors 0–99 999,9 (après fusion comprise) ou corps mal formé ; rien ne change
+          description: Quantité hors 0–99 999,9 (après fusion comprise), type de repas inconnu ou corps mal formé ; rien ne change
           content:
             application/json:
               schema:
@@ -1191,6 +1192,7 @@ components:
       properties:
         quantity: { type: number, minimum: 0, exclusiveMinimum: true, maximum: 99999.9, description: Nombre d'unités de la mesure, example: 3 }
         foodMeasureId: { type: string, format: uuid, nullable: true, description: Autre mesure du même aliment pour changer d'unité ; absente, l'unité ne change pas }
+        mealType: { type: string, enum: [breakfast, lunch, dinner, snack], nullable: true, description: Autre repas du même jour (créé au besoin) ; absent, la ligne reste dans son repas }
     Nutrients:
       type: object
       required: [kcal, protein, carbs, fat]
